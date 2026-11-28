@@ -32,6 +32,9 @@ export type PlayerData = {
 	retention: RetentionData?,
 	-- Misi Pemula dan bonus main (lihat OnboardingService).
 	onboarding: OnboardingData?,
+	-- Hadiah awal sudah diberikan: rumah pertama gratis (HouseService) dan motor pertama (VehicleService).
+	starterHouse: boolean?,
+	starterVehicle: boolean?,
 }
 
 export type OnboardingData = {

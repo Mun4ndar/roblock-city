@@ -807,11 +807,36 @@ function VehicleService.init()
 	end)
 end
 
+-- Kendaraan pertama gratis: pemain yang belum punya kendaraan apa pun mendapat Mio Karbu.
+local STARTER_VEHICLE = "lincah"
+
+local function grantStarter(player: Player)
+	local data = DataService.getData(player)
+	if data == nil or data.starterVehicle == true then
+		return
+	end
+	data.starterVehicle = true
+	if next(data.vehicles) ~= nil or VehicleConfig.get(STARTER_VEHICLE) == nil then
+		return
+	end
+	data.vehicles[STARTER_VEHICLE] = { boughtAt = os.time() }
+	task.delay(7, function()
+		if player.Parent then
+			EconomyService.notify(
+				player,
+				"Kamu dapat motor Mio Karbu GRATIS! Buka menu Kendaraan untuk memakainya."
+			)
+		end
+	end)
+end
+
 function VehicleService.start()
 	DataService.ProfileLoaded:Connect(function(player: Player)
+		grantStarter(player)
 		publishOwned(player)
 	end)
 	for _, player in Players:GetPlayers() do
+		grantStarter(player)
 		publishOwned(player)
 	end
 	Players.PlayerRemoving:Connect(function(player: Player)

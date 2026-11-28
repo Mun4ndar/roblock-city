@@ -185,7 +185,7 @@ local function buildTierList(order: number)
 			Font = Enum.Font.FredokaOne,
 			TextSize = 18,
 			TextXAlignment = Enum.TextXAlignment.Right,
-			Text = Format.money(tier.price),
+			Text = if tier.price <= 0 then "Gratis" else Format.money(tier.price),
 		}).Parent =
 			r
 	end
@@ -217,7 +217,10 @@ local function buildOffer(model: Model, view: HouseView)
 	local buy = button({
 		Size = UDim2.fromOffset(240, 48),
 		TextSize = 20,
-		Text = if confirming then "Yakin beli?" else "Beli " .. Format.money(tier.price),
+		Text = if confirming
+			then "Yakin beli?"
+			elseif tier.price <= 0 then "Ambil gratis"
+			else "Beli " .. Format.money(tier.price),
 		TextColor3 = COLORS.text,
 		BackgroundColor3 = if affordable or confirming then COLORS.buy else COLORS.locked,
 	})
@@ -378,6 +381,7 @@ local function buildManage(view: HouseView)
 		TextColor3 = if confirming then Color3.new(1, 1, 1) else COLORS.text,
 		Text = if confirming
 			then "Yakin jual?"
+			elseif HouseConfig.sellPrice(view.tier) <= 0 then "Lepas rumah"
 			else "Jual rumah (" .. Format.money(HouseConfig.sellPrice(view.tier)) .. ")",
 	})
 	sell.Parent = footer

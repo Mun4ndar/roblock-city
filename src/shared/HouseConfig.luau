@@ -63,12 +63,14 @@ HouseConfig.ATTR_PROMPT = "HousePrompt" -- atribut ProximityPrompt di pintu: id 
 HouseConfig.TAG_BOUNCE = "BouncePad" -- part yang memantulkan pemain (trampolin)
 HouseConfig.ATTR_BOUNCE = "Bounce" -- kecepatan pantulnya
 
+HouseConfig.STARTER_TIER = "kecil" -- tipe rumah gratis untuk pemain baru
+
 HouseConfig.TIERS = {
 	{
 		id = "kecil",
 		name = "Rumah Mungil",
-		price = 2500,
-		description = "Satu lantai, pas untuk rumah pertamamu.",
+		price = 0, -- gratis: dibagikan otomatis ke pemain baru (HouseService.grantStarter)
+		description = "Satu lantai, rumah pertamamu GRATIS untuk semua warga.",
 	},
 	{
 		id = "keluarga",
