@@ -10,6 +10,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local JobConfig = require(Shared:WaitForChild("JobConfig"))
 local FashionConfig = require(Shared:WaitForChild("FashionConfig"))
+local UniformClothing = require(Shared:WaitForChild("UniformClothing"))
 local ProgressConfig = require(Shared:WaitForChild("ProgressConfig"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
@@ -1096,18 +1097,66 @@ local function buildHat(model: Model, character: Model, uniform: Uniform, jobId:
 	end
 end
 
+-- Pakaian Classic (Shirt/Pants) seragam: simpan gambar asli pemain di atribut lalu timpa; kembalikan saat selesai.
+local CLOTHING = {
+	{ class = "Shirt", prop = "ShirtTemplate", key = "shirt" },
+	{ class = "Pants", prop = "PantsTemplate", key = "pants" },
+}
+
+local function restoreClothing(character: Model)
+	for _, spec in CLOTHING do
+		local item = character:FindFirstChildOfClass(spec.class)
+		if item and item:GetAttribute("JobClothing") == true then
+			if item:GetAttribute("JobCreated") == true then
+				item:Destroy()
+			else
+				local target: any = item
+				local original = item:GetAttribute("JobOriginal")
+				target[spec.prop] = if type(original) == "string" then original else ""
+				item:SetAttribute("JobClothing", nil)
+				item:SetAttribute("JobOriginal", nil)
+			end
+		end
+	end
+end
+
+local function applyClothing(character: Model, clothing: UniformClothing.Clothing)
+	for _, spec in CLOTHING do
+		local item = character:FindFirstChildOfClass(spec.class) :: any
+		if item == nil then
+			item = Instance.new(spec.class)
+			item.Name = spec.class
+			item:SetAttribute("JobCreated", true)
+			item.Parent = character
+		elseif item:GetAttribute("JobClothing") ~= true then
+			item:SetAttribute("JobOriginal", item[spec.prop])
+		end
+		item:SetAttribute("JobClothing", true)
+		item[spec.prop] = (clothing :: any)[spec.key]
+	end
+end
+
 local function remove(character: Model)
 	local existing = character:FindFirstChild(MODEL_NAME)
 	if existing then
 		existing.Parent = nil
 	end
+	restoreClothing(character)
 end
 
 local function apply(character: Model, uniform: Uniform, jobId: string)
 	local model = Instance.new("Model")
 	model.Name = MODEL_NAME
 	model:SetAttribute("JobId", jobId)
-	buildBodyUniform(model, character, uniform, jobId)
+	local clothing = UniformClothing[jobId]
+	if clothing == nil and jobId:sub(1, 8) == "costume:" and meshTemplate(jobId:sub(9)) == nil then
+		clothing = UniformClothing[jobId:sub(9)]
+	end
+	if clothing then
+		applyClothing(character, clothing)
+	else
+		buildBodyUniform(model, character, uniform, jobId)
+	end
 	buildHat(model, character, uniform, jobId)
 	if #model:GetChildren() > 0 then
 		model.Parent = character

@@ -972,8 +972,8 @@ local function placeTent(player: Player, camp: CampView): Result
 	if center == nil or root == nil or template == nil then
 		return result(false, "Tidak bisa memasang tenda sekarang.")
 	end
-	if (root.Position - center).Magnitude > Config.PLACE_RADIUS then
-		return result(false, "Pasang tendamu di dekat perkemahan ya.")
+	if root.Position.Y > 1000 then
+		return result(false, "Tenda tidak bisa dipasang di dalam gedung.")
 	end
 	local flat = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
 	if flat.Magnitude < 0.1 then
@@ -990,8 +990,40 @@ local function placeTent(player: Player, camp: CampView): Result
 	end
 	params.FilterDescendantsInstances = ignore
 	local hit = Workspace:Raycast(target + Vector3.new(0, 30, 0), Vector3.new(0, -80, 0), params)
-	if hit == nil or hit.Material == Enum.Material.Water then
+	if hit == nil or hit.Material == Enum.Material.Water or hit.Normal.Y < 0.85 then
 		return result(false, "Tempat itu tidak cocok untuk tenda.")
+	end
+	if hit.Position.Y > 1000 then
+		return result(false, "Tenda tidak bisa dipasang di dalam gedung.")
+	end
+	local ancestor: Instance? = hit.Instance
+	while ancestor and ancestor ~= Workspace do
+		local lower = string.lower(ancestor.Name)
+		if
+			string.find(lower, "jalan", 1, true)
+			or string.find(lower, "road", 1, true)
+			or string.find(lower, "highway", 1, true)
+			or string.find(lower, "trotoar", 1, true)
+			or string.find(lower, "sidewalk", 1, true)
+			or string.find(lower, "aspal", 1, true)
+		then
+			return result(false, "Tenda tidak boleh dipasang di jalan. Cari tanah lapang ya.")
+		end
+		ancestor = ancestor.Parent
+	end
+	local overlap = OverlapParams.new()
+	overlap.FilterType = Enum.RaycastFilterType.Exclude
+	overlap.FilterDescendantsInstances = ignore
+	for _, part in
+		Workspace:GetPartBoundsInBox(
+			CFrame.new(hit.Position + Vector3.new(0, 3.3, 0)),
+			Vector3.new(9, 5, 9),
+			overlap
+		)
+	do
+		if part.CanCollide and part ~= hit.Instance and part.Size.Y > 0.6 then
+			return result(false, "Ada benda menghalangi. Pindah ke tempat yang lebih lapang ya.")
+		end
 	end
 	removeTent(player)
 	while #tents >= Config.MAX_TENTS do

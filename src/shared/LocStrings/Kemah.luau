@@ -53,7 +53,6 @@ local exact: { [string]: string } = {
 	["Rebus di api unggun, 5 detik."] = "Boil it on the campfire, 5 seconds.",
 	["Makan: lari lebih cepat sebentar."] = "Eat: run faster for a while.",
 	["Pasang di depanmu (dekat perkemahan) atau bongkar."] = "Pitch it in front of you (near the camp) or pack it up.",
-	-- pesan server
 	["Kamu belum punya pancing. Beli di Warung Kemah ya, Kak Sari menjualnya."] = "You don't have a fishing rod yet. Buy one at the Camp Shop, Sis Sari sells them.",
 	["Pelan-pelan, Kak."] = "Easy there!",
 	["Pelan-pelan ya, Kak."] = "Easy there!",
@@ -87,6 +86,10 @@ local exact: { [string]: string } = {
 	["Beli Tenda Kemah dulu di Warung Kemah."] = "Buy a Camping Tent at the Camp Shop first.",
 	["Tidak bisa memasang tenda sekarang."] = "Can't pitch a tent right now.",
 	["Pasang tendamu di dekat perkemahan ya."] = "Pitch your tent near the campsite.",
+	["Tenda tidak bisa dipasang di dalam gedung."] = "You can't pitch a tent inside a building.",
+	["Tenda tidak boleh dipasang di jalan. Cari tanah lapang ya."] = "Tents aren't allowed on roads. Find an open spot.",
+	["Ada benda menghalangi. Pindah ke tempat yang lebih lapang ya."] = "Something is in the way. Move to a more open spot.",
+	["Pasang di depanmu, di tanah lapang mana saja, atau bongkar."] = "Pitch it in front of you on any open ground, or pack it up.",
 	["Tempat itu tidak cocok untuk tenda."] = "That spot isn't suitable for a tent.",
 	["⛺ Tendamu terpasang! Selamat berkemah, Kak."] = "⛺ Your tent is up! Happy camping!",
 	["Tenda dibongkar. Bisa dipasang lagi kapan saja."] = "Tent packed up. You can pitch it again anytime.",
@@ -95,7 +98,6 @@ local exact: { [string]: string } = {
 	["Tarik napas dulu, Kak 😄"] = "Catch your breath first 😄",
 	["🎶 Kamu ikut bernyanyi bersama Kak Bagas!"] = "🎶 You sang along with Bro Bagas!",
 	["Aksi tidak dikenal."] = "Unknown action.",
-	-- sapaan & lagu
 	["Halo Kak! Selamat datang di perkemahan ⛺"] = "Hi there! Welcome to the campsite ⛺",
 	["Kak, duduk sini, hangat di dekat api!"] = "Come sit here, it's warm by the fire!",
 	["Ayo Kak, ikut nyanyi bareng! 🎸"] = "Come on, sing along with me! 🎸",
