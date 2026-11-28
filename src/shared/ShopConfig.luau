@@ -47,7 +47,9 @@ ShopConfig.PRODUCTS = {
 	{ key = "boombox_neon", name = "Boombox Neon", robux = 75, productId = 3735942279 },
 	{ key = "skateboard_rocket", name = "Skateboard Rocket", robux = 99, productId = 3735942374 },
 	{ key = "headset_gamer", name = "Headset Gamer", robux = 49, productId = 3735942455 },
-	{ key = "pedang_cahaya", name = "Pedang Cahaya", robux = 149, productId = 3735942541 },
+	-- Dulu "Pedang Cahaya": diganti tongkat cahaya konser (tanpa unsur senjata). Kunci tetap
+	-- "pedang_cahaya" supaya pemilik lama tidak kehilangan barangnya.
+	{ key = "pedang_cahaya", name = "Tongkat Cahaya", robux = 149, productId = 3735942541 },
 	-- Costume premium Toko Costume (Developer Product dibuat pemilik di Creator Dashboard).
 	{
 		key = "costume_sayap_malaikat",

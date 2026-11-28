@@ -1,6 +1,6 @@
 --!strict
 -- BuildGadgets: model barang ROBLOCK STORE yang dibuat dari part (tanpa aset luar).
---   * Skateboard Rocket dan Pedang Cahaya (model hasil generate lama gagal: tampil kotak merah "OOF!")
+--   * Skateboard Rocket dan Tongkat Cahaya (model hasil generate lama gagal: tampil kotak merah "OOF!")
 --   * Templat tool: ServerStorage.GadgetTemplates.<key> (boombox_neon dan headset_gamer disalin dari
 --     ServerStorage.StoreItems), dipakai GadgetService untuk membuat Tool pemain.
 --   * Etalase di Workspace.Map.Toko.RoblockStore memakai salinan templat ini.
@@ -179,7 +179,8 @@ local function buildSkateboard(): Model
 	return m
 end
 
--- Pedang cahaya mainan (tanpa damage). Bilah menunjuk ke -Z, gagang ke +Z.
+-- Tongkat Cahaya (lightstick konser; kunci data tetap "pedang_cahaya" demi pemilik lama).
+-- Bola cahaya menunjuk ke -Z, gagang ke +Z.
 local function buildSaber(): Model
 	local m, core = newModel("pedang_cahaya")
 	local ALONG_Z = CFrame.Angles(0, math.pi / 2, 0)
@@ -216,55 +217,46 @@ local function buildSaber(): Model
 		gold,
 		METAL
 	)
+	-- Cincin emas di pangkal (bukan pelindung tangan: bentuknya tongkat, bukan pedang).
 	addPart(
 		m,
 		core,
-		"Guard",
-		BLOCK,
-		Vector3.new(1.1, 0.16, 0.24),
-		CFrame.new(0, 0, -0.05),
+		"Collar",
+		CYL,
+		Vector3.new(0.18, 0.5, 0.5),
+		CFrame.new(0, 0, -0.05) * ALONG_Z,
 		gold,
 		METAL
 	)
-	for _, sx in { -1, 1 } do
-		addPart(
-			m,
-			core,
-			"GuardCap",
-			BALL,
-			Vector3.new(0.26, 0.26, 0.26),
-			CFrame.new(sx * 0.55, 0, -0.05),
-			rgb(60, 220, 255),
-			NEON
-		)
-	end
+	-- Nama "Blade"/"BladeTip" dipertahankan karena GadgetService mencarinya (lampu + percikan).
 	local blade = addPart(
 		m,
 		core,
 		"Blade",
 		CYL,
-		Vector3.new(2.6, 0.24, 0.24),
-		CFrame.new(0, 0, -1.45) * ALONG_Z,
+		Vector3.new(0.7, 0.2, 0.2),
+		CFrame.new(0, 0, -0.45) * ALONG_Z,
 		rgb(60, 220, 255),
 		NEON
 	)
-	addPart(
+	local orb = addPart(
 		m,
 		core,
 		"BladeTip",
 		BALL,
-		Vector3.new(0.24, 0.24, 0.24),
-		CFrame.new(0, 0, -2.75),
+		Vector3.new(0.95, 0.95, 0.95),
+		CFrame.new(0, 0, -1.2),
 		rgb(60, 220, 255),
 		NEON
 	)
+	orb.Transparency = 0.25
 	addPart(
 		m,
 		core,
 		"BladeCore",
-		CYL,
-		Vector3.new(2.62, 0.12, 0.12),
-		CFrame.new(0, 0, -1.45) * ALONG_Z,
+		BALL,
+		Vector3.new(0.5, 0.5, 0.5),
+		CFrame.new(0, 0, -1.2),
 		rgb(235, 255, 255),
 		NEON
 	)

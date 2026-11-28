@@ -6,7 +6,7 @@
 --   boombox_neon      : Boombox Neon, klik = nyala/mati (lampu neon berganti warna + not musik)
 --   skateboard_rocket : Skateboard Rocket, klik = naik/turun papan (lari lebih cepat)
 --   headset_gamer     : Headset Gamer, klik = pasang/lepas di kepala
---   pedang_cahaya     : Pedang Cahaya, klik = ayun (kilau cahaya saja, tidak melukai siapa pun)
+--   pedang_cahaya     : Tongkat Cahaya (lightstick konser; kunci lama dipertahankan), klik = kilau
 
 local Players = game:GetService("Players")
 local ServerStorage = game:GetService("ServerStorage")
@@ -247,6 +247,7 @@ local function setupSaber(tool: Tool, _player: Player)
 	local tip = tool:FindFirstChild("BladeTip", true) :: BasePart?
 	local light = if blade then blade:FindFirstChildOfClass("PointLight") else nil
 	local sparks: ParticleEmitter? = nil
+	local hue = 0.52
 	if tip then
 		local emitter = Instance.new("ParticleEmitter")
 		emitter.Enabled = false
@@ -263,14 +264,20 @@ local function setupSaber(tool: Tool, _player: Player)
 		if not throttle(tool) then
 			return
 		end
-		local anim = tool:FindFirstChild("toolanim")
-		if anim == nil then
-			anim = Instance.new("StringValue")
-			anim.Name = "toolanim"
-			anim.Parent = tool
+		-- Tanpa animasi tebasan: tongkat cahaya hanya berkilau dan berganti warna.
+		hue = (hue + 0.17) % 1
+		local color = Color3.fromHSV(hue, 0.7, 1)
+		if blade then
+			blade.Color = color
 		end
-		if anim and anim:IsA("StringValue") then
-			anim.Value = "Slash"
+		if tip then
+			tip.Color = color
+		end
+		if light then
+			light.Color = color
+		end
+		if sparks then
+			sparks.Color = ColorSequence.new(color)
 		end
 		if sparks then
 			sparks:Emit(14)
@@ -302,8 +309,8 @@ local DEFS: { [string]: Def } = {
 		setup = setupHeadset,
 	},
 	pedang_cahaya = {
-		name = "Pedang Cahaya",
-		tip = "Mainan cahaya, klik untuk mengayun (tidak melukai siapa pun)",
+		name = "Tongkat Cahaya",
+		tip = "Tongkat cahaya konser, klik untuk melambaikan dan menaburkan kilau",
 		grip = CFrame.new(0, 0, 0.6),
 		setup = setupSaber,
 	},
