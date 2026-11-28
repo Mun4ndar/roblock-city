@@ -17,6 +17,7 @@ local SocialConfig = require(Shared:WaitForChild("SocialConfig"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local HouseService = require(script.Parent:WaitForChild("HouseService"))
 local PortalService = require(script.Parent:WaitForChild("PortalService"))
+local EconomyService = require(script.Parent:WaitForChild("EconomyService"))
 
 type Result = { ok: boolean, message: string, members: { any }?, crewName: string? }
 type Crew = { name: string, leader: number, members: { [string]: string } }
@@ -216,7 +217,8 @@ local function applyRoleTag(player: Player)
 	end
 	local role = SocialConfig.role(s.role)
 	local name: string = s.rpName
-	local lines = (if name ~= "" then 1 else 0) + (if role then 1 else 0)
+	local crew = if s.crew ~= "" then crews[s.crew] else nil
+	local lines = (if name ~= "" then 1 else 0) + (if role then 1 else 0) + (if crew then 1 else 0)
 	if lines == 0 then
 		return
 	end
@@ -238,6 +240,10 @@ local function applyRoleTag(player: Player)
 	end
 	if role then
 		roleLine(gui, 2, `{role.icon} {role.name}`, Color3.fromRGB(255, 226, 120), false)
+	end
+	if crew then
+		-- Nama kru/keluarga (sudah disaring saat kru dibuat) supaya satu keluarga mudah dikenali.
+		roleLine(gui, 3, "👥 " .. crew.name, Color3.fromRGB(170, 225, 255), true)
 	end
 	gui.Parent = head
 end
@@ -302,6 +308,9 @@ end
 function SocialService.canEnter(visitor: Player, owner: Player): (boolean, string?)
 	if visitor == owner then
 		return true, nil
+	end
+	if partyActive(owner) then
+		return true, nil -- sedang pesta: rumah terbuka untuk semua
 	end
 	local mode = owner:GetAttribute(SocialConfig.ATTR_ACCESS)
 	if mode == "open" then
@@ -390,6 +399,182 @@ local function setAccess(player: Player, mode: any): Result
 	return result(true, "Akses rumah diperbarui.")
 end
 
+-- ---------------------------------------------------------------- pesta rumah
+
+type Party = {
+	endsAt: number, -- os.time() pesta selesai
+	door: CFrame,
+	decor: Instance?,
+	stay: { [Player]: number }, -- detik hadir tiap tamu
+	paid: { [number]: boolean }, -- UserId tamu yang sudah menerima hadiah
+	guests: number,
+}
+
+local PARTY_TICK = 5
+local parties: { [Player]: Party } = {}
+local lastParty: { [number]: number } = {} -- UserId -> os.time() pesta terakhir dimulai
+
+local function partyActive(owner: Player): boolean
+	local party = parties[owner]
+	return party ~= nil and os.time() < party.endsAt
+end
+
+local function endParty(owner: Player)
+	local party = parties[owner]
+	if party == nil then
+		return
+	end
+	parties[owner] = nil
+	if party.decor then
+		party.decor:Destroy()
+	end
+	if owner.Parent then
+		owner:SetAttribute(SocialConfig.ATTR_PARTY, 0)
+		notify(
+			owner,
+			`Pestamu selesai. Tamu yang hadir: {party.guests}. Terima kasih sudah menjamu warga!`
+		)
+	end
+end
+
+-- Tamu dihitung hadir sekali per pesta: tamu dan tuan rumah sama-sama mendapat hadiah kecil.
+local function creditGuest(owner: Player, party: Party, guest: Player)
+	if guest == owner or party.paid[guest.UserId] then
+		return
+	end
+	party.paid[guest.UserId] = true
+	party.stay[guest] = nil
+	party.guests += 1
+	if EconomyService.addMoney(guest, SocialConfig.PARTY_GUEST_REWARD, "pesta:tamu") then
+		notify(guest, `Selamat berpesta di rumah {owner.DisplayName}! Hadiah tamu sudah masuk.`)
+	end
+	if party.guests <= SocialConfig.PARTY_HOST_GUESTS then
+		EconomyService.addMoney(owner, SocialConfig.PARTY_HOST_REWARD, "pesta:tuan")
+		notify(owner, `{guest.DisplayName} datang ke pestamu! Hadiah tuan rumah sudah masuk.`)
+	end
+end
+
+-- Hiasan pesta di depan pintu: papan nama, taburan konfeti, dan lampu (tanpa tabrakan).
+local function buildPartyDecor(owner: Player, door: CFrame): Instance
+	local anchor = Instance.new("Part")
+	anchor.Name = "HiasanPesta"
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanTouch = false
+	anchor.CanQuery = false
+	anchor.Transparency = 1
+	anchor.Size = Vector3.new(10, 1, 6)
+	anchor.CFrame = door * CFrame.new(0, 7, -3)
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromScale(16, 2.4)
+	gui.StudsOffset = Vector3.new(0, 4, 0)
+	gui.MaxDistance = 160
+	gui.LightInfluence = 0
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = Color3.fromRGB(255, 226, 120)
+	label.TextStrokeTransparency = 0.25
+	label.Text = "🎉 PESTA di rumah " .. owner.DisplayName
+	label:SetAttribute("NoLoc", true)
+	label.Parent = gui
+	gui.Parent = anchor
+	local confetti = Instance.new("ParticleEmitter")
+	confetti.Rate = 14
+	confetti.Lifetime = NumberRange.new(3, 4.5)
+	confetti.Speed = NumberRange.new(2, 5)
+	confetti.EmissionDirection = Enum.NormalId.Bottom
+	confetti.SpreadAngle = Vector2.new(35, 35)
+	confetti.Acceleration = Vector3.new(0, -3, 0)
+	confetti.Rotation = NumberRange.new(0, 360)
+	confetti.RotSpeed = NumberRange.new(-180, 180)
+	confetti.Size = NumberSequence.new(0.35)
+	confetti.LightEmission = 0.4
+	confetti.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 90, 110)),
+		ColorSequenceKeypoint.new(0.35, Color3.fromRGB(255, 214, 80)),
+		ColorSequenceKeypoint.new(0.7, Color3.fromRGB(90, 200, 255)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(120, 230, 140)),
+	})
+	confetti.Parent = anchor
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(255, 200, 120)
+	light.Brightness = 1.2
+	light.Range = 28
+	light.Parent = anchor
+	anchor.Parent = workspace
+	return anchor
+end
+
+local function startParty(player: Player): Result
+	local houseId = HouseService.houseIdOf(player)
+	local door = if houseId then HouseService.doorFront(houseId) else nil
+	if door == nil then
+		return result(false, "Kamu perlu punya rumah dulu untuk mengadakan pesta.")
+	end
+	if partyActive(player) then
+		return result(false, "Pestamu masih berlangsung.")
+	end
+	local now = os.time()
+	local last = lastParty[player.UserId]
+	if last and now - last < SocialConfig.PARTY_COOLDOWN then
+		local left = math.ceil((SocialConfig.PARTY_COOLDOWN - (now - last)) / 60)
+		return result(false, `Pesta berikutnya bisa diadakan {left} menit lagi.`)
+	end
+	endParty(player)
+	lastParty[player.UserId] = now
+	parties[player] = {
+		endsAt = now + SocialConfig.PARTY_SECONDS,
+		door = door,
+		decor = buildPartyDecor(player, door),
+		stay = {},
+		paid = {},
+		guests = 0,
+	}
+	player:SetAttribute(SocialConfig.ATTR_PARTY, now + SocialConfig.PARTY_SECONDS)
+	local minutes = SocialConfig.PARTY_SECONDS // 60
+	for _, other in Players:GetPlayers() do
+		if other ~= player then
+			notify(
+				other,
+				`🎉 {player.DisplayName} mengadakan pesta di rumahnya selama {minutes} menit! Buka HP > Sosial > Teman lalu tekan Kunjungi.`
+			)
+		end
+	end
+	return result(true, `Pesta dimulai! Rumahmu terbuka untuk semua pemain selama {minutes} menit.`)
+end
+
+-- Tiap PARTY_TICK detik: tamu yang bertahan di dekat pintu rumah yang berpesta dihitung hadir.
+local function partyStep()
+	local now = os.time()
+	for owner, party in parties do
+		if owner.Parent == nil or now >= party.endsAt or HouseService.houseIdOf(owner) == nil then
+			endParty(owner)
+			continue
+		end
+		for _, guest in Players:GetPlayers() do
+			local character = guest.Character
+			local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+			if
+				guest ~= owner
+				and root
+				and root:IsA("BasePart")
+				and not party.paid[guest.UserId]
+				and (root.Position - party.door.Position).Magnitude <= SocialConfig.PARTY_RADIUS
+			then
+				local stayed = (party.stay[guest] or 0) + PARTY_TICK
+				party.stay[guest] = stayed
+				if stayed >= SocialConfig.PARTY_STAY then
+					creditGuest(owner, party, guest)
+					visitEvent:Fire(guest)
+				end
+			end
+		end
+	end
+end
+
 local function visit(player: Player, userId: any): Result
 	local target = if type(userId) == "number" then Players:GetPlayerByUserId(userId) else nil
 	if target == nil or target == player then
@@ -408,6 +593,10 @@ local function visit(player: Player, userId: any): Result
 		return result(false, "Belum bisa pindah sekarang.")
 	end
 	visitEvent:Fire(player)
+	local party = parties[target]
+	if party and partyActive(target) then
+		creditGuest(target, party, player) -- datang lewat tombol Kunjungi langsung dihitung hadir
+	end
 	return result(true, `Berkunjung ke rumah {target.DisplayName}!`)
 end
 
@@ -594,6 +783,7 @@ end
 local ACTIONS: { [string]: (Player, any) -> Result } = {
 	access = setAccess,
 	role = setRole,
+	party = startParty,
 	rpName = setRpName,
 	visit = visit,
 	crewCreate = createCrew,
@@ -647,6 +837,16 @@ function SocialService.start()
 	Players.PlayerRemoving:Connect(function(player: Player)
 		lastCall[player] = nil
 		invites[player] = nil
+		endParty(player)
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(PARTY_TICK)
+			local ok, err = pcall(partyStep)
+			if not ok then
+				warn("[Social] pesta error: " .. tostring(err))
+			end
+		end
 	end)
 
 	-- Label peran dipasang ulang tiap karakter muncul dan saat status VIP berubah.

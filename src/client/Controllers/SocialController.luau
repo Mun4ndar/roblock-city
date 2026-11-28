@@ -567,6 +567,10 @@ local function tabFriends()
 				end
 			end
 			local hasHouse = getHouseLive(p) > 0
+			local partyUntil = p:GetAttribute(SocialConfig.ATTR_PARTY)
+			if type(partyUntil) == "number" and partyUntil > Workspace:GetServerTimeNow() then
+				icon = "🎉 sedang pesta,"
+			end
 			label(r, {
 				Position = UDim2.fromOffset(10, 0),
 				Size = UDim2.new(1, -150, 1, 0),
@@ -694,7 +698,7 @@ local function tabCrew()
 	if iAmLeader then
 		label(body, {
 			Size = UDim2.new(1, -8, 0, 40),
-			Text = "Untuk mengundang, dekati pemain lain lalu pilih Undang di tab Teman.",
+			Text = "Untuk mengundang, pilih Undang di tab Teman. Nama kru tampil di atas kepala anggotanya.",
 			TextColor3 = COLORS.subtle,
 			LayoutOrder = order + 2,
 		})
@@ -773,6 +777,27 @@ local function tabRole()
 end
 
 local function tabHouse()
+	-- Pesta rumah: rumah terbuka untuk semua pemain, tamu dan tuan rumah mendapat hadiah kecil.
+	local partyUntil = player:GetAttribute(SocialConfig.ATTR_PARTY)
+	local partying = type(partyUntil) == "number" and partyUntil > Workspace:GetServerTimeNow()
+	local partyButton = button(body, {
+		Name = "AdakanPesta",
+		Size = UDim2.new(1, -8, 0, 44),
+		Text = if partying then "🎉 Pesta sedang berlangsung" else "🎉 Adakan pesta di rumahku",
+		BackgroundColor3 = if partying then COLORS.locked else COLORS.warn,
+		TextColor3 = COLORS.text,
+		LayoutOrder = -2,
+	})
+	partyButton.Activated:Connect(function()
+		call("party")
+	end)
+	label(body, {
+		Size = UDim2.new(1, -8, 0, 34),
+		Text = "Semua pemain diundang dan rumahmu terbuka 10 menit. Tamu dan tuan rumah dapat hadiah.",
+		TextColor3 = COLORS.subtle,
+		TextSize = 12,
+		LayoutOrder = -1,
+	})
 	heading("Siapa boleh masuk rumahmu?", 0)
 	local mode = player:GetAttribute(SocialConfig.ATTR_ACCESS)
 	for i, a in SocialConfig.ACCESS do
@@ -1000,7 +1025,7 @@ function SocialController.start()
 		currentTab = "Peran"
 		SocialController.open()
 	end)
-	for _, attr in { SocialConfig.ATTR_ROLE, SocialConfig.ATTR_RP_NAME } do
+	for _, attr in { SocialConfig.ATTR_ROLE, SocialConfig.ATTR_RP_NAME, SocialConfig.ATTR_PARTY } do
 		player:GetAttributeChangedSignal(attr):Connect(refresh)
 	end
 	PhoneController.addApp("📸", "Mode Foto", enterPhoto)

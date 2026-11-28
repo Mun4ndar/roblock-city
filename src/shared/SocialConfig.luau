@@ -16,7 +16,17 @@ SocialConfig.CREW_MAX = 6
 SocialConfig.CREW_NAME_MIN = 3
 SocialConfig.CREW_NAME_MAX = 16
 SocialConfig.INVITE_SECONDS = 30
-SocialConfig.INVITE_RANGE = 80 -- stud; undangan hanya untuk pemain di dekat
+SocialConfig.INVITE_RANGE = 100000 -- stud; undangan kru/keluarga berlaku untuk seluruh server
+
+-- Pesta rumah: pemilik rumah membuka rumahnya untuk semua pemain selama PARTY_SECONDS.
+SocialConfig.ATTR_PARTY = "PartyUntil" -- atribut Player: os.time() pesta selesai (0 = tidak ada)
+SocialConfig.PARTY_SECONDS = 10 * 60
+SocialConfig.PARTY_COOLDOWN = 20 * 60 -- jeda antar pesta satu pemain (dari awal pesta)
+SocialConfig.PARTY_RADIUS = 45 -- stud dari pintu rumah: dihitung hadir
+SocialConfig.PARTY_STAY = 30 -- detik hadir sebelum tamu mendapat hadiah
+SocialConfig.PARTY_GUEST_REWARD = 100 -- sekali per pesta untuk tiap tamu
+SocialConfig.PARTY_HOST_REWARD = 50 -- untuk tuan rumah per tamu yang hadir
+SocialConfig.PARTY_HOST_GUESTS = 5 -- jumlah tamu terbanyak yang dihitung untuk hadiah tuan rumah
 SocialConfig.DEFAULT_ACCESS = "friends"
 
 SocialConfig.ACCESS = {
