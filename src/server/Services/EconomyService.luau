@@ -11,7 +11,6 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Net = require(Shared:WaitForChild("Net"))
 local Types = require(Shared:WaitForChild("Types"))
-local Format = require(Shared:WaitForChild("Format"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 
@@ -99,32 +98,15 @@ end
 
 -- ---------------------------------------------------------------- remote handler
 
+-- Hadiah Harian lama sudah digabung ke hadiah login beruntun (RetentionService, panel Hadiah).
+-- Remote dibiarkan supaya client lama tidak error, tetapi tidak lagi membayar apa pun.
 local function claimDailyReward(player: Player): DailyRewardResult
 	if not allowCall(player) then
 		return { ok = false, message = "Pelan-pelan ya, coba lagi sebentar." }
 	end
-	local data = DataService.getData(player)
-	if data == nil then
-		return { ok = false, message = "Data kamu masih dimuat..." }
-	end
-	local elapsed = os.time() - data.lastDailyReward
-	if elapsed < Config.DAILY_REWARD_COOLDOWN then
-		local left = Config.DAILY_REWARD_COOLDOWN - elapsed
-		return {
-			ok = false,
-			message = "Hadiah harian bisa diambil lagi dalam " .. Format.duration(left),
-			secondsLeft = left,
-		}
-	end
-	data.lastDailyReward = os.time()
-	-- Pemilik Game Pass VIP (atribut diisi ShopService) mendapat hadiah harian dua kali lipat.
-	local amount = Config.DAILY_REWARD_AMOUNT
-		* (if player:GetAttribute("VIP") == true then 2 else 1)
-	EconomyService.addMoney(player, amount, "daily_reward")
 	return {
-		ok = true,
-		message = "Hore! Kamu dapat " .. Format.money(amount),
-		secondsLeft = Config.DAILY_REWARD_COOLDOWN,
+		ok = false,
+		message = "Hadiah harian sekarang digabung ke hadiah login. Tekan tombol Hadiah Harian ya!",
 	}
 end
 

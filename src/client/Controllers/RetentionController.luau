@@ -11,6 +11,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Net = require(Shared:WaitForChild("Net"))
 local Format = require(Shared:WaitForChild("Format"))
 local RetentionConfig = require(Shared:WaitForChild("RetentionConfig"))
+local MissionConfig = require(Shared:WaitForChild("MissionConfig"))
 local FashionConfig = require(Shared:WaitForChild("FashionConfig"))
 local OnboardingConfig = require(Shared:WaitForChild("OnboardingConfig"))
 
@@ -215,16 +216,21 @@ local function buildStreak(view: RetentionConfig.RetentionView)
 		body
 end
 
+-- onClaim diisi untuk Misi Kota (MissionService): hadiahnya tanpa pengali VIP dan klaimnya lewat
+-- remote MissionClaim.
 local function missionCard(
 	def: RetentionConfig.MissionDef,
 	progress: { [string]: number },
 	claimed: { [string]: boolean },
-	order: number
+	order: number,
+	onClaim: (() -> ())?
 )
 	local value = math.min(progress[def.id] or 0, def.target)
 	local complete = value >= def.target
 	local isClaimed = claimed[def.id] == true
-	local mult = if player:GetAttribute("VIP") == true then RetentionConfig.VIP_MULTIPLIER else 1
+	local mult = if onClaim == nil and player:GetAttribute("VIP") == true
+		then RetentionConfig.VIP_MULTIPLIER
+		else 1
 	local card = Instance.new("Frame")
 	card.Name = def.id
 	card.LayoutOrder = order
@@ -254,9 +260,9 @@ local function missionCard(
 	bar.Parent = card
 	label({
 		Position = UDim2.fromOffset(10, 56),
-		Size = UDim2.new(1, -110, 0, 14),
+		Size = UDim2.new(1, -110, 0, 18),
 		TextColor3 = COLORS.subtle,
-		TextSize = 11,
+		TextSize = 13,
 		Text = if def.counter == "earn"
 			then `{Format.money(value)} / {Format.money(def.target)}`
 			else `{value} / {def.target}`,
@@ -265,7 +271,7 @@ local function missionCard(
 	local action = button({
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -8, 1, -8),
-		Size = UDim2.fromOffset(84, 30),
+		Size = UDim2.fromOffset(100, 40),
 		TextSize = 13,
 		Text = if isClaimed
 			then "Selesai"
@@ -280,17 +286,64 @@ local function missionCard(
 	})
 	action.Parent = card
 	if complete and not isClaimed then
-		action.Activated:Connect(function()
+		action.Activated:Connect(onClaim or function()
 			call("mission", def.id)
 		end)
 	end
 	card.Parent = body
 end
 
+-- Misi Kota (MissionConfig, dihitung MissionService): dulu di halaman Misi HP, sekarang di sini.
+local function cityMissions(): MissionConfig.MissionView
+	local raw = player:GetAttribute(MissionConfig.ATTR_PLAYER)
+	if type(raw) == "string" then
+		local ok, decoded = pcall(HttpService.JSONDecode, HttpService, raw)
+		if ok and type(decoded) == "table" and type(decoded.day) == "number" then
+			decoded.progress = if type(decoded.progress) == "table" then decoded.progress else {}
+			decoded.claimed = if type(decoded.claimed) == "table" then decoded.claimed else {}
+			return decoded :: any
+		end
+	end
+	return { day = MissionConfig.dayNumber(os.time()), progress = {}, claimed = {} }
+end
+
+local function claimCity(id: string)
+	if busy then
+		return
+	end
+	busy = true
+	local ok, value = pcall(function(): any
+		return Net.func(Net.Names.MissionClaim):InvokeServer(id)
+	end)
+	busy = false
+	HudController.toast(
+		if ok
+				and type(value) == "table"
+				and type(value.message) == "string"
+			then value.message
+			else "Gagal terhubung, coba lagi."
+	)
+end
+
 local function buildDaily(view: RetentionConfig.RetentionView)
 	header("Misi harian (ganti tiap pukul 00.00 WIB)", 0)
 	for order, def in RetentionConfig.dailyFor(view.day) do
 		missionCard(def, view.daily, view.dailyClaimed, order)
+	end
+	header("Misi kota: jelajah dan kerja", 50)
+	local city = cityMissions()
+	for order, def in MissionConfig.forDay(city.day) do
+		local asRetention: RetentionConfig.MissionDef = {
+			id = def.id,
+			icon = def.icon,
+			title = def.title,
+			counter = def.kind,
+			target = def.target,
+			reward = def.reward,
+		}
+		missionCard(asRetention, city.progress, city.claimed, 50 + order, function()
+			claimCity(def.id)
+		end)
 	end
 end
 
@@ -418,7 +471,7 @@ local function buildGui()
 		Name = "Close",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -10, 0, 8),
-		Size = UDim2.fromOffset(32, 28),
+		Size = UDim2.fromOffset(44, 30),
 		BackgroundColor3 = rgb(235, 80, 90),
 		Text = "X",
 	})
@@ -476,6 +529,14 @@ function RetentionController.start()
 		RetentionController.open()
 	end)
 	player:GetAttributeChangedSignal(RetentionConfig.ATTR):Connect(refresh)
+	player:GetAttributeChangedSignal(MissionConfig.ATTR_PLAYER):Connect(refresh)
+	-- Satu pintu untuk semua hadiah dan misi: tombol Hadiah Harian di layar dan tab Misi di HP.
+	HudController.onRewardButton(function()
+		RetentionController.open("Login")
+	end)
+	PhoneController.onMissionTab(function()
+		RetentionController.open("Harian")
+	end)
 	Workspace:GetAttributeChangedSignal(RetentionConfig.EVENT_ATTR):Connect(function()
 		local id = Workspace:GetAttribute(RetentionConfig.EVENT_ATTR)
 		local event = if type(id) == "string" then RetentionConfig.event(id) else nil
