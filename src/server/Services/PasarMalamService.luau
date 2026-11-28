@@ -178,6 +178,7 @@ local function buildPerson(name: string, title: string?, look: Config.Look, acce
 		return nil
 	end
 	model.Name = name
+	model:SetAttribute("Jabatan", title or "Pembeli")
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	humanoid.BreakJointsOnDeath = false
 	humanoid.WalkSpeed = 6

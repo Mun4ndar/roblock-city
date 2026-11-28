@@ -265,6 +265,7 @@ local function buildPerson(
 		return nil
 	end
 	model.Name = name
+	model:SetAttribute("Jabatan", title)
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	humanoid.BreakJointsOnDeath = false
 	for _, child in model:GetChildren() do
