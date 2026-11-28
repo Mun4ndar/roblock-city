@@ -486,6 +486,7 @@ function VehicleBuilder.build(def: VehicleDef, options: BuildOptions?): Model
 		local frontZ = zm0 + 1.7
 		local seatX = W / 4 - 0.1
 		local spots = { Vector3.new(seatX, seatY, frontZ) } -- setir kanan
+		local yaws = { 0 } -- putaran kursi (radian); 0 = menghadap depan
 		if b.bike then
 			-- motor: pengemudi dan pembonceng duduk berurutan di atas jok
 			seatX = 0
@@ -493,13 +494,38 @@ function VehicleBuilder.build(def: VehicleDef, options: BuildOptions?): Model
 			spots = { Vector3.new(0, saddleY, zc0 + 0.9) }
 			if def.seats >= 2 then
 				table.insert(spots, Vector3.new(0, saddleY, zc0 + 2.7))
+				table.insert(yaws, 0)
 			end
-		elseif def.seats >= 2 then
-			table.insert(spots, Vector3.new(-seatX, seatY, frontZ))
-		end
-		if def.seats >= 4 then
-			table.insert(spots, Vector3.new(seatX, seatY, frontZ + 3.3))
-			table.insert(spots, Vector3.new(-seatX, seatY, frontZ + 3.3))
+		else
+			if def.seats >= 2 then
+				table.insert(spots, Vector3.new(-seatX, seatY, frontZ)) -- penumpang depan
+				table.insert(yaws, 0)
+			end
+			-- Kursi ke-3 dst.: baris belakang berpasangan (kiri-kanan), atau bangku sisi yang saling
+			-- berhadapan (angkot) bila body.bench. Berhenti kalau sudah melewati batas belakang (seatEndZ).
+			local spacing = b.seatSpacing or 3.3
+			local rowX = b.seatSpread or seatX
+			local lastZ = b.seatEndZ or (back - 2.2)
+			for index = 3, def.seats do
+				local k = index - 3
+				local left = k % 2 == 1
+				local z: number
+				local x: number
+				local yaw = 0
+				if b.bench then
+					z = frontZ + 3.2 + (k // 2) * spacing
+					x = (if left then 1 else -1) * (W / 2 - 1.6)
+					yaw = if left then math.pi / 2 else -math.pi / 2
+				else
+					z = frontZ + spacing * (k // 2 + 1)
+					x = if left then -rowX else rowX
+				end
+				if z > lastZ then
+					break
+				end
+				table.insert(spots, Vector3.new(x, seatY, z))
+				table.insert(yaws, yaw)
+			end
 		end
 		for index, pos in spots do
 			local seat: BasePart
@@ -517,7 +543,7 @@ function VehicleBuilder.build(def: VehicleDef, options: BuildOptions?): Model
 				seat = s
 			end
 			seat.Size = Vector3.new(2.4, 0.4, 2.4)
-			seat.CFrame = CFrame.new(pos)
+			seat.CFrame = CFrame.new(pos) * CFrame.Angles(0, yaws[index], 0)
 			seat.Color = SEAT_COLOR
 			seat.Material = Enum.Material.Fabric
 			seat.TopSurface = Enum.SurfaceType.Smooth

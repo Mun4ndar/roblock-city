@@ -37,6 +37,10 @@ export type VehicleBody = {
 	shellDrop: number?, -- turunkan bodi mesh dari tanah-bodi bawaan (stud) agar roda mesh sejajar dengan roda fisika
 	wheelShift: number?, -- geser roda sepanjang -Z/+Z (stud) agar sejajar dengan lubang roda mesh
 	seatY: number?, -- tinggi tengah kursi dari tanah (bawaan: clearance + 0,1); turunkan agar kepala tidak menembus atap
+	seatSpacing: number?, -- jarak antar baris kursi (bawaan 3,3)
+	seatSpread: number?, -- jarak kursi baris belakang dari sumbu (bawaan: sama dengan kursi depan)
+	seatEndZ: number?, -- batas z terjauh kursi (bawaan: 2,2 stud sebelum ujung belakang bodi)
+	bench: boolean?, -- kursi ke-3 dst. jadi bangku sisi yang saling berhadapan (angkot)
 	bike: boolean?, -- motor: jok berurutan di tengah, dua roda tampak (roda fisika tetap empat, tersembunyi)
 }
 
@@ -48,7 +52,7 @@ export type VehicleDef = {
 	price: number,
 	job: string?, -- kendaraan dinas: hanya untuk pemain dengan pekerjaan ini (tidak dijual)
 	extra: boolean?, -- kendaraan dinas tambahan: pekerjaan yang sama, tombol kedua di menu pekerjaan
-	seats: number, -- termasuk pengemudi (1, 2 atau 4)
+	seats: number, -- termasuk pengemudi (motor 2; mobil 2 sampai belasan, muat sesuai panjang kabin)
 	maxSpeed: number,
 	reverseSpeed: number,
 	acceleration: number, -- stud/detik^2
@@ -223,7 +227,7 @@ VehicleConfig.LIST = {
 		class = "SUV",
 		description = "Tinggi dan tangguh. Siap diajak ke pedesaan dan pantai.",
 		price = 6000,
-		seats = 4,
+		seats = 6,
 		maxSpeed = 72,
 		reverseSpeed = 24,
 		acceleration = 28,
@@ -332,7 +336,7 @@ VehicleConfig.SERVICE = {
 		description = "Mengantar dokter ke pasien dengan cepat dan aman.",
 		price = 0,
 		job = "dokter",
-		seats = 2,
+		seats = 4,
 		maxSpeed = 70,
 		reverseSpeed = 22,
 		acceleration = 28,
@@ -371,7 +375,7 @@ VehicleConfig.SERVICE = {
 		description = "Bus kuning untuk mengantar penumpang keliling kota.",
 		price = 0,
 		job = "sopir",
-		seats = 4,
+		seats = 14,
 		maxSpeed = 66,
 		reverseSpeed = 20,
 		acceleration = 22,
@@ -393,6 +397,8 @@ VehicleConfig.SERVICE = {
 			wheelRadius = 1.25,
 			wheelWidth = 0.78,
 			wheelbase = 11.31,
+			seatSpacing = 3,
+			seatSpread = 2.3,
 			band = Color3.fromRGB(40, 60, 110),
 			sideText = "BUS KOTA",
 			wheelTrack = 2.81,
@@ -568,7 +574,7 @@ VehicleConfig.SERVICE = {
 		description = "Angkot hijau untuk mengangkut banyak penumpang keliling kota.",
 		price = 0,
 		job = "angkot",
-		seats = 4,
+		seats = 10,
 		maxSpeed = 64,
 		reverseSpeed = 20,
 		acceleration = 24,
@@ -590,6 +596,9 @@ VehicleConfig.SERVICE = {
 			wheelRadius = 1.24,
 			wheelWidth = 0.86,
 			wheelbase = 9.84,
+			bench = true,
+			seatSpacing = 2.6,
+			seatEndZ = 7.4,
 			band = Color3.fromRGB(250, 220, 90),
 			sideText = "ANGKOT 07",
 			box = { height = 4.2, color = Color3.fromRGB(70, 170, 120) },
