@@ -1157,7 +1157,9 @@ local function apply(character: Model, uniform: Uniform, jobId: string)
 	else
 		buildBodyUniform(model, character, uniform, jobId)
 	end
-	buildHat(model, character, uniform, jobId)
+	if uniform.noHat ~= true then
+		buildHat(model, character, uniform, jobId)
+	end
 	if #model:GetChildren() > 0 then
 		model.Parent = character
 	else

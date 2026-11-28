@@ -29,6 +29,28 @@ local UniformClothing: { [string]: Clothing } = {
 	},
 	baju_natal = { shirt = "rbxassetid://117308598422347", pants = "rbxassetid://102179895023134" },
 	baju_pesta = { shirt = "rbxassetid://87671950880982", pants = "rbxassetid://135838165736796" },
+	-- pakaian Toko Baju yang dibeli dengan uang game (tools/seragam/buat_pakaian.py)
+	batik_kawung = { shirt = "rbxassetid://91970539986610", pants = "rbxassetid://81053956642414" },
+	batik_parang = { shirt = "rbxassetid://77445595642709", pants = "rbxassetid://107387083273600" },
+	batik_mega = { shirt = "rbxassetid://115868981533233", pants = "rbxassetid://112386290419726" },
+	kebaya_merah = { shirt = "rbxassetid://107070487698305", pants = "rbxassetid://91630240149972" },
+	kebaya_tosca = {
+		shirt = "rbxassetid://130973026875187",
+		pants = "rbxassetid://112952136975740",
+	},
+	seragam_sd = { shirt = "rbxassetid://75110111694301", pants = "rbxassetid://83261005979377" },
+	seragam_smp = { shirt = "rbxassetid://109758973476593", pants = "rbxassetid://101391274609372" },
+	seragam_pramuka = {
+		shirt = "rbxassetid://78185782472525",
+		pants = "rbxassetid://133087292859420",
+	},
+	baju_koko = { shirt = "rbxassetid://134773444924062", pants = "rbxassetid://106243332808261" },
+	jersey_garuda = {
+		shirt = "rbxassetid://127331539303267",
+		pants = "rbxassetid://134868232080122",
+	},
+	kaos_garis = { shirt = "rbxassetid://135930154800652", pants = "rbxassetid://89905392507204" },
+	jas_pesta = { shirt = "rbxassetid://96260518279619", pants = "rbxassetid://135610452826473" },
 }
 
 return UniformClothing
