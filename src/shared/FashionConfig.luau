@@ -39,7 +39,98 @@ local function look(
 	return { hat = hat, hatColor = hatColor, vest = vest, trim = trim, badge = badge }
 end
 
+-- Pakaian sehari-hari: tanpa topi, tampilannya dari Classic Shirt/Pants (Shared.UniformClothing).
+-- Warna di sini hanya dipakai untuk contoh warna di menu toko.
+local function plain(main: Color3, accent: Color3): JobConfig.Uniform
+	return { hat = "cap", hatColor = main, vest = main, trim = accent, badge = accent, noHat = true }
+end
+
 FashionConfig.OUTFITS = {
+	-- Dibeli dengan uang game (rekomendasi riset: berdandan adalah inti roleplay).
+	{
+		id = "kaos_garis",
+		name = "Kaos Garis Santai",
+		icon = "👕",
+		price = 150,
+		look = plain(rgb(240, 232, 210), rgb(36, 60, 110)),
+	},
+	{
+		id = "seragam_sd",
+		name = "Seragam SD",
+		icon = "🎒",
+		price = 200,
+		look = plain(rgb(244, 245, 247), rgb(196, 30, 40)),
+	},
+	{
+		id = "seragam_smp",
+		name = "Seragam SMP",
+		icon = "🏫",
+		price = 200,
+		look = plain(rgb(244, 245, 247), rgb(26, 44, 104)),
+	},
+	{
+		id = "seragam_pramuka",
+		name = "Seragam Pramuka",
+		icon = "⚜️",
+		price = 300,
+		look = plain(rgb(196, 160, 104), rgb(110, 76, 44)),
+	},
+	{
+		id = "jersey_garuda",
+		name = "Jersey Garuda",
+		icon = "⚽",
+		price = 300,
+		look = plain(rgb(206, 30, 40), rgb(246, 246, 248)),
+	},
+	{
+		id = "batik_kawung",
+		name = "Batik Kawung",
+		icon = "👔",
+		price = 350,
+		look = plain(rgb(92, 56, 30), rgb(232, 206, 150)),
+	},
+	{
+		id = "batik_parang",
+		name = "Batik Parang",
+		icon = "👔",
+		price = 350,
+		look = plain(rgb(28, 44, 92), rgb(236, 224, 190)),
+	},
+	{
+		id = "baju_koko",
+		name = "Baju Koko dan Sarung",
+		icon = "🕌",
+		price = 350,
+		look = plain(rgb(246, 246, 242), rgb(40, 124, 96)),
+	},
+	{
+		id = "batik_mega",
+		name = "Batik Mega Mendung",
+		icon = "☁️",
+		price = 400,
+		look = plain(rgb(176, 36, 44), rgb(60, 110, 200)),
+	},
+	{
+		id = "kebaya_merah",
+		name = "Kebaya Merah",
+		icon = "👗",
+		price = 450,
+		look = plain(rgb(184, 30, 52), rgb(232, 190, 70)),
+	},
+	{
+		id = "kebaya_tosca",
+		name = "Kebaya Tosca",
+		icon = "👗",
+		price = 450,
+		look = plain(rgb(34, 150, 146), rgb(232, 190, 70)),
+	},
+	{
+		id = "jas_pesta",
+		name = "Jas Pesta",
+		icon = "🤵",
+		price = 800,
+		look = plain(rgb(26, 26, 30), rgb(190, 30, 44)),
+	},
 	{
 		id = "sayap_malaikat",
 		name = "Sayap Malaikat",

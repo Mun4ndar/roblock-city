@@ -53,6 +53,7 @@ export type HatKind = "cap" | "helmet" | "peaked" | "mirror"
 export type Uniform = {
 	hat: HatKind, -- topi kurir/mekanik, helm pemadam, topi polisi, cermin dokter
 	hatColor: Color3,
+	noHat: boolean?, -- true: tanpa topi (pakaian sehari-hari Toko Baju)
 	vest: Color3, -- rompi / jas
 	trim: Color3, -- garis rompi
 	badge: Color3, -- lencana di dada dan topi
