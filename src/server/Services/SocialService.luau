@@ -34,6 +34,12 @@ local friendCache: { [string]: { value: boolean, at: number } } = {}
 local inviteRemote: RemoteEvent
 local notifyRemote: RemoteEvent
 
+-- Terpicu (player) saat pemain memasang peran / mengunjungi rumah pemain lain (misi sosial).
+local roleEvent = Instance.new("BindableEvent")
+SocialService.RoleChosen = roleEvent.Event
+local visitEvent = Instance.new("BindableEvent")
+SocialService.Visited = visitEvent.Event
+
 local function result(ok: boolean, message: string): Result
 	return { ok = ok, message = message }
 end
@@ -55,6 +61,12 @@ local function social(player: Player): any?
 	end
 	if not SocialConfig.validAccess(data.social.access) then
 		data.social.access = SocialConfig.DEFAULT_ACCESS
+	end
+	if SocialConfig.role(data.social.role) == nil then
+		data.social.role = ""
+	end
+	if type(data.social.rpName) ~= "string" then
+		data.social.rpName = ""
 	end
 	return data.social
 end
@@ -137,6 +149,99 @@ local function filterName(raw: string, player: Player): string?
 	return text
 end
 
+-- Nama roleplay: 2-16 huruf/angka/spasi dan harus lolos saringan teks Roblox tanpa berubah.
+local function filterRpName(raw: string, player: Player): string?
+	local text = string.gsub(raw, "^%s+", "")
+	text = string.gsub(text, "%s+$", "")
+	text = string.gsub(text, "%s+", " ")
+	if #text < SocialConfig.RP_NAME_MIN or #text > SocialConfig.RP_NAME_MAX then
+		return nil
+	end
+	if string.find(text, "[^%w ]") then
+		return nil
+	end
+	local ok, filtered = pcall(function(): string
+		return TextService:FilterStringAsync(text, player.UserId, Enum.TextFilterContext.PublicChat)
+			:GetNonChatStringForBroadcastAsync()
+	end)
+	if not ok or filtered ~= text then
+		return nil
+	end
+	return text
+end
+
+-- ---------------------------------------------------------------- label peran
+
+local ROLE_TAG = "RoleTag"
+local ROLE_LINE = 22 -- tinggi satu baris label (piksel)
+local VIP_TAG_HALF = 14 -- setengah tinggi papan VIP (ShopService.applyVipTag)
+
+local function roleLine(
+	parent: Instance,
+	order: number,
+	text: string,
+	color: Color3,
+	noLoc: boolean
+)
+	local label = Instance.new("TextLabel")
+	label.Name = if noLoc then "Nama" else "Peran"
+	label.LayoutOrder = order
+	label.Size = UDim2.new(1, 0, 0, ROLE_LINE)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = color
+	label.TextStrokeTransparency = 0.35
+	label.Text = text
+	if noLoc then
+		label:SetAttribute("NoLoc", true) -- nama buatan pemain jangan diterjemahkan
+	end
+	label.Parent = parent
+end
+
+-- Papan kecil di atas kepala: baris nama roleplay (kalau ada) + baris peran (kalau ada).
+local function applyRoleTag(player: Player)
+	local char = player.Character
+	local head = if char then char:FindFirstChild("Head") else nil
+	if head == nil or not head:IsA("BasePart") then
+		return
+	end
+	local old = head:FindFirstChild(ROLE_TAG)
+	if old then
+		old:Destroy()
+	end
+	local s = social(player)
+	if s == nil then
+		return
+	end
+	local role = SocialConfig.role(s.role)
+	local name: string = s.rpName
+	local lines = (if name ~= "" then 1 else 0) + (if role then 1 else 0)
+	if lines == 0 then
+		return
+	end
+	local height = ROLE_LINE * lines
+	local gui = Instance.new("BillboardGui")
+	gui.Name = ROLE_TAG
+	gui.Size = UDim2.fromOffset(180, height)
+	gui.StudsOffset = Vector3.new(0, 2.6, 0)
+	gui.MaxDistance = 60
+	gui.LightInfluence = 0
+	-- Pemilik VIP sudah punya papan di titik yang sama: geser label ke atasnya.
+	local lift = if player:GetAttribute("VIP") == true then VIP_TAG_HALF + height / 2 + 2 else 0
+	gui.SizeOffset = Vector2.new(0, lift / height)
+	local layout = Instance.new("UIListLayout")
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = gui
+	if name ~= "" then
+		roleLine(gui, 1, name, Color3.new(1, 1, 1), true)
+	end
+	if role then
+		roleLine(gui, 2, `{role.icon} {role.name}`, Color3.fromRGB(255, 226, 120), false)
+	end
+	gui.Parent = head
+end
+
 -- ---------------------------------------------------------------- atribut
 
 local function publish(player: Player)
@@ -148,6 +253,9 @@ local function publish(player: Player)
 	local crew = if s.crew ~= "" then crews[s.crew] else nil
 	player:SetAttribute(SocialConfig.ATTR_CREW_ID, if crew then s.crew else "")
 	player:SetAttribute(SocialConfig.ATTR_CREW_NAME, if crew then crew.name else "")
+	player:SetAttribute(SocialConfig.ATTR_ROLE, s.role)
+	player:SetAttribute(SocialConfig.ATTR_RP_NAME, s.rpName)
+	applyRoleTag(player)
 	player:SetAttribute(SocialConfig.ATTR_CREW_LEADER, crew ~= nil and crew.leader == player.UserId)
 end
 
@@ -161,6 +269,10 @@ local function onProfileLoaded(player: Player)
 		if ok and (crew == nil or crew.members[tostring(player.UserId)] == nil) then
 			s.crew = "" -- kru bubar atau dikeluarkan saat offline
 		end
+	end
+	-- Nama tersimpan disaring ulang tiap masuk (aturan saringan Roblox bisa berubah).
+	if s.rpName ~= "" and filterRpName(s.rpName, player) ~= s.rpName then
+		s.rpName = ""
 	end
 	publish(player)
 end
@@ -223,6 +335,48 @@ end
 
 -- ---------------------------------------------------------------- aksi
 
+local function setRole(player: Player, id: any): Result
+	local s = social(player)
+	if s == nil then
+		return result(false, "Data kamu masih dimuat...")
+	end
+	if id == "" then
+		s.role = ""
+		publish(player)
+		return result(true, "Label peran dilepas.")
+	end
+	local role = SocialConfig.role(id)
+	if role == nil then
+		return result(false, "Peran tidak dikenal.")
+	end
+	s.role = role.id
+	publish(player)
+	roleEvent:Fire(player)
+	return result(true, `Peranmu sekarang: {role.name}`)
+end
+
+local function setRpName(player: Player, raw: any): Result
+	local s = social(player)
+	if s == nil then
+		return result(false, "Data kamu masih dimuat...")
+	end
+	if type(raw) ~= "string" or #raw > 60 then
+		return result(false, "Nama itu tidak bisa dipakai.")
+	end
+	if string.gsub(raw, "%s", "") == "" then
+		s.rpName = ""
+		publish(player)
+		return result(true, "Nama roleplay dihapus.")
+	end
+	local name = filterRpName(raw, player)
+	if name == nil then
+		return result(false, "Nama itu tidak bisa dipakai. Pakai 2-16 huruf atau angka ya.")
+	end
+	s.rpName = name
+	publish(player)
+	return result(true, `Nama roleplay-mu sekarang: {name}`)
+end
+
 local function setAccess(player: Player, mode: any): Result
 	if not SocialConfig.validAccess(mode) then
 		return result(false, "Pilihan tidak dikenal.")
@@ -253,6 +407,7 @@ local function visit(player: Player, userId: any): Result
 	if not PortalService.teleport(player, door * CFrame.new(0, 0, -4)) then
 		return result(false, "Belum bisa pindah sekarang.")
 	end
+	visitEvent:Fire(player)
 	return result(true, `Berkunjung ke rumah {target.DisplayName}!`)
 end
 
@@ -438,6 +593,8 @@ end
 
 local ACTIONS: { [string]: (Player, any) -> Result } = {
 	access = setAccess,
+	role = setRole,
+	rpName = setRpName,
 	visit = visit,
 	crewCreate = createCrew,
 	crewInvite = invite,
@@ -491,6 +648,21 @@ function SocialService.start()
 		lastCall[player] = nil
 		invites[player] = nil
 	end)
+
+	-- Label peran dipasang ulang tiap karakter muncul dan saat status VIP berubah.
+	local function watchRoleTag(player: Player)
+		player.CharacterAdded:Connect(function(character: Model)
+			character:WaitForChild("Head", 10)
+			applyRoleTag(player)
+		end)
+		player:GetAttributeChangedSignal("VIP"):Connect(function()
+			applyRoleTag(player)
+		end)
+	end
+	Players.PlayerAdded:Connect(watchRoleTag)
+	for _, player in Players:GetPlayers() do
+		watchRoleTag(player)
+	end
 end
 
 return SocialService

@@ -37,13 +37,13 @@ local COLORS = {
 	close = rgb(235, 90, 90),
 	locked = rgb(200, 205, 214),
 }
-local TABS = { "Teman", "Kru", "Rumah", "Emote" }
+local TABS = { "Peran", "Teman", "Kru", "Rumah", "Emote" }
 
 local gui: ScreenGui
 local panel: Frame
 local body: ScrollingFrame
 local tabButtons: { [string]: TextButton } = {}
-local currentTab = "Teman"
+local currentTab = "Peran"
 local busy = false
 local inviteFrame: Frame
 local inviteText: TextLabel
@@ -701,6 +701,77 @@ local function tabCrew()
 	end
 end
 
+-- Label roleplay di atas kepala: nama (disaring server) dan peran dari daftar SocialConfig.ROLES.
+local function tabRole()
+	local myRole = player:GetAttribute(SocialConfig.ATTR_ROLE)
+	local myName = player:GetAttribute(SocialConfig.ATTR_RP_NAME)
+	heading("Nama roleplay", 0)
+	local r = row(48, 1)
+	local box = Instance.new("TextBox")
+	box.Name = "NamaPeran"
+	box.Position = UDim2.fromOffset(8, 7)
+	box.Size = UDim2.new(1, -108, 0, 34)
+	box.BackgroundColor3 = Color3.new(1, 1, 1)
+	box.PlaceholderText = "Contoh: Bu Rina (2-16 huruf)"
+	box.Text = if type(myName) == "string" then myName else ""
+	box.ClearTextOnFocus = false
+	box.Font = Enum.Font.GothamMedium
+	box.TextSize = 14
+	box.TextColor3 = COLORS.text
+	box:SetAttribute("NoLoc", true)
+	corner(box, 8)
+	box.Parent = r
+	local save = button(r, {
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -8, 0.5, 0),
+		Size = UDim2.fromOffset(86, 34),
+		Text = "Simpan",
+		BackgroundColor3 = COLORS.go,
+	})
+	save.Activated:Connect(function()
+		call("rpName", box.Text)
+	end)
+	heading("Pilih peranmu", 2)
+	local grid = Instance.new("Frame")
+	grid.Size = UDim2.new(1, -8, 0, 0)
+	grid.AutomaticSize = Enum.AutomaticSize.Y
+	grid.BackgroundTransparency = 1
+	grid.LayoutOrder = 3
+	grid.Parent = body
+	local layout = Instance.new("UIGridLayout")
+	layout.CellSize = UDim2.fromOffset(116, 38)
+	layout.CellPadding = UDim2.fromOffset(6, 6)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = grid
+	for index, role in SocialConfig.ROLES do
+		local b = button(grid, {
+			LayoutOrder = index,
+			Text = `{role.icon} {role.name}`,
+			TextSize = 13,
+			BackgroundColor3 = if myRole == role.id then COLORS.go else COLORS.accent,
+		})
+		b.Activated:Connect(function()
+			call("role", role.id)
+		end)
+	end
+	local none = button(grid, {
+		LayoutOrder = 999,
+		Text = "Tanpa peran",
+		TextSize = 13,
+		BackgroundColor3 = COLORS.locked,
+		TextColor3 = COLORS.text,
+	})
+	none.Activated:Connect(function()
+		call("role", "")
+	end)
+	label(body, {
+		Size = UDim2.new(1, -8, 0, 44),
+		Text = "Nama dan peran tampil di atas kepalamu supaya pemain lain tahu kamu jadi siapa. Kosongkan nama lalu Simpan untuk menghapusnya.",
+		TextColor3 = COLORS.subtle,
+		LayoutOrder = 4,
+	})
+end
+
 local function tabHouse()
 	heading("Siapa boleh masuk rumahmu?", 0)
 	local mode = player:GetAttribute(SocialConfig.ATTR_ACCESS)
@@ -773,6 +844,7 @@ local function tabEmotes()
 end
 
 local TAB_FUNCS: { [string]: () -> () } = {
+	Peran = tabRole,
 	Teman = tabFriends,
 	Kru = tabCrew,
 	Rumah = tabHouse,
@@ -924,6 +996,13 @@ end
 
 function SocialController.start()
 	PhoneController.addApp("👥", "Sosial", SocialController.open)
+	PhoneController.addApp("🎭", "Peran", function()
+		currentTab = "Peran"
+		SocialController.open()
+	end)
+	for _, attr in { SocialConfig.ATTR_ROLE, SocialConfig.ATTR_RP_NAME } do
+		player:GetAttributeChangedSignal(attr):Connect(refresh)
+	end
 	PhoneController.addApp("📸", "Mode Foto", enterPhoto)
 
 	Net.event("SocialInvite").OnClientEvent:Connect(function(crewName: any, fromName: any)
