@@ -305,6 +305,25 @@ local function sameCrew(a: Player, b: Player): boolean
 	return type(id) == "string" and id ~= "" and id == b:GetAttribute(SocialConfig.ATTR_CREW_ID)
 end
 
+-- Keadaan pesta rumah (logikanya di bagian "pesta rumah" di bawah; canEnter perlu tahu lebih dulu).
+type Party = {
+	endsAt: number, -- os.time() pesta selesai
+	door: CFrame,
+	decor: Instance?,
+	stay: { [Player]: number }, -- detik hadir tiap tamu
+	paid: { [number]: boolean }, -- UserId tamu yang sudah menerima hadiah
+	guests: number,
+}
+
+local PARTY_TICK = 5
+local parties: { [Player]: Party } = {}
+local lastParty: { [number]: number } = {} -- UserId -> os.time() pesta terakhir dimulai
+
+local function partyActive(owner: Player): boolean
+	local party = parties[owner]
+	return party ~= nil and os.time() < party.endsAt
+end
+
 function SocialService.canEnter(visitor: Player, owner: Player): (boolean, string?)
 	if visitor == owner then
 		return true, nil
@@ -400,24 +419,6 @@ local function setAccess(player: Player, mode: any): Result
 end
 
 -- ---------------------------------------------------------------- pesta rumah
-
-type Party = {
-	endsAt: number, -- os.time() pesta selesai
-	door: CFrame,
-	decor: Instance?,
-	stay: { [Player]: number }, -- detik hadir tiap tamu
-	paid: { [number]: boolean }, -- UserId tamu yang sudah menerima hadiah
-	guests: number,
-}
-
-local PARTY_TICK = 5
-local parties: { [Player]: Party } = {}
-local lastParty: { [number]: number } = {} -- UserId -> os.time() pesta terakhir dimulai
-
-local function partyActive(owner: Player): boolean
-	local party = parties[owner]
-	return party ~= nil and os.time() < party.endsAt
-end
 
 local function endParty(owner: Player)
 	local party = parties[owner]
