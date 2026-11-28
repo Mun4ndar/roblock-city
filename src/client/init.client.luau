@@ -23,6 +23,7 @@ local ORDER = {
 	"FarmController",
 	"PetController",
 	"SocialController",
+	"CityEventController",
 	"FoodController",
 	"RadioController",
 	"LombaController",
