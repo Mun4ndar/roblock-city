@@ -20,6 +20,7 @@ local Format = require(Shared:WaitForChild("Format"))
 local Config = require(Shared:WaitForChild("CampConfig"))
 
 local HudController = require(script.Parent:WaitForChild("HudController"))
+local PromptTidyController = require(script.Parent:WaitForChild("PromptTidyController"))
 
 type CampView = Config.CampView
 
@@ -286,7 +287,7 @@ local function buildShop(view: CampView)
 	end
 	if view.tent then
 		header("Tendaku")
-		row("⛺ Tenda Kemah", "Pasang di depanmu (dekat perkemahan) atau bongkar.", {
+		row("⛺ Tenda Kemah", "Pasang di depanmu, di tanah lapang mana saja, atau bongkar.", {
 			{
 				text = "Pasang",
 				enabled = true,
@@ -435,8 +436,10 @@ local function onFishEvent(state: any, a: any)
 		showWait(nil)
 		local fish = Config.fish(a)
 		HudController.toast(if fish then `{fish.icon} Dapat {fish.name}!` else "Dapat ikan!")
+		PromptTidyController.releaseAll()
 	else
 		showWait(nil)
+		PromptTidyController.releaseAll()
 	end
 end
 
