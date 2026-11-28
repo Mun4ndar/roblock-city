@@ -102,8 +102,6 @@ InfoBoardConfig.ENTRIES = {
 		openAttr = "PasarMalamBuka",
 		opensAt = "17.30",
 	},
-	{ dest = "bioskop", desc = "Gedung bioskop di pusat kota.", cell = 13 },
-	{ dest = "perpustakaan", desc = "Gedung buku yang tenang dan megah.", cell = 14 },
 	{
 		dest = "kafePantai",
 		desc = "Musik, lantai dansa, dan suasana pantai.",

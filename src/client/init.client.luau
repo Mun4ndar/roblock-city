@@ -50,6 +50,7 @@ local ORDER = {
 	"SchoolController",
 	"CampController",
 	"UiStyleController",
+	"PromptTidyController",
 }
 
 local loaded: { any } = {}
