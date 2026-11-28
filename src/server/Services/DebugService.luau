@@ -35,8 +35,6 @@ local function handle(command: any, a: any, b: any, c: any): any
 			return EconomyService.trySpend(a, math.floor(-b), "debug")
 		end
 		return false
-<<<<<<< D:/ROBLOX STUDIO/.claude/worktrees/loving-heisenberg-ade19f/src/server/Services/DebugService.luau
-=======
 	elseif
 		command == "misi"
 		and typeof(a) == "Instance"
@@ -46,9 +44,6 @@ local function handle(command: any, a: any, b: any, c: any): any
 		-- Debug:Invoke("misi", player, "together", 5): tambah kemajuan penghitung misi (uji misi sosial)
 		RetentionService.debugProgress(a, b, if type(c) == "number" then c else 1)
 		return true
-	elseif command == "pemula" and typeof(a) == "Instance" and a:IsA("Player") then
-		return OnboardingService.debugReset(a, if type(b) == "number" then b else nil)
->>>>>>> C:/Users/RAHMAD~1/AppData/Local/Temp/claude/96effe1645bccea4/588b1e7a-cba3-421c-8186-bf598043f709/scratchpad/after3/src/server/Services/DebugService.luau
 	elseif
 		command == "costume"
 		and typeof(a) == "Instance"
