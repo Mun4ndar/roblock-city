@@ -34,6 +34,8 @@ export type PlayerData = {
 	onboarding: OnboardingData?,
 	-- Hadiah awal sudah diberikan: rumah pertama gratis (HouseService) dan motor pertama (VehicleService).
 	starterHouse: boolean?,
+	-- Perabot isi rumah (HouseDecorService); nil = belum pernah menata.
+	decor: DecorData?,
 	starterVehicle: boolean?,
 }
 
@@ -85,6 +87,12 @@ export type MissionData = {
 	day: number, -- nomor hari saat kemajuan ini dicatat; hari berganti = mulai dari nol
 	progress: { [string]: number },
 	claimed: { [string]: boolean },
+}
+
+export type DecorData = {
+	owned: { [string]: number }, -- id perabot -> jumlah yang dimiliki
+	placed: { { id: string, x: number, z: number, r: number, u: number } }, -- x, z dalam setengah stud
+	nextU: number,
 }
 
 export type HouseData = {
