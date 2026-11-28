@@ -4,7 +4,7 @@
 local Controllers = script:WaitForChild("Controllers")
 
 local ORDER = {
-	"LocalizeController", -- harus pertama: pengamat teks sudah terpasang saat controller lain membuat UI
+	"LocalizeController",
 	"HudController",
 	"DayNightController",
 	"VehicleController",
@@ -19,6 +19,7 @@ local ORDER = {
 	"NavController",
 	"PhoneController",
 	"RetentionController",
+	"OnboardingController",
 	"FarmController",
 	"PetController",
 	"SocialController",
@@ -43,7 +44,12 @@ local ORDER = {
 	"ConcertController",
 	"BeachLifeController",
 	"CafeController",
+	"CampController",
+	"HotelController",
+	"SchoolController",
+	"MasjidController",
 	"UiStyleController",
+	"PromptTidyController",
 }
 
 local loaded: { any } = {}

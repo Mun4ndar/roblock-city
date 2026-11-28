@@ -1,0 +1,81 @@
+--!strict
+--[[
+	PromptTidyController: setelah pemain menekan E (atau tombol prompt) pada ProximityPrompt MANAPUN,
+	prompt itu langsung disembunyikan di client supaya tidak terus menempel di layar (di belakang menu,
+	saat memancing, dll). Prompt muncul lagi bila pemain bergerak REAPPEAR_DISTANCE stud dari tempat
+	menekannya, atau saat fitur memanggil releaseAll() (mis. memancing selesai/ikan lepas).
+	Satu prompt dapat memilih keluar dengan atribut "KeepPrompt" = true.
+]]
+
+local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+
+local PromptTidyController = {}
+
+local REAPPEAR_DISTANCE = 6
+local MIN_HIDDEN_SECONDS = 0.6
+local CHECK_INTERVAL = 0.2
+
+local player = Players.LocalPlayer
+
+type Hidden = { origin: Vector3?, since: number }
+local hidden: { [ProximityPrompt]: Hidden } = {}
+
+local function rootPosition(): Vector3?
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		return root.Position
+	end
+	return nil
+end
+
+local function restore(prompt: ProximityPrompt)
+	hidden[prompt] = nil
+	if prompt.Parent ~= nil then
+		prompt.Enabled = true
+	end
+end
+
+function PromptTidyController.releaseAll()
+	local list = {}
+	for prompt in hidden do
+		table.insert(list, prompt)
+	end
+	for _, prompt in list do
+		restore(prompt)
+	end
+end
+
+function PromptTidyController.start()
+	ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt)
+		if prompt:GetAttribute("KeepPrompt") == true or hidden[prompt] ~= nil then
+			return
+		end
+		hidden[prompt] = { origin = rootPosition(), since = os.clock() }
+		prompt.Enabled = false
+		prompt.Destroying:Once(function()
+			hidden[prompt] = nil
+		end)
+	end)
+
+	task.spawn(function()
+		while true do
+			task.wait(CHECK_INTERVAL)
+			local here = rootPosition()
+			local now = os.clock()
+			for prompt, info in hidden do
+				if prompt.Parent == nil then
+					hidden[prompt] = nil
+				elseif now - info.since >= MIN_HIDDEN_SECONDS then
+					local moved = here == nil or info.origin == nil or (here - info.origin).Magnitude >= REAPPEAR_DISTANCE
+					if moved then
+						restore(prompt)
+					end
+				end
+			end
+		end
+	end)
+end
+
+return PromptTidyController
