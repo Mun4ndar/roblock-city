@@ -496,12 +496,427 @@ def pants_dokter():
     return cv
 
 
+FONT.update({
+    "J": "00111 00010 00010 00010 00010 10010 01100",
+    "G": "01110 10001 10000 10111 10001 10001 01110",
+    "B": "11110 10001 10001 11110 10001 10001 11110",
+    "C": "01110 10001 10000 10000 10000 10001 01110",
+})
+BLACK, WHITE_C, GOLD = rgb(16, 16, 18), rgb(240, 242, 246), rgb(232, 190, 70)
+
+
+def collar_tie(cv, collar, tie, length=58):
+    cv.rect("t_front", 40, 0, 88, 14, collar, 1.0, seed=201)
+    cv.rect("t_front", 58, 0, 70, length, tie, 1.0, seed=202)
+    cv.rect("t_front", 56, 0, 72, 7, tie, 1.0, seed=202)
+
+
+def epaulettes(cv, base, stripe, bars=3):
+    for n in ARM_SIDES:
+        cv.rect(n, 0, 0, 64, 16, base, 1.0, seed=203)
+        for i in range(bars):
+            cv.rect(n, 0, 3 + i * 4, 64, 5 + i * 4, stripe, 1.0, textured=False)
+    for n in ("ra_up", "la_up"):
+        cv.rect(n, 0, 0, 64, 64, base, 1.0, seed=203)
+        for i in range(bars):
+            cv.rect(n, 14 + i * 14, 0, 20 + i * 14, 64, stripe, 1.0, textured=False)
+
+
+def pockets(cv, color, y=58, h=18, stitch=BLACK):
+    for x in (14, 82):
+        cv.rect("t_front", x, y, x + 32, y + h, color, 1.0, seed=204)
+        cv.stitch("t_front", y + h - 1, x, x + 32, stitch, 2)
+
+
+def plain_shoes(cv, legs, color, sole):
+    """Timpa bot bawaan dengan sepatu polos (pantofel / sneaker / sandal)."""
+    for n in legs:
+        cv.rect(n, 0, 108, 64, 128, color, 1.0, seed=205, weave=0.02, grain=0.03)
+        cv.rect(n, 0, 123, 64, 128, sole, 1.0, textured=False)
+
+
+def shirt_sopir():
+    cv = Canvas()
+    blue, dark = rgb(92, 132, 196), rgb(28, 38, 72)
+    shirt_base(cv, blue, blue, rgb(78, 114, 176), rgb(78, 114, 176), blue, 111)
+    collar_tie(cv, WHITE_C, dark)
+    epaulettes(cv, dark, GOLD, 2)
+    pockets(cv, rgb(84, 122, 186), 56, 20, rgb(30, 44, 80))
+    cv.rect("t_front", 86, 34, 112, 44, GOLD, 1.0, seed=112, grain=0.03)
+    cv.rect("t_front", 90, 37, 108, 39, dark, 0.8, textured=False)
+    cv.disc("t_front", 30, 38, 7, GOLD)
+    cv.disc("t_front", 30, 38, 4, dark)
+    cv.band(TORSO_SIDES, 108, 118, dark, seed=113)
+    cv.rect("t_front", 56, 106, 72, 120, rgb(206, 210, 214), 1.0, seed=114, grain=0.02, weave=0.02)
+    cv.text("t_back", 20, 30, 3, "SOPIR", dark)
+    cv.rect("t_back", 0, 20, 128, 22, rgb(70, 104, 164), 0.9, textured=False)
+    cv.shade()
+    return cv
+
+
+def pants_sopir():
+    cv = Canvas()
+    body = rgb(28, 36, 66)
+    legs = pants_base(cv, body, rgb(20, 26, 48), BLACK, rgb(30, 30, 32), 121)
+    plain_shoes(cv, legs, rgb(20, 20, 22), rgb(8, 8, 8))
+    for n in ("ra_front", "la_front"):
+        cv.rect(n, 31, 0, 33, 106, rgb(44, 54, 92), 0.9, textured=False)  # lipatan setrika
+    cv.shade()
+    return cv
+
+
+def shirt_pilot():
+    cv = Canvas()
+    navy = rgb(22, 32, 68)
+    shirt_base(cv, WHITE_C, WHITE_C, rgb(226, 230, 236), rgb(226, 230, 236), WHITE_C, 131)
+    collar_tie(cv, rgb(250, 250, 252), BLACK, 70)
+    epaulettes(cv, navy, GOLD, 3)
+    pockets(cv, rgb(228, 232, 238), 54, 22, rgb(150, 156, 164))
+    # lencana sayap emas
+    cv.rect("t_front", 80, 36, 118, 40, GOLD, 1.0, seed=132, grain=0.03)
+    cv.rect("t_front", 86, 40, 112, 43, GOLD, 0.9, textured=False)
+    cv.disc("t_front", 99, 39, 6, GOLD)
+    cv.disc("t_front", 99, 39, 3, navy)
+    cv.rect("t_front", 18, 36, 46, 44, navy, 1.0, seed=133)
+    cv.rect("t_front", 22, 39, 42, 41, GOLD, 0.9, textured=False)
+    cv.rect("t_back", 0, 22, 128, 24, rgb(200, 206, 214), 0.9, textured=False)
+    cv.rect("t_back", 63, 24, 65, 118, rgb(206, 212, 220), 0.8, textured=False)
+    cv.shade()
+    return cv
+
+
+def pants_pilot():
+    cv = Canvas()
+    body = rgb(22, 32, 68)
+    legs = pants_base(cv, body, rgb(14, 20, 44), BLACK, rgb(30, 30, 32), 141)
+    plain_shoes(cv, legs, rgb(18, 18, 20), rgb(6, 6, 6))
+    for n in TORSO_SIDES:
+        cv.rect(n, 0, 96, REG[n][2], 104, BLACK, 1.0, seed=142, grain=0.03, weave=0.02)
+    cv.rect("t_front", 56, 94, 72, 106, GOLD, 1.0, seed=143, grain=0.03)
+    for n in ("ra_front", "la_front"):
+        cv.rect(n, 31, 0, 33, 106, rgb(38, 50, 96), 0.9, textured=False)
+    cv.shade()
+    return cv
+
+
+def shirt_petani():
+    cv = Canvas()
+    cream, denim, dk = rgb(226, 212, 180), rgb(62, 104, 168), rgb(44, 78, 132)
+    shirt_base(cv, cream, cream, rgb(206, 192, 160), rgb(206, 192, 160), denim, 151)
+    # kotak-kotak flanel
+    for n in TORSO_SIDES + ARM_SIDES:
+        w = REG[n][2]
+        for x in range(4, w, 16):
+            cv.rect(n, x, 0, x + 5, 118, rgb(176, 72, 52), 0.42, textured=False)
+        for y in range(6, 118, 16):
+            cv.rect(n, 0, y, w, y + 5, rgb(176, 72, 52), 0.42, textured=False)
+    for n in ARM_SIDES:  # lengan digulung
+        cv.clear(n, 0, 78, 64, 128)
+        cv.rect(n, 0, 68, 64, 78, rgb(206, 192, 160), 1.0, seed=152)
+    # bib overall denim + tali bahu
+    cv.rect("t_front", 28, 40, 100, 128, denim, 1.0, seed=153, weave=0.11)
+    cv.rect("t_front", 28, 0, 42, 44, denim, 1.0, seed=153, weave=0.11)
+    cv.rect("t_front", 86, 0, 100, 44, denim, 1.0, seed=153, weave=0.11)
+    cv.rect("t_front", 46, 54, 82, 78, dk, 1.0, seed=154, weave=0.11)
+    cv.stitch("t_front", 54, 46, 82, rgb(230, 190, 90), 2)
+    for x in (33, 91):
+        cv.disc("t_front", x + 2, 42, 4, rgb(214, 180, 90))
+    cv.rect("t_back", 28, 0, 42, 70, denim, 1.0, seed=153, weave=0.11)
+    cv.rect("t_back", 86, 0, 100, 70, denim, 1.0, seed=153, weave=0.11)
+    cv.rect("t_back", 28, 60, 100, 128, denim, 1.0, seed=153, weave=0.11)
+    cv.band(["t_right", "t_left"], 84, 128, denim, seed=153, weave=0.11)
+    cv.band(TORSO_SIDES, 118, 128, denim, seed=153, weave=0.11)
+    cv.paint("t_down", denim, 153, weave=0.11)
+    smudge(cv, TORSO_SIDES, rgb(96, 66, 30), 26, 16, 0.22, (8, 22))
+    cv.shade()
+    return cv
+
+
+def pants_petani():
+    cv = Canvas()
+    denim = rgb(62, 104, 168)
+    legs = pants_base(cv, denim, rgb(50, 88, 146), rgb(92, 60, 34), rgb(120, 82, 46), 161)
+    for n in ("ra_front", "la_front"):
+        cv.rect(n, 12, 54, 52, 84, rgb(50, 88, 146), 1.0, seed=162)
+        cv.stitch(n, 54, 12, 52, rgb(230, 190, 90), 2)
+        cv.stitch(n, 83, 12, 52, rgb(230, 190, 90), 2)
+    for n in legs:
+        cv.rect(n, 0, 94, 64, 102, rgb(84, 128, 190), 1.0, seed=163)  # gulungan
+    smudge(cv, legs, rgb(96, 66, 30), 44, 17, 0.3, (8, 24))
+    cv.shade()
+    return cv
+
+
+def shirt_ojol():
+    cv = Canvas()
+    orange, navy, white = rgb(246, 140, 30), rgb(36, 46, 68), rgb(244, 246, 248)
+    shirt_base(cv, orange, navy, rgb(24, 30, 46), navy, navy, 171)
+    cv.band(TORSO_SIDES, 0, 30, navy)
+    center_zip(cv, rgb(20, 24, 36))
+    cv.band(TORSO_SIDES, 30, 34, white, seed=172, grain=0.02, weave=0.02)
+    for n in ARM_SIDES:
+        cv.rect(n, 26, 0, 38, 104, orange, 1.0, seed=171)
+        cv.rect(n, 0, 60, 64, 64, white, 1.0, seed=172, grain=0.02, weave=0.02)
+    # logo helm bulat di dada
+    cv.disc("t_front", 98, 52, 11, white)
+    cv.disc("t_front", 98, 52, 8, navy)
+    cv.rect("t_front", 91, 52, 105, 56, white, 1.0, textured=False)
+    cv.rect("t_front", 16, 44, 46, 54, white, 1.0, seed=173)
+    cv.rect("t_front", 20, 47, 42, 49, navy, 0.85, textured=False)
+    cv.text("t_back", 16, 44, 4, "OJOL", white)
+    cv.rect("t_back", 16, 80, 110, 84, white, 0.9, seed=172, grain=0.02, weave=0.02)
+    smudge(cv, TORSO_SIDES + ARM_SIDES, rgb(70, 40, 14), 16, 18, 0.16)
+    cv.shade()
+    return cv
+
+
+def pants_ojol():
+    cv = Canvas()
+    jeans = rgb(44, 54, 80)
+    legs = pants_base(cv, jeans, rgb(32, 40, 62), rgb(40, 40, 44), rgb(58, 58, 64), 181, sole=rgb(232, 232, 232))
+    for n in ("ra_front", "la_front"):
+        cv.rect(n, 10, 50, 54, 80, rgb(28, 30, 36), 1.0, seed=182)  # pelindung lutut
+        cv.rect(n, 10, 62, 54, 66, rgb(70, 72, 80), 1.0, textured=False)
+    cv.shade()
+    return cv
+
+
+def shirt_angkot():
+    cv = Canvas()
+    green, yellow, dk = rgb(64, 162, 112), rgb(246, 214, 84), rgb(40, 116, 78)
+    shirt_base(cv, green, green, yellow, yellow, green, 191)
+    for n in ARM_SIDES:  # polo lengan pendek
+        cv.clear(n, 0, 60, 64, 128)
+        cv.rect(n, 0, 50, 64, 60, yellow, 1.0, seed=192, rib=True)
+    cv.rect("t_front", 40, 0, 88, 16, yellow, 1.0, seed=192, rib=True)
+    cv.rect("t_front", 58, 7, 70, 46, dk, 1.0, seed=193)
+    for y in (16, 28, 40):
+        cv.disc("t_front", 64, y, 2, rgb(250, 250, 244))
+    cv.band(TORSO_SIDES, 66, 74, yellow, seed=192)
+    cv.band(TORSO_SIDES, 76, 79, rgb(250, 250, 244), seed=194)
+    cv.rect("t_front", 84, 30, 114, 54, dk, 1.0, seed=195)
+    cv.rect("t_front", 88, 38, 110, 46, yellow, 1.0, textured=False)
+    cv.rect("t_front", 91, 34, 107, 39, rgb(190, 230, 250), 1.0, textured=False)
+    cv.disc("t_front", 93, 47, 3, BLACK)
+    cv.disc("t_front", 105, 47, 3, BLACK)
+    cv.text("t_back", 12, 30, 3, "ANGKOT", yellow)
+    cv.shade()
+    return cv
+
+
+def pants_angkot():
+    cv = Canvas()
+    khaki = rgb(156, 134, 96)
+    legs = pants_base(cv, khaki, rgb(132, 112, 78), rgb(92, 60, 34), rgb(112, 76, 44), 196)
+    plain_shoes(cv, legs, rgb(96, 64, 38), rgb(40, 28, 18))
+    for n in ("ra_right", "la_left"):
+        cv.rect(n, 12, 20, 52, 48, rgb(142, 122, 86), 1.0, seed=197)
+        cv.stitch(n, 48, 12, 52, rgb(70, 56, 34), 2)
+    for n in TORSO_SIDES:
+        cv.rect(n, 0, 96, REG[n][2], 104, rgb(70, 46, 26), 1.0, seed=198)
+    cv.rect("t_front", 57, 94, 71, 106, GOLD, 1.0, seed=199, grain=0.03)
+    cv.shade()
+    return cv
+
+
+def shirt_warga():
+    cv = Canvas()
+    teal, white, dk = rgb(38, 166, 156), rgb(244, 246, 248), rgb(24, 112, 106)
+    shirt_base(cv, teal, teal, dk, dk, dk, 211)
+    center_zip(cv, rgb(18, 80, 76))
+    for n in ARM_SIDES:
+        cv.rect(n, 24, 0, 30, 104, white, 1.0, seed=212)
+        cv.rect(n, 34, 0, 40, 104, white, 1.0, seed=212)
+    cv.band(TORSO_SIDES, 26, 30, white, seed=212)
+    cv.band(TORSO_SIDES, 0, 26, dk, seed=213)
+    cv.rect("t_front", 0, 0, 128, 7, dk, 1.0, seed=213, rib=True)
+    # bintang emas (belah ketupat + palang)
+    for i in range(9):
+        cv.rect("t_front", 96 - (8 - i), 40 + i, 96 + (8 - i) + 1, 41 + i, GOLD, 1.0, textured=False)
+        cv.rect("t_front", 96 - (8 - i), 40 - i, 96 + (8 - i) + 1, 41 - i, GOLD, 1.0, textured=False)
+    for x in (14, 82):
+        cv.rect("t_front", x, 84, x + 32, 86, rgb(18, 80, 76), 0.9, textured=False)
+    cv.text("t_back", 22, 38, 2, "ROBLOCK", white)
+    cv.rect("t_back", 22, 58, 106, 61, GOLD, 1.0, seed=214)
+    cv.shade()
+    return cv
+
+
+def pants_warga():
+    cv = Canvas()
+    jeans = rgb(52, 60, 78)
+    legs = pants_base(cv, jeans, rgb(40, 46, 62), rgb(240, 242, 244), rgb(222, 226, 230), 221, sole=rgb(38, 166, 156))
+    for n in ("ra_right", "la_left"):
+        cv.rect(n, 28, 0, 36, 102, rgb(38, 166, 156), 1.0, seed=222)
+    cv.shade()
+    return cv
+
+
+def shirt_merdeka():
+    cv = Canvas()
+    red, white = rgb(214, 40, 44), rgb(246, 246, 248)
+    shirt_base(cv, white, red, white, red, white, 231)
+    cv.band(TORSO_SIDES, 0, 62, red, seed=232)
+    cv.rect("t_front", 0, 0, 128, 7, rgb(170, 28, 32), 1.0, seed=232, rib=True)
+    cv.rect("t_back", 0, 0, 128, 7, rgb(170, 28, 32), 1.0, seed=232, rib=True)
+    cv.band(TORSO_SIDES, 60, 63, GOLD, seed=233)
+    for y in (18, 34, 50, 76, 92, 108):
+        cv.disc("t_front", 64, y, 3, GOLD)
+    cv.rect("t_front", 63, 7, 65, 118, rgb(200, 200, 204), 0.7, textured=False)
+    # bendera kecil di dada
+    cv.rect("t_front", 86, 28, 112, 37, red, 1.0, textured=False)
+    cv.rect("t_front", 86, 37, 112, 46, white, 1.0, textured=False)
+    cv.rect("t_front", 84, 26, 86, 54, GOLD, 1.0, textured=False)
+    for n in ARM_SIDES:
+        cv.rect(n, 0, 98, 64, 101, GOLD, 1.0, seed=233)
+    cv.shade()
+    return cv
+
+
+def pants_merdeka():
+    cv = Canvas()
+    white, red = rgb(240, 240, 244), rgb(214, 40, 44)
+    legs = pants_base(cv, white, rgb(214, 40, 44), red, rgb(180, 30, 34), 241, sole=rgb(246, 246, 248))
+    for n in ("ra_right", "la_left"):
+        cv.rect(n, 27, 0, 37, 102, red, 1.0, seed=242)
+    cv.rect("t_front", 57, 94, 71, 106, GOLD, 1.0, seed=243, grain=0.03)
+    cv.shade()
+    return cv
+
+
+def shirt_lebaran():
+    cv = Canvas()
+    green, gold, dk = rgb(52, 140, 112), rgb(236, 200, 96), rgb(36, 104, 82)
+    shirt_base(cv, green, green, gold, gold, green, 251)
+    cv.rect("t_front", 0, 0, 128, 9, gold, 1.0, seed=252)
+    cv.rect("t_back", 0, 0, 128, 9, gold, 1.0, seed=252)
+    # plaket bordir emas di tengah
+    cv.rect("t_front", 54, 9, 74, 92, dk, 1.0, seed=253)
+    cv.rect("t_front", 54, 9, 56, 92, gold, 1.0, textured=False)
+    cv.rect("t_front", 72, 9, 74, 92, gold, 1.0, textured=False)
+    for y in range(14, 90, 10):
+        for i in range(4):
+            cv.rect("t_front", 64 - i, y + i, 64 + i + 1, y + i + 1, gold, 1.0, textured=False)
+            cv.rect("t_front", 64 - (3 - i), y + 4 + i, 64 + (3 - i) + 1, y + 5 + i, gold, 1.0, textured=False)
+    cv.rect("t_front", 54, 90, 74, 93, gold, 1.0, textured=False)
+    cv.rect("t_front", 84, 44, 112, 66, rgb(46, 126, 100), 1.0, seed=254)
+    cv.rect("t_front", 84, 44, 112, 47, gold, 1.0, textured=False)
+    cv.band(TORSO_SIDES, 112, 116, gold, seed=252)
+    for n in ARM_SIDES:
+        cv.rect(n, 0, 96, 64, 99, dk, 1.0, textured=False)
+    for y in range(20, 110, 14):
+        cv.rect("t_back", 62, y, 66, y + 4, rgb(46, 126, 100), 0.9, textured=False)
+    cv.shade()
+    return cv
+
+
+def pants_lebaran():
+    cv = Canvas()
+    cream = rgb(232, 222, 196)
+    legs = pants_base(cv, cream, rgb(214, 204, 176), rgb(110, 74, 44), rgb(140, 98, 60), 261, sole=rgb(60, 40, 24))
+    plain_shoes(cv, legs, rgb(124, 84, 50), rgb(60, 40, 24))
+    for n in legs:
+        cv.rect(n, 0, 100, 64, 104, rgb(236, 200, 96), 1.0, seed=262)
+    cv.shade()
+    return cv
+
+
+def shirt_natal():
+    cv = Canvas()
+    red, fur, green = rgb(206, 36, 42), rgb(248, 248, 250), rgb(52, 160, 86)
+    shirt_base(cv, red, red, fur, fur, fur, 271)
+    for n in ARM_SIDES:
+        cv.rect(n, 0, 98, 64, 118, fur, 1.0, seed=272, grain=0.09, weave=0.0, fold=0.2)
+    cv.band(TORSO_SIDES, 112, 128, fur, seed=272, grain=0.09, weave=0.0, fold=0.2)
+    cv.rect("t_front", 56, 0, 72, 128, fur, 1.0, seed=272, grain=0.09, weave=0.0, fold=0.2)
+    cv.rect("t_front", 0, 0, 128, 10, fur, 1.0, seed=272, grain=0.09, weave=0.0, fold=0.2)
+    cv.rect("t_back", 0, 0, 128, 10, fur, 1.0, seed=272, grain=0.09, weave=0.0, fold=0.2)
+    cv.band(TORSO_SIDES, 84, 98, BLACK, seed=273, grain=0.03, weave=0.02)
+    cv.rect("t_front", 52, 80, 76, 102, GOLD, 1.0, seed=274, grain=0.03)
+    cv.rect("t_front", 57, 85, 71, 97, BLACK, 1.0, textured=False)
+    for y in (26, 46, 66):
+        cv.disc("t_front", 64, y, 4, BLACK)
+    # daun holly di dada
+    cv.disc("t_front", 96, 36, 6, green)
+    cv.disc("t_front", 106, 40, 6, green)
+    cv.disc("t_front", 101, 44, 3, rgb(240, 60, 60))
+    cv.shade()
+    return cv
+
+
+def pants_natal():
+    cv = Canvas()
+    red, fur = rgb(206, 36, 42), rgb(248, 248, 250)
+    legs = pants_base(cv, red, rgb(170, 28, 34), BLACK, fur, 281)
+    for n in legs:
+        cv.rect(n, 0, 94, 64, 108, fur, 1.0, seed=282, grain=0.09, weave=0.0, fold=0.2)
+        cv.rect(n, 0, 108, 64, 122, rgb(18, 18, 20), 1.0, seed=283, weave=0.02, grain=0.03)
+    cv.shade()
+    return cv
+
+
+def shirt_pesta():
+    cv = Canvas()
+    navy, gold, cyan = rgb(36, 36, 66), rgb(250, 204, 70), rgb(120, 220, 255)
+    shirt_base(cv, navy, navy, gold, rgb(26, 26, 48), navy, 291)
+    # kemeja putih V + dasi kupu-kupu emas
+    for y in range(0, 70):
+        half = 24 - y * 0.34
+        if half > 1:
+            cv.rect("t_front", int(64 - half), y, int(64 + half), y + 1, rgb(246, 246, 250), 1.0, seed=292)
+            cv.rect("t_front", int(64 - half) - 4, y, int(64 - half), y + 1, gold, 1.0, textured=False)
+            cv.rect("t_front", int(64 + half), y, int(64 + half) + 4, y + 1, gold, 1.0, textured=False)
+    for i in range(8):
+        cv.rect("t_front", 50 + i, 6 + i // 2, 51 + i, 20 - i // 2, gold, 1.0, textured=False)
+        cv.rect("t_front", 77 - i, 6 + i // 2, 78 - i, 20 - i // 2, gold, 1.0, textured=False)
+    cv.rect("t_front", 60, 9, 68, 17, rgb(210, 160, 40), 1.0, textured=False)
+    for y in (30, 44, 58):
+        cv.disc("t_front", 64, y, 2, rgb(40, 40, 60))
+    for y in (82, 100):
+        cv.disc("t_front", 64, y, 3, gold)
+    cv.rect("t_front", 84, 46, 110, 49, gold, 1.0, textured=False)
+    cv.rect("t_front", 88, 40, 96, 47, cyan, 1.0, textured=False)
+    # kerlip konfeti
+    rng = np.random.default_rng(77)
+    for _ in range(170):
+        n = (TORSO_SIDES + ARM_SIDES)[int(rng.integers(0, 12))]
+        x, y = int(rng.integers(0, REG[n][2] - 2)), int(rng.integers(10, 100))
+        if n == "t_front" and 36 < x < 92 and y < 72:
+            continue
+        cv.rect(n, x, y, x + 2, y + 2, gold if rng.random() < 0.6 else cyan, 0.95, textured=False)
+    cv.shade()
+    return cv
+
+
+def pants_pesta():
+    cv = Canvas()
+    navy = rgb(36, 36, 66)
+    legs = pants_base(cv, navy, rgb(26, 26, 48), BLACK, rgb(30, 30, 34), 301)
+    plain_shoes(cv, legs, rgb(14, 14, 16), rgb(4, 4, 4))
+    for n in ("ra_right", "la_left"):
+        cv.rect(n, 28, 0, 36, 108, rgb(250, 204, 70), 1.0, seed=302)
+    for n in ("ra_front", "la_front"):
+        cv.rect(n, 20, 110, 44, 113, rgb(90, 90, 100), 0.8, textured=False)  # kilap sepatu
+    cv.shade()
+    return cv
+
+
 JOBS = {
     "kurir": (shirt_kurir, pants_kurir),
     "mekanik": (shirt_mekanik, pants_mekanik),
     "polisi": (shirt_polisi, pants_polisi),
     "pemadam": (shirt_pemadam, pants_pemadam),
     "dokter": (shirt_dokter, pants_dokter),
+    "sopir": (shirt_sopir, pants_sopir),
+    "pilot": (shirt_pilot, pants_pilot),
+    "petani": (shirt_petani, pants_petani),
+    "ojol": (shirt_ojol, pants_ojol),
+    "angkot": (shirt_angkot, pants_angkot),
+    "jaket_warga_baru": (shirt_warga, pants_warga),
+    "baju_merdeka": (shirt_merdeka, pants_merdeka),
+    "baju_lebaran": (shirt_lebaran, pants_lebaran),
+    "baju_natal": (shirt_natal, pants_natal),
+    "baju_pesta": (shirt_pesta, pants_pesta),
 }
 
 
@@ -522,12 +937,13 @@ def save_png(path, rgb_arr, alpha):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
+    only = sys.argv[sys.argv.index("--") + 2 :] if "--" in sys.argv else []
     for job, (mk_shirt, mk_pants) in JOBS.items():
+        if only and job not in only:
+            continue
         s, p = mk_shirt(), mk_pants()
         save_png(os.path.join(OUT, f"{job}_shirt.png"), s.rgb, s.a)
         save_png(os.path.join(OUT, f"{job}_pants.png"), p.rgb, p.a)
-        both_rgb, both_a = over(s, p)
-        save_png(os.path.join(OUT, f"{job}_gabungan.png"), both_rgb, both_a)
         print("selesai", job)
 
 

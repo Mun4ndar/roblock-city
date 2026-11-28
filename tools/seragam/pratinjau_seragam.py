@@ -183,7 +183,7 @@ def clear():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
-for job in ("kurir", "mekanik", "polisi", "pemadam", "dokter"):
+for job in (args[2:] or ["kurir", "mekanik", "polisi", "pemadam", "dokter"]):
     for label, yaw in (("depan", 12), ("belakang", 192)):
         clear()
         setup_scene(yaw)
