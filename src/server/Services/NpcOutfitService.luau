@@ -123,7 +123,11 @@ local function resolve(model: Model): string?
 			-- jamaah/guru perempuan: kebaya
 			if
 				(title == "jamaah" or title == "guru")
-				and (model:GetAttribute("Kelamin") == "P" or model.Name:match("^Bu") ~= nil)
+				and (
+					model:GetAttribute("Kelamin") == "P"
+					or model.Name:match("^Bu") ~= nil
+					or model.Name == "KakNurul"
+				)
 			then
 				return "kebaya_tosca"
 			end
