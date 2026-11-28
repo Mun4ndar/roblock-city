@@ -31,6 +31,31 @@ local MENU_THEMES: { [string]: Color3 } = {
 	ShopMenu = rgb(244, 190, 40),
 }
 
+-- Ikon gambar datar (dibuat di Blender, tools/blender/ikon_ui.py) menggantikan emoji di HUD.
+local ICON_IMAGES: { [string]: string } = {
+	OpenVehicles = "rbxassetid://72061020370235",
+	OpenJobs = "rbxassetid://88544990684840",
+	OpenHouse = "rbxassetid://103690841906290",
+	OpenPets = "rbxassetid://85611126087829",
+}
+
+local function iconImage(parent: any, name: string, size: number)
+	local image = ICON_IMAGES[name]
+	if image == nil then
+		return
+	end
+	parent.Text = ""
+	local label = Instance.new("ImageLabel")
+	label.Name = "IkonGambar"
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.Position = UDim2.fromScale(0.5, 0.5)
+	label.Size = UDim2.fromOffset(size, size)
+	label.BackgroundTransparency = 1
+	label.Image = image
+	label.ZIndex = parent.ZIndex + 1
+	label.Parent = parent
+end
+
 local function corner(parent: Instance, radius: number)
 	local existing = parent:FindFirstChildOfClass("UICorner")
 	local c: UICorner = if existing then existing else Instance.new("UICorner")
@@ -91,6 +116,7 @@ local function stylePill(button: TextButton)
 	chip.ZIndex = button.ZIndex + 1
 	corner(chip, 16)
 	chip.Parent = button
+	iconImage(chip, button.Name, 24)
 	-- UIPadding ikut menggeser anak; samakan agar lingkaran tetap di tepi kiri
 	chip.Position = UDim2.new(0, 5 - 46, 0.5, 0)
 end
@@ -233,6 +259,7 @@ function UiStyleController.start()
 		if paw and paw:IsA("TextButton") then
 			styleRound(paw, rgb(255, 120, 170))
 			paw.Size = UDim2.fromOffset(56, 56)
+			iconImage(paw, paw.Name, 38)
 		end
 	end)
 	for name, theme in MENU_THEMES do
