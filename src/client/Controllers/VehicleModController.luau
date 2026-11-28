@@ -131,7 +131,7 @@ local function swatchRow(title: string, y: number, kind: string, list: { Color3 
 		b.LayoutOrder = index
 		b.BackgroundColor3 = color
 		b.Font = Enum.Font.FredokaOne
-		b.TextSize = 11
+		b.TextSize = 12
 		b.TextColor3 = COLORS.text
 		b.Text = text
 		corner(b, 10)
@@ -223,7 +223,7 @@ local function buildGui()
 	close.Name = "Close"
 	close.AnchorPoint = Vector2.new(1, 0)
 	close.Position = UDim2.new(1, -10, 0, 8)
-	close.Size = UDim2.fromOffset(34, 34)
+	close.Size = UDim2.fromOffset(44, 34)
 	close.BackgroundColor3 = COLORS.close
 	close.Font = Enum.Font.FredokaOne
 	close.TextSize = 18
@@ -260,7 +260,7 @@ function VehicleModController.start()
 	local camera = Workspace.CurrentCamera
 	local function updateScale()
 		if camera then
-			scale.Scale = math.clamp(camera.ViewportSize.Y / 420, 0.6, 1)
+			scale.Scale = math.clamp((camera.ViewportSize.Y - 40) / 420, 0.6, 1)
 		end
 	end
 	updateScale()

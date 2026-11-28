@@ -261,7 +261,7 @@ local function rebuildList()
 			label({
 				Position = UDim2.fromOffset(46, 23),
 				Size = UDim2.new(1, -110, 0, 16),
-				TextSize = 11,
+				TextSize = 13,
 				TextColor3 = C.subtle,
 				Text = zone.name,
 			}).Parent =
@@ -397,7 +397,7 @@ local function buildGui()
 		Name = "Tutup",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -14, 0, 8),
-		Size = UDim2.fromOffset(34, 34),
+		Size = UDim2.fromOffset(44, 34),
 		BackgroundColor3 = C.stop,
 		Text = "X",
 	})
@@ -578,7 +578,7 @@ local function buildGui()
 	cardInfo = label({
 		Position = UDim2.fromOffset(12, 28),
 		Size = UDim2.new(1, -24, 0, 16),
-		TextSize = 11,
+		TextSize = 13,
 		TextColor3 = C.subtle,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Text = "",
@@ -653,8 +653,11 @@ local function updateScale()
 	local camera = Workspace.CurrentCamera
 	if camera then
 		local size = camera.ViewportSize
-		panelScale.Scale =
-			math.clamp(math.min(size.X / (PANEL.X + 30), size.Y / (PANEL.Y + 30)), 0.45, 1.25)
+		panelScale.Scale = math.clamp(
+			math.min(size.X / (PANEL.X + 30), (size.Y - 40) / (PANEL.Y + 30)),
+			0.45,
+			1.25
+		)
 	end
 end
 

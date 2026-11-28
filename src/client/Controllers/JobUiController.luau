@@ -193,8 +193,8 @@ local function updateScale()
 	local camera = Workspace.CurrentCamera
 	if camera then
 		local size = camera.ViewportSize
-		panelScale.Scale = math.clamp(math.min(size.X / 500, size.Y / 470), 0.55, 1)
-		trackerScale.Scale = math.clamp(math.min(size.X / 760, size.Y / 420), 0.75, 1)
+		panelScale.Scale = math.clamp(math.min(size.X / 500, (size.Y - 40) / 470), 0.55, 1)
+		trackerScale.Scale = math.clamp(math.min(size.X / 760, (size.Y - 40) / 420), 0.75, 1)
 	end
 end
 
@@ -496,7 +496,7 @@ local function buildGui()
 	close.Name = "Close"
 	close.AnchorPoint = Vector2.new(1, 0)
 	close.Position = UDim2.new(1, -12, 0, 10)
-	close.Size = UDim2.fromOffset(38, 38)
+	close.Size = UDim2.fromOffset(44, 44)
 	close.BackgroundColor3 = COLORS.stop
 	close.Font = Enum.Font.FredokaOne
 	close.TextSize = 20

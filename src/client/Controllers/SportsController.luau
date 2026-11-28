@@ -412,9 +412,9 @@ local function build()
 		Name = "Keluar",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -10, 0, 5),
-		Size = UDim2.fromOffset(66, 18),
+		Size = UDim2.fromOffset(84, 30),
 		Text = "Keluar ✖",
-		TextSize = 11,
+		TextSize = 12,
 		BackgroundColor3 = COLORS.close,
 	})
 	exitButton.Activated:Connect(function()

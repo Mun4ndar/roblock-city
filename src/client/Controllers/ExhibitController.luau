@@ -110,7 +110,7 @@ local function build()
 	close.Name = "TutupPameran"
 	close.AnchorPoint = Vector2.new(1, 0.5)
 	close.Position = UDim2.new(1, -6, 0.5, 0)
-	close.Size = UDim2.fromOffset(36, 32)
+	close.Size = UDim2.fromOffset(44, 40)
 	close.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 	close.Text = "X"
 	close.TextSize = 20

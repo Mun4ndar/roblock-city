@@ -9,7 +9,7 @@ UiKit.COLORS = {
 	panel = rgb(255, 255, 255),
 	card = rgb(244, 246, 250),
 	text = rgb(40, 48, 60),
-	subtle = rgb(110, 120, 135),
+	subtle = rgb(84, 94, 110),
 	accent = rgb(70, 140, 230),
 	go = rgb(64, 190, 100),
 	warn = rgb(255, 184, 0),
@@ -80,7 +80,7 @@ function UiKit.modal(
 		Name = "Tutup",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -10, 0, 8),
-		Size = UDim2.fromOffset(34, 30),
+		Size = UDim2.fromOffset(44, 36),
 		Text = "✖",
 		BackgroundColor3 = UiKit.COLORS.close,
 	})

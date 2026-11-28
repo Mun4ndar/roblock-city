@@ -315,7 +315,7 @@ local function buildTeleportRows()
 			Position = UDim2.fromOffset(10, 28),
 			Size = UDim2.new(1, -108, 0, 22),
 			TextColor3 = COLORS.subtle,
-			TextSize = 11,
+			TextSize = 13,
 			Text = spot.note,
 		})
 		local go = UiKit.button(row, {
@@ -400,7 +400,7 @@ local function buildGui()
 		Position = UDim2.fromOffset(10, 42),
 		Size = UDim2.new(1, -20, 0, 38),
 		TextColor3 = COLORS.subtle,
-		TextSize = 11,
+		TextSize = 13,
 		TextYAlignment = Enum.TextYAlignment.Top,
 		Text = "",
 	})

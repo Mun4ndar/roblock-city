@@ -108,7 +108,7 @@ local function tabCollection()
 			Text = if have[rare.id]
 				then `{rare.name}\n{rarity.name} · {rare.kind}`
 				else `???\n{rarity.name} · {rare.kind}`,
-			TextSize = 11,
+			TextSize = 13,
 			TextXAlignment = Enum.TextXAlignment.Center,
 			TextColor3 = if have[rare.id] then COLORS.text else COLORS.subtle,
 		})
@@ -175,7 +175,7 @@ local function tabBoard()
 	UiKit.label(body, {
 		Size = UDim2.new(1, -8, 0, 30),
 		Text = "Peringkat diperbarui beberapa menit sekali.",
-		TextSize = 11,
+		TextSize = 13,
 		TextColor3 = COLORS.subtle,
 		LayoutOrder = 300,
 	})

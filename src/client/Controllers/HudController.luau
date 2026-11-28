@@ -123,9 +123,52 @@ end
 -- ---------------------------------------------------------------- perilaku
 
 local toastToken = 0
-local function showToast(message: string)
+local TOAST_COLORS = {
+	info = Color3.fromRGB(40, 48, 60),
+	sukses = Color3.fromRGB(28, 120, 76),
+	gagal = Color3.fromRGB(168, 48, 56),
+	hadiah = Color3.fromRGB(176, 112, 0),
+}
+local FAIL_WORDS = { "gagal", "tidak cukup", "kurang", "belum", "tidak bisa", "penuh", "error" }
+local WIN_WORDS = { "berhasil", "selamat", "diterima", "dibeli", "terima kasih" }
+local GIFT_WORDS = { "hadiah", "bonus", "+$" }
+
+local function guessToastKind(message: string): string
+	local lower = string.lower(message)
+	for _, word in FAIL_WORDS do
+		if string.find(lower, word, 1, true) then
+			return "gagal"
+		end
+	end
+	for _, word in GIFT_WORDS do
+		if string.find(lower, word, 1, true) then
+			return "hadiah"
+		end
+	end
+	for _, word in WIN_WORDS do
+		if string.find(lower, word, 1, true) then
+			return "sukses"
+		end
+	end
+	return "info"
+end
+
+local function playToastSound(kind: string)
+	local module = script.Parent:FindFirstChild("UiFeedbackController")
+	if module and module:IsA("ModuleScript") and kind ~= "info" then
+		local ok, feedback = pcall(require, module)
+		if ok and typeof((feedback :: any).sound) == "function" then
+			(feedback :: any).sound(if kind == "gagal" then "gagal" else "sukses")
+		end
+	end
+end
+
+local function showToast(message: string, kind: string?)
 	toastToken += 1
 	local token = toastToken
+	local resolved = kind or guessToastKind(message)
+	toastLabel.BackgroundColor3 = TOAST_COLORS[resolved] or TOAST_COLORS.info
+	playToastSound(resolved)
 	toastLabel.Text = message
 	toastLabel.Visible = true
 	task.delay(3, function()
@@ -136,8 +179,8 @@ local function showToast(message: string)
 end
 
 -- Dipakai controller lain untuk menampilkan pesan singkat.
-function HudController.toast(message: string)
-	showToast(message)
+function HudController.toast(message: string, kind: string?)
+	showToast(message, kind)
 end
 
 local function setMoney(target: number, animate: boolean)

@@ -582,7 +582,7 @@ local function tabFriends()
 					Position = UDim2.new(1, x, 0.5, 0),
 					Size = UDim2.fromOffset(62, 34),
 					Text = "🏠 Kunjungi",
-					TextSize = 11,
+					TextSize = 12,
 					BackgroundColor3 = COLORS.go,
 				})
 				b.Activated:Connect(function()
@@ -596,7 +596,7 @@ local function tabFriends()
 					Position = UDim2.new(1, x, 0.5, 0),
 					Size = UDim2.fromOffset(62, 34),
 					Text = "👥 Undang",
-					TextSize = 11,
+					TextSize = 12,
 					BackgroundColor3 = COLORS.warn,
 				})
 				b.Activated:Connect(function()
@@ -903,7 +903,7 @@ local function buildGui()
 		Name = "Tutup",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -10, 0, 8),
-		Size = UDim2.fromOffset(34, 30),
+		Size = UDim2.fromOffset(44, 30),
 		Text = "✖",
 		BackgroundColor3 = COLORS.close,
 	})

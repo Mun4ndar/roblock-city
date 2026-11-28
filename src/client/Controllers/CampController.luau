@@ -616,7 +616,7 @@ local function buildGui()
 		local camera = Workspace.CurrentCamera
 		if camera then
 			local size = camera.ViewportSize
-			scaleObj.Scale = math.clamp(math.min(size.X / 520, size.Y / 500), 0.6, 1)
+			scaleObj.Scale = math.clamp(math.min(size.X / 520, (size.Y - 40) / 500), 0.6, 1)
 		end
 	end
 	rescale()
