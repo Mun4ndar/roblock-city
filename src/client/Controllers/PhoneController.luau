@@ -249,6 +249,8 @@ end
 
 -- ---------------------------------------------------------------- halaman Misi
 
+local missionHook: (() -> ())? = nil -- diisi PhoneController.onMissionTab
+
 local function claim(missionId: string)
 	if busy then
 		return
@@ -309,9 +311,9 @@ local function refreshMissions()
 		bar.Parent = card
 		label({
 			Position = UDim2.fromOffset(10, 56),
-			Size = UDim2.new(1, -110, 0, 14),
+			Size = UDim2.new(1, -110, 0, 18),
 			TextColor3 = COLORS.subtle,
-			TextSize = 11,
+			TextSize = 13,
 			Text = if def.kind == "earn"
 				then `{Format.money(progress)} / {Format.money(def.target)}`
 				else `{progress} / {def.target}`,
@@ -320,7 +322,7 @@ local function refreshMissions()
 		local action = button({
 			AnchorPoint = Vector2.new(1, 1),
 			Position = UDim2.new(1, -8, 1, -8),
-			Size = UDim2.fromOffset(84, 30),
+			Size = UDim2.fromOffset(100, 40),
 			TextSize = 13,
 			Text = if claimed
 				then "Selesai"
@@ -594,12 +596,12 @@ local function buildGui()
 		Name = "HentikanGps",
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -8, 0.5, 0),
-		Size = UDim2.fromOffset(28, 28),
+		Size = UDim2.fromOffset(40, 40),
 		BackgroundColor3 = COLORS.stop,
 		TextSize = 14,
 		Text = "X",
 	})
-	corner(stop, 14)
+	corner(stop, 20)
 	stop.Parent = gpsCard
 	stop.Activated:Connect(function()
 		NavController.clear()
@@ -641,7 +643,7 @@ local function buildGui()
 		Name = "Close",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -8, 0, 6),
-		Size = UDim2.fromOffset(28, 28),
+		Size = UDim2.fromOffset(40, 40),
 		BackgroundColor3 = rgb(235, 90, 90),
 		Text = "X",
 	})
@@ -676,6 +678,12 @@ local function buildGui()
 		tab.Parent = screen
 		tabs[name] = tab
 		tab.Activated:Connect(function()
+			-- Semua misi dan hadiah sekarang satu panel (RetentionController): tab Misi membukanya.
+			if name == "Misi" and missionHook then
+				phone.Visible = false
+				missionHook()
+				return
+			end
 			showPage(name)
 		end)
 	end
@@ -748,6 +756,11 @@ function PhoneController.getGpsTarget(): Vector3?
 end
 
 -- Daftarkan pintasan di halaman Menu HP (dipanggil controller lain saat start()).
+-- Tab Misi di HP membuka panel lain (panel Hadiah) alih-alih halaman misi lama.
+function PhoneController.onMissionTab(handler: () -> ())
+	missionHook = handler
+end
+
 function PhoneController.addApp(icon: string, name: string | (() -> string), open: () -> ())
 	table.insert(apps, { icon = icon, name = name, open = open })
 end
@@ -772,7 +785,7 @@ function PhoneController.start()
 	phoneButton.Activated:Connect(function()
 		phone.Visible = not phone.Visible
 		if phone.Visible then
-			showPage(if badge.Visible then "Misi" else "Peta")
+			showPage(if badge.Visible and missionHook == nil then "Misi" else "Peta")
 		end
 	end)
 	player:GetAttributeChangedSignal(MissionConfig.ATTR_PLAYER):Connect(refreshMissions)

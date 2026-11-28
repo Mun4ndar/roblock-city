@@ -40,6 +40,8 @@ local currentEvent = ""
 
 -- ---------------------------------------------------------------- data
 
+local SOCIAL_TICK_SECONDS = 60
+
 local function toTable(value: any): { [string]: any }
 	return if type(value) == "table" then value else {}
 end
@@ -353,6 +355,11 @@ function RetentionService.forceEvent(eventId: string?)
 	checkEvent()
 end
 
+-- Dipakai DebugService (hanya Studio) untuk menguji misi sosial tanpa pemain kedua.
+function RetentionService.debugProgress(player: Player, kind: string, amount: number)
+	addProgress(player, kind, amount)
+end
+
 -- ---------------------------------------------------------------- bootstrap
 
 function RetentionService.init()
@@ -401,6 +408,71 @@ function RetentionService.start()
 	end)
 	FarmService.Harvested:Connect(function(player: Player, amount: number)
 		addProgress(player, "harvest", amount)
+	end)
+
+	-- Misi sosial (RetentionConfig.SOCIAL): peran dan kunjungan rumah dilaporkan SocialService.
+	local SocialService = require(script.Parent:WaitForChild("SocialService")) :: any
+	SocialService.RoleChosen:Connect(function(player: Player)
+		addProgress(player, "role", 1)
+	end)
+	SocialService.Visited:Connect(function(player: Player)
+		addProgress(player, "visit", 1)
+	end)
+
+	-- Tiap menit: pemain yang berada di dekat pemain lain mendapat 1 menit "together"; yang duduk
+	-- di kendaraan (atau feri/bangku) yang sama dengan pemain lain mendapat 1 menit "ride".
+	task.spawn(function()
+		while true do
+			task.wait(SOCIAL_TICK_SECONDS)
+			local list: { { player: Player, position: Vector3, vehicle: Instance? } } = {}
+			for _, player in Players:GetPlayers() do
+				local character = player.Character
+				local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+				local humanoid = if character
+					then character:FindFirstChildOfClass("Humanoid")
+					else nil
+				if
+					root
+					and root:IsA("BasePart")
+					and humanoid
+					and humanoid.Health > 0
+					and DataService.getData(player) ~= nil
+				then
+					local seat = humanoid.SeatPart
+					local vehicle: Instance? = if seat
+						then seat:FindFirstAncestorOfClass("Model")
+						else nil
+					while vehicle and vehicle.Parent and vehicle.Parent:IsA("Model") do
+						vehicle = vehicle.Parent
+					end
+					table.insert(
+						list,
+						{ player = player, position = root.Position, vehicle = vehicle }
+					)
+				end
+			end
+			for _, a in list do
+				local near, riding = false, false
+				for _, b in list do
+					if b ~= a then
+						if
+							(a.position - b.position).Magnitude <= RetentionConfig.TOGETHER_RANGE
+						then
+							near = true
+						end
+						if a.vehicle ~= nil and a.vehicle == b.vehicle then
+							riding = true
+						end
+					end
+				end
+				if near then
+					addProgress(a.player, "together", 1)
+				end
+				if riding then
+					addProgress(a.player, "ride", 1)
+				end
+			end
+		end
 	end)
 
 	while true do

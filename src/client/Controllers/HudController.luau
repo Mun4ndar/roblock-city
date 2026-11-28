@@ -173,7 +173,18 @@ local function onMoneyAttributeChanged()
 	end
 end
 
+-- Tombol Hadiah Harian membuka panel Hadiah (RetentionController mendaftar lewat onRewardButton).
+local rewardHandler: (() -> ())? = nil
+
+function HudController.onRewardButton(handler: () -> ())
+	rewardHandler = handler
+end
+
 local function onRewardClicked()
+	if rewardHandler then
+		rewardHandler()
+		return
+	end
 	if busy then
 		return
 	end

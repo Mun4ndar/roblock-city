@@ -379,6 +379,39 @@ local function findSubstitute(tier: string, near: Vector3): House?
 	return best
 end
 
+-- Rumah pertama gratis: pemain yang belum pernah menerimanya otomatis mendapat Rumah Mungil
+-- kosong yang paling dekat dengan titik lahir. Dijual lagi tidak menghasilkan uang (harga 0).
+local function grantStarter(player: Player, data: Types.PlayerData)
+	if data.starterHouse == true then
+		return
+	end
+	data.starterHouse = true
+	if data.house.id ~= 0 then
+		return
+	end
+	local spawn = Workspace:FindFirstChildWhichIsA("SpawnLocation", true)
+	local house =
+		findSubstitute(HouseConfig.STARTER_TIER, if spawn then spawn.Position else Vector3.zero)
+	if house == nil then
+		data.starterHouse = nil -- belum ada rumah kosong, coba lagi saat masuk berikutnya
+		return
+	end
+	local hd = emptyHouse()
+	hd.id = house.id
+	hd.tier = house.tier
+	hd.boughtAt = os.time()
+	data.house = hd
+	claim(player, house, hd)
+	task.delay(5, function()
+		if player.Parent then
+			EconomyService.notify(
+				player,
+				"Selamat datang! Kamu dapat Rumah Mungil GRATIS. Tekan tombol Pulang untuk ke sana."
+			)
+		end
+	end)
+end
+
 local function onProfileLoaded(player: Player, data: Types.PlayerData)
 	local hd = sanitize(data)
 	if hd.id ~= 0 then
@@ -396,6 +429,11 @@ local function onProfileLoaded(player: Player, data: Types.PlayerData)
 				)
 			end
 		end
+	end
+	-- ProfileLoaded lewat BindableEvent: `data` hanya salinan, hadiah harus ditulis ke data asli.
+	local live = DataService.getData(player)
+	if live then
+		grantStarter(player, live)
 	end
 	publish(player)
 end

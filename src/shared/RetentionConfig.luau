@@ -47,9 +47,12 @@ RetentionConfig.DECOR_FOLDER = "EventDecor" -- Workspace.Map.EventDecor (terpasa
 RetentionConfig.VIP_MULTIPLIER = 2 -- pemilik pass VIP: hadiah login dan misi dua kali lipat
 
 -- Hadiah login hari ke-1..7 (uang). Hari ke-7 besar. Lewat satu hari = mulai dari hari ke-1.
-RetentionConfig.STREAK = { 120, 160, 200, 250, 300, 400, 1500 }
+-- (Hadiah Harian $250 yang dulu terpisah di tombol HUD sudah digabung ke sini.)
+RetentionConfig.STREAK = { 370, 410, 450, 500, 550, 650, 1750 }
 
-RetentionConfig.DAILY_COUNT = 3
+RetentionConfig.DAILY_COUNT = 3 -- 2 misi kerja (DAILY) + 1 misi sosial (SOCIAL)
+RetentionConfig.SOCIAL_COUNT = 1
+RetentionConfig.TOGETHER_RANGE = 45 -- stud: jarak "main bareng" pemain lain
 RetentionConfig.WEEKLY_COUNT = 3
 
 RetentionConfig.DAILY = {
@@ -127,7 +130,53 @@ RetentionConfig.DAILY = {
 	},
 } :: { MissionDef }
 
+-- Misi sosial harian: mengajak pemain bermain bersama, bukan bekerja sendirian.
+--   "together" menit berada di dekat pemain lain   "ride" menit satu kendaraan dengan pemain lain
+--   "visit"    berkunjung ke rumah pemain lain      "role" memasang label peran (bisa sendirian)
+RetentionConfig.SOCIAL = {
+	{
+		id = "s_bareng",
+		icon = "🤝",
+		title = "Main bareng pemain lain 5 menit",
+		counter = "together",
+		target = 5,
+		reward = 220,
+	},
+	{
+		id = "s_peran",
+		icon = "🎭",
+		title = "Pasang label peranmu (HP > Peran)",
+		counter = "role",
+		target = 1,
+		reward = 120,
+	},
+	{
+		id = "s_kunjung",
+		icon = "🏠",
+		title = "Kunjungi rumah pemain lain",
+		counter = "visit",
+		target = 1,
+		reward = 200,
+	},
+	{
+		id = "s_bonceng",
+		icon = "🛵",
+		title = "Naik satu kendaraan dengan pemain lain 2 menit",
+		counter = "ride",
+		target = 2,
+		reward = 220,
+	},
+} :: { MissionDef }
+
 RetentionConfig.WEEKLY = {
+	{
+		id = "w_bareng",
+		icon = "🤝",
+		title = "Main bareng pemain lain 30 menit",
+		counter = "together",
+		target = 30,
+		reward = 1200,
+	},
 	{
 		id = "w_kurir",
 		icon = "📦",
@@ -259,7 +308,7 @@ RetentionConfig.EVENTS = {
 -- ---------------------------------------------------------------- util
 
 local byId: { [string]: MissionDef } = {}
-for _, list in { RetentionConfig.DAILY, RetentionConfig.WEEKLY } do
+for _, list in { RetentionConfig.DAILY, RetentionConfig.SOCIAL, RetentionConfig.WEEKLY } do
 	for _, def in list do
 		byId[def.id] = def
 	end
@@ -302,7 +351,12 @@ local function pick(list: { MissionDef }, count: number, seed: number): { Missio
 end
 
 function RetentionConfig.dailyFor(day: number): { MissionDef }
-	return pick(RetentionConfig.DAILY, RetentionConfig.DAILY_COUNT, day)
+	local work = RetentionConfig.DAILY_COUNT - RetentionConfig.SOCIAL_COUNT
+	local result = pick(RetentionConfig.DAILY, work, day)
+	for _, def in pick(RetentionConfig.SOCIAL, RetentionConfig.SOCIAL_COUNT, day) do
+		table.insert(result, def)
+	end
+	return result
 end
 
 function RetentionConfig.weeklyFor(week: number): { MissionDef }

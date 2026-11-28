@@ -2,6 +2,7 @@
 -- SocialConfig: data bersama fitur sosial (kunjungan rumah, kru, emote, mode foto).
 
 export type Emote = { id: string, icon: string, name: string, anim: number, loop: boolean }
+export type Role = { id: string, icon: string, name: string }
 export type Pose = { id: string, icon: string, name: string, anim: number, at: number }
 
 local SocialConfig = {}
@@ -91,6 +92,47 @@ SocialConfig.FILTERS = table.freeze({
 		tint = Color3.fromRGB(255, 255, 255),
 	},
 })
+
+-- Label roleplay di atas kepala: nama peran (teks bebas, disaring Roblox) + peran dari daftar.
+SocialConfig.ATTR_ROLE = "RpRole" -- atribut Player: id peran, "" = tanpa peran
+SocialConfig.ATTR_RP_NAME = "RpName" -- atribut Player: nama roleplay, "" = tidak ada
+SocialConfig.RP_NAME_MIN = 2
+SocialConfig.RP_NAME_MAX = 16
+
+-- Menambah peran = menambah satu baris (tanpa peran berbau kekerasan atau kejahatan).
+SocialConfig.ROLES = table.freeze({
+	{ id = "warga", icon = "🙂", name = "Warga" },
+	{ id = "pelajar", icon = "🎒", name = "Pelajar" },
+	{ id = "guru", icon = "📚", name = "Guru" },
+	{ id = "dokter", icon = "🩺", name = "Dokter" },
+	{ id = "perawat", icon = "🏥", name = "Perawat" },
+	{ id = "ibu", icon = "👩", name = "Ibu" },
+	{ id = "ayah", icon = "👨", name = "Ayah" },
+	{ id = "kakak", icon = "🧒", name = "Kakak" },
+	{ id = "adik", icon = "👶", name = "Adik" },
+	{ id = "kakek", icon = "👴", name = "Kakek" },
+	{ id = "nenek", icon = "👵", name = "Nenek" },
+	{ id = "koki", icon = "🍳", name = "Koki" },
+	{ id = "pedagang", icon = "🛒", name = "Pedagang" },
+	{ id = "sopir", icon = "🚌", name = "Sopir" },
+	{ id = "polisi", icon = "👮", name = "Polisi" },
+	{ id = "pemadam", icon = "🚒", name = "Pemadam" },
+	{ id = "petani", icon = "🌾", name = "Petani" },
+	{ id = "nelayan", icon = "🎣", name = "Nelayan" },
+	{ id = "pilot", icon = "✈️", name = "Pilot" },
+	{ id = "penyanyi", icon = "🎤", name = "Penyanyi" },
+	{ id = "turis", icon = "📷", name = "Turis" },
+	{ id = "walikota", icon = "🏛️", name = "Wali Kota" },
+}) :: { Role }
+
+function SocialConfig.role(id: any): Role?
+	for _, r in SocialConfig.ROLES do
+		if r.id == id then
+			return r
+		end
+	end
+	return nil
+end
 
 function SocialConfig.emote(id: string): Emote?
 	for _, e in SocialConfig.EMOTES do

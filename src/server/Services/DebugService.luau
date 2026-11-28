@@ -36,6 +36,15 @@ local function handle(command: any, a: any, b: any, c: any): any
 		end
 		return false
 	elseif
+		command == "misi"
+		and typeof(a) == "Instance"
+		and a:IsA("Player")
+		and type(b) == "string"
+	then
+		-- Debug:Invoke("misi", player, "together", 5): tambah kemajuan penghitung misi (uji misi sosial)
+		RetentionService.debugProgress(a, b, if type(c) == "number" then c else 1)
+		return true
+	elseif
 		command == "costume"
 		and typeof(a) == "Instance"
 		and a:IsA("Player")
@@ -103,6 +112,10 @@ local function handle(command: any, a: any, b: any, c: any): any
 			data.gadgets.owned[b] = nil
 		end
 		return true
+	elseif command == "acara" then
+		-- Debug:Invoke("acara", "senam"): mulai acara kota sekarang; tanpa id = kembali ke jadwal
+		local CityEventService = require(script.Parent:WaitForChild("CityEventService")) :: any
+		return CityEventService.debugForce(if type(a) == "string" then a else nil)
 	elseif command == "pemula" and typeof(a) == "Instance" and a:IsA("Player") then
 		return OnboardingService.debugReset(a, if type(b) == "number" then b else nil)
 	elseif command == "event" and type(a) == "string" then

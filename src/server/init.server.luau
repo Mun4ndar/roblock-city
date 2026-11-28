@@ -34,6 +34,7 @@ local ORDER = {
 	"MissionService",
 	"RetentionService",
 	"OnboardingService",
+	"CityEventService",
 	"FarmService",
 	"ShopService",
 	"GadgetService",

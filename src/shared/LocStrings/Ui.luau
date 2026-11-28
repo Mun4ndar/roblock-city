@@ -427,7 +427,8 @@ local exact: { [string]: string } = {
 	["Mainan cahaya, klik untuk mengayun (tidak melukai siapa pun)"] = "A light toy, click to swing (it doesn't hurt anyone)",
 
 	-- ===== Pemuatan data / debug yang tampil ke pemain =====
-	["Pedang Cahaya"] = "Light Sword",
+	["Tongkat Cahaya"] = "Light Stick",
+	["Tongkat cahaya konser, klik untuk melambaikan dan menaburkan kilau"] = "A concert light stick, click to wave it and scatter sparkles",
 	["Headset Gamer"] = "Gamer Headset",
 }
 
