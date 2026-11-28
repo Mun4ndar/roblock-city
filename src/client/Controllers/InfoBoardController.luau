@@ -170,7 +170,7 @@ local function buildCards()
 			Position = UDim2.fromOffset(8, 124),
 			Size = UDim2.new(1, -16, 0, 30),
 			Text = entry.desc,
-			TextSize = 11,
+			TextSize = 13,
 			TextColor3 = C.subtle,
 			TextYAlignment = Enum.TextYAlignment.Top,
 		})
@@ -181,7 +181,7 @@ local function buildCards()
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			TextWrapped = false,
 			Text = "",
-			TextSize = 11,
+			TextSize = 13,
 			TextColor3 = C.subtle,
 		})
 		UiKit.label(button, {
@@ -243,8 +243,11 @@ local function buildGui()
 		local camera = Workspace.CurrentCamera
 		if camera then
 			local size = camera.ViewportSize
-			uiScale.Scale =
-				math.clamp(math.min(size.X / (PANEL.X + 20), size.Y / (PANEL.Y + 20)), 0.5, 1)
+			uiScale.Scale = math.clamp(
+				math.min(size.X / (PANEL.X + 20), (size.Y - 40) / (PANEL.Y + 20)),
+				0.5,
+				1
+			)
 		end
 	end
 	rescale()
@@ -271,7 +274,7 @@ local function buildGui()
 		Name = "Tutup",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -10, 0, 10),
-		Size = UDim2.fromOffset(36, 30),
+		Size = UDim2.fromOffset(44, 34),
 		Text = "✖",
 		BackgroundColor3 = UiKit.COLORS.close,
 	})

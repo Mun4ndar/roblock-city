@@ -192,7 +192,7 @@ function MapCanvas.build(): Frame
 		label.BackgroundTransparency = 0.1
 		label.TextColor3 = MapCanvas.COLORS.ink
 		label.Font = Enum.Font.GothamBold
-		label.TextSize = 11
+		label.TextSize = 12
 		label.Text = dest.name
 		label.Visible = false
 		label.ZIndex = 2

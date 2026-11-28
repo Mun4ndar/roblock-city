@@ -739,7 +739,7 @@ end
 local function updateScale()
 	local camera = Workspace.CurrentCamera
 	if camera then
-		scale.Scale = math.clamp(camera.ViewportSize.Y / 540, 0.55, 1)
+		scale.Scale = math.clamp((camera.ViewportSize.Y - 40) / 540, 0.55, 1)
 	end
 end
 

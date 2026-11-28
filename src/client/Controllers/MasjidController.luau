@@ -310,7 +310,7 @@ local function buildUi()
 	meaningLabel.Position = UDim2.fromOffset(10, 72)
 	meaningLabel.Size = UDim2.new(1, -20, 0, 22)
 	meaningLabel.Font = Enum.Font.GothamMedium
-	meaningLabel.TextSize = 11
+	meaningLabel.TextSize = 13
 	meaningLabel.TextWrapped = true
 	meaningLabel.TextColor3 = Color3.fromRGB(200, 232, 214)
 	meaningLabel.TextXAlignment = Enum.TextXAlignment.Left

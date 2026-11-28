@@ -248,7 +248,7 @@ local function buildGui()
 		Name = "Close",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 10),
-		Size = UDim2.fromOffset(38, 38),
+		Size = UDim2.fromOffset(44, 44),
 		BackgroundColor3 = COLORS.close,
 		TextSize = 20,
 		Text = "X",
@@ -305,7 +305,7 @@ function ShopController.start()
 	local function updateScale()
 		if camera then
 			local size = camera.ViewportSize
-			scale.Scale = math.clamp(math.min(size.X / 480, size.Y / 440), 0.55, 1)
+			scale.Scale = math.clamp(math.min(size.X / 480, (size.Y - 40) / 440), 0.55, 1)
 		end
 	end
 	updateScale()

@@ -251,7 +251,7 @@ local function buildSwatch(
 		BackgroundColor3 = color,
 		Text = text,
 		TextColor3 = COLORS.text,
-		TextSize = 11,
+		TextSize = 12,
 	})
 	local stroke = Instance.new("UIStroke")
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -435,7 +435,7 @@ local function updateScale()
 	local camera = Workspace.CurrentCamera
 	if camera then
 		local size = camera.ViewportSize
-		scale.Scale = math.clamp(math.min(size.X / 500, size.Y / 500), 0.55, 1)
+		scale.Scale = math.clamp(math.min(size.X / 500, (size.Y - 40) / 500), 0.55, 1)
 	end
 end
 
@@ -490,7 +490,7 @@ local function buildGui()
 		Name = "Close",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -12, 0, 10),
-		Size = UDim2.fromOffset(38, 38),
+		Size = UDim2.fromOffset(44, 44),
 		BackgroundColor3 = COLORS.close,
 		TextSize = 20,
 		Text = "X",
