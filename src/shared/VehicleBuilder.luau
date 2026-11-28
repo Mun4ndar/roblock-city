@@ -484,7 +484,7 @@ function VehicleBuilder.build(def: VehicleDef, options: BuildOptions?): Model
 	if not static then
 		local seatY = b.seatY or (y0 + 0.1)
 		local frontZ = zm0 + 1.7
-		local seatX = W / 4 - 0.1
+		local seatX = b.seatX or (W / 4 - 0.1)
 		local spots = { Vector3.new(seatX, seatY, frontZ) } -- setir kanan
 		local yaws = { 0 } -- putaran kursi (radian); 0 = menghadap depan
 		if b.bike then
