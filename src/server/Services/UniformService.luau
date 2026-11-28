@@ -511,6 +511,9 @@ local function apply(character: Model, uniform: Uniform, jobId: string)
 	model.Name = MODEL_NAME
 	model:SetAttribute("JobId", jobId)
 	local clothing = UniformClothing[jobId]
+	if clothing == nil and jobId:sub(1, 8) == "costume:" and meshTemplate(jobId:sub(9)) == nil then
+		clothing = UniformClothing[jobId:sub(9)]
+	end
 	if clothing then
 		applyClothing(character, clothing)
 	else
