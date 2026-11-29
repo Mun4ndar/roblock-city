@@ -50,6 +50,7 @@ local ORDER = {
 	"PelabuhanService",
 	"FerrisService",
 	"NpcService",
+	"BusRideService",
 	"SportsService",
 	"ConcertService",
 	"BeachLifeService",
