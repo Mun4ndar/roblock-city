@@ -632,6 +632,40 @@ function JobService.setClinicMode(player: Player, on: boolean)
 	end
 end
 
+-- Tugas aktif pemain (tampilan baca-saja) untuk layanan lain, mis. BusRideService (penumpang NPC bus).
+function JobService.getTask(player: Player): TaskView?
+	local current = active[player]
+	return if current then current.view else nil
+end
+
+-- Bonus kecil di luar tugas (mis. ongkos penumpang bus): memakai level, bonus grup, dan batas gaji per
+-- jendela waktu yang sama dengan tugas biasa, tetapi tidak menambah hitungan tugas selesai.
+-- Mengembalikan gaji yang dibayar (0 bila ditolak).
+function JobService.payBonus(player: Player, jobId: string, base: number, reason: string): number
+	local data = DataService.getData(player)
+	local def = JobConfig.get(jobId)
+	if data == nil or def == nil or data.jobs.current ~= jobId then
+		return 0
+	end
+	local progress = getProgress(data, jobId)
+	local pay = math.floor(
+		base * JobConfig.payMultiplier(JobConfig.levelFor(progress.tasks)) * groupBonus(player)
+			+ 0.5
+	)
+	if pay <= 0 or recentEarnings(player) + pay > JobConfig.MAX_EARN_PER_WINDOW then
+		return 0
+	end
+	if not EconomyService.addMoney(player, pay, `job:{jobId}:{reason}`) then
+		return 0
+	end
+	local list = earnings[player] or {}
+	table.insert(list, { time = os.clock(), amount = pay })
+	earnings[player] = list
+	progress.earned += pay
+	publish(player)
+	return pay
+end
+
 function JobService.init()
 	taskRemote = Net.event(Net.Names.JobTask)
 	Net.func(Net.Names.JobSelect).OnServerInvoke = wrap("Select", selectJob)
