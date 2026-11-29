@@ -58,6 +58,7 @@ local ORDER = {
 	"CampService",
 	"SchoolService",
 	"FaceService",
+	"NpcOutfitService",
 	"DebugService",
 }
 

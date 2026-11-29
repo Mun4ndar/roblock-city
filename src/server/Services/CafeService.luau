@@ -239,6 +239,7 @@ local function buildPerson(look: Look): (Model?, Humanoid?, BasePart?, BasePart?
 		return nil, nil, nil, nil
 	end
 	model.Name = look.name
+	model:SetAttribute("Jabatan", look.title)
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	humanoid.BreakJointsOnDeath = false
 	for _, child in model:GetChildren() do
@@ -609,6 +610,7 @@ local function startVenue(key: string)
 			wHumanoid:MoveTo(goal)
 			idle:Stop(0.2)
 			walk:Play(0.2)
+			walk:AdjustSpeed(wHumanoid.WalkSpeed / 14.5)
 			local stuckSince = os.clock()
 			while wModel.Parent do
 				local player, distance = nearestPlayer(wRoot.Position)
@@ -636,6 +638,7 @@ local function startVenue(key: string)
 					wHumanoid:MoveTo(goal)
 					idle:Stop(0.2)
 					walk:Play(0.2)
+					walk:AdjustSpeed(wHumanoid.WalkSpeed / 14.5)
 					stuckSince = os.clock()
 				end
 				local flat = Vector3.new(goal.X - wRoot.Position.X, 0, goal.Z - wRoot.Position.Z)

@@ -35,6 +35,8 @@ local FACE_JAMAAH = -QIBLA
 local TAG_POSE = "SholatPose"
 local ANIM_IDLE = "rbxassetid://507766388"
 local ANIM_WALK = "rbxassetid://507777826"
+local WALK_ANIM_SPEED = 14.5 -- kecepatan dasar animasi jalan R15 (stud/detik) sebelum AdjustSpeed
+local WALK_SPEED = 5 -- imam, muazin, jamaah: berjalan santai, bukan berlari
 local ANIM_WAVE = "rbxassetid://507770239"
 
 -- ---------------------------------------------------------------- daftar NPC
@@ -573,7 +575,7 @@ local function buildNpc(spec: Spec, startSpot: Vector2?, startDir: Vector3?): Np
 	local cf = spotCFrame(npc, startSpot or spec.spot, startDir or FACE_QIBLA)
 	model:PivotTo(cf)
 	if spec.role == "Marbot" then
-		humanoid.WalkSpeed = 6
+		humanoid.WalkSpeed = 5
 		humanoid.JumpPower = 0
 		humanoid.JumpHeight = 0
 		CollectionService:AddTag(model, TAG_POSE) -- client memakai pose menyapu / sholat saat atribut Menyapu / Ikut aktif
@@ -946,6 +948,7 @@ local function walkTo(npc: Npc, spot: Vector2, mine: number): boolean
 	end
 	if npc.walk and not npc.walk.IsPlaying then
 		npc.walk:Play(0.2)
+		npc.walk:AdjustSpeed(humanoid.WalkSpeed / WALK_ANIM_SPEED)
 	end
 	humanoid:MoveTo(target + Vector3.new(0, humanoid.HipHeight, 0))
 	local started = os.clock()
@@ -1264,6 +1267,7 @@ local function walkPath(npc: Npc, points: { Vector3 }, finalDir: Vector3?, speed
 	model:SetAttribute("Jalan", true)
 	if npc.walk then
 		npc.walk:Play(0.2)
+		npc.walk:AdjustSpeed(speed / WALK_ANIM_SPEED) -- animasi jalan menyesuaikan kecepatan: tidak terlihat berlari
 	end
 	local pos = Vector3.new(npc.root.Position.X, standY(npc), npc.root.Position.Z)
 	for _, point in points do
@@ -1311,7 +1315,7 @@ local function summon()
 							npc,
 							{ Vector3.new(541, 0, gz), Vector3.new(goal.X, 0, goal.Y) },
 							FACE_QIBLA,
-							8
+							WALK_SPEED
 						)
 					end)
 				end
@@ -1328,7 +1332,7 @@ local function dismiss()
 			task.spawn(function()
 				task.wait(math.random(0, 40) / 10)
 				local gz = gateZ(npc.root.Position.Z)
-				walkPath(npc, { Vector3.new(541, 0, gz), Vector3.new(558, 0, gz) }, nil, 8)
+				walkPath(npc, { Vector3.new(541, 0, gz), Vector3.new(558, 0, gz) }, nil, WALK_SPEED)
 				if npcs[id] == npc then
 					npcs[id] = nil
 				end

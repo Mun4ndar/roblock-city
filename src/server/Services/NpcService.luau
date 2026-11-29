@@ -873,7 +873,7 @@ local function animate(humanoid: Humanoid)
 			if not walk.IsPlaying then
 				walk:Play(0.2)
 			end
-			walk:AdjustSpeed(speed / 9)
+			walk:AdjustSpeed(speed / 14.5)
 		elseif walk.IsPlaying then
 			walk:Stop(0.2)
 		end

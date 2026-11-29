@@ -236,6 +236,7 @@ local function build(info: Staff): Model?
 		return nil
 	end
 	model.Name = info.name
+	model:SetAttribute("Jabatan", info.title)
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	local head = model:FindFirstChild("Head")
 	local torso = model:FindFirstChild("UpperTorso")
@@ -559,6 +560,7 @@ local function patrol(info: Staff, model: Model, humanoid: Humanoid, points: { V
 			goal = Vector3.new(goal.X, root.Position.Y, goal.Z)
 			idle:Stop(0.2)
 			walk:Play(0.2)
+			walk:AdjustSpeed(humanoid.WalkSpeed / 14.5)
 			humanoid:MoveTo(goal)
 			local waited = 0
 			while

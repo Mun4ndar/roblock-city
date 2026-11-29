@@ -283,6 +283,7 @@ local function spawnNpc(marker: BasePart, parent: Folder): Npc?
 		return nil
 	end
 	model.Name = name
+	model:SetAttribute("Jabatan", role)
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	humanoid.BreakJointsOnDeath = false
 	for _, child in model:GetChildren() do
