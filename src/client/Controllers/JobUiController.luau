@@ -335,9 +335,9 @@ local function buildTracker()
 	UiScale.onChange(function(value: number)
 		tracker.Position = UDim2.new(0.5, 0, 0, 2 + 0 * value)
 	end)
-	tracker.Size = UDim2.fromOffset(330, 62)
+	tracker.Size = UDim2.fromOffset(330, 76)
 	tracker.BackgroundColor3 = COLORS.panel
-	tracker.BackgroundTransparency = 0.3
+	tracker.BackgroundTransparency = 0.1
 	tracker.AutoButtonColor = false
 	tracker.Text = ""
 	tracker.Visible = false
@@ -353,19 +353,20 @@ local function buildTracker()
 
 	trackerTitle = label({
 		Name = "Title",
-		Position = UDim2.fromOffset(10, 19),
-		Size = UDim2.new(1, -78, 0, 18),
+		Position = UDim2.fromOffset(10, 20),
+		Size = UDim2.new(1, -78, 0, 20),
 		Font = Enum.Font.FredokaOne,
-		TextSize = 14,
+		TextSize = 15,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Text = "",
 	})
 	trackerTitle.Parent = tracker
 	trackerStep = label({
 		Name = "Step",
-		Position = UDim2.fromOffset(10, 37),
-		Size = UDim2.new(1, -78, 0, 20),
-		TextSize = 12,
+		Position = UDim2.fromOffset(10, 41),
+		Size = UDim2.new(1, -78, 0, 32),
+		TextSize = 13,
+		TextWrapped = true,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextYAlignment = Enum.TextYAlignment.Top,
 		Text = "",
@@ -393,10 +394,10 @@ local function buildTracker()
 	trackerDistance = label({
 		Name = "Distance",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(1, -36, 0, 38),
-		Size = UDim2.fromOffset(70, 15),
+		Position = UDim2.new(1, -36, 0, 42),
+		Size = UDim2.fromOffset(70, 18),
 		Font = Enum.Font.FredokaOne,
-		TextSize = 12,
+		TextSize = 13,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Text = "",
 	})
@@ -406,9 +407,9 @@ local function buildTracker()
 	trackerStatus = label({
 		Name = "Status",
 		Position = UDim2.fromOffset(10, 3),
-		Size = UDim2.new(1, -20, 0, 16),
+		Size = UDim2.new(1, -20, 0, 18),
 		Font = Enum.Font.FredokaOne,
-		TextSize = 12,
+		TextSize = 13,
 		TextColor3 = Color3.fromRGB(40, 150, 80),
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Text = "",
@@ -417,7 +418,7 @@ local function buildTracker()
 	quitButton = Instance.new("TextButton")
 	quitButton.Name = "BerhentiKerja"
 	quitButton.AnchorPoint = Vector2.new(0.5, 0)
-	quitButton.Position = UDim2.new(0.5, 0, 0, 68)
+	quitButton.Position = UDim2.new(0.5, 0, 0, 82)
 	quitButton.Size = UDim2.fromOffset(150, 26)
 	quitButton.BackgroundColor3 = COLORS.stop
 	quitButton.TextColor3 = Color3.new(1, 1, 1)
