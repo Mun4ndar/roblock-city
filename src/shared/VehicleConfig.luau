@@ -37,6 +37,7 @@ export type VehicleBody = {
 	shellDrop: number?, -- turunkan bodi mesh dari tanah-bodi bawaan (stud) agar roda mesh sejajar dengan roda fisika
 	wheelShift: number?, -- geser roda sepanjang -Z/+Z (stud) agar sejajar dengan lubang roda mesh
 	seatY: number?, -- tinggi tengah kursi dari tanah (bawaan: clearance + 0,1); turunkan agar kepala tidak menembus atap
+	seatX: number?, -- jarak kursi depan dari sumbu (bawaan: lebar/4 - 0,1); dirapatkan agar lengan tidak menembus pintu
 	seatSpacing: number?, -- jarak antar baris kursi (bawaan 3,3)
 	seatSpread: number?, -- jarak kursi baris belakang dari sumbu (bawaan: sama dengan kursi depan)
 	seatEndZ: number?, -- batas z terjauh kursi (bawaan: 2,2 stud sebelum ujung belakang bodi)
@@ -181,6 +182,8 @@ VehicleConfig.LIST = {
 			wheelRadius = 1.4,
 			wheelWidth = 1.22,
 			wheelbase = 8.9,
+			seatX = 1.35,
+			seatSpread = 1.25,
 			wheelTrack = 2.3,
 			seatY = 1.3,
 			shellDrop = 0.87,
@@ -215,6 +218,8 @@ VehicleConfig.LIST = {
 			wheelRadius = 1.43,
 			wheelWidth = 1.38,
 			wheelbase = 9.37,
+			seatX = 1.1,
+			seatSpread = 1.0,
 			wheelTrack = 2.84,
 			wheelShift = -0.42,
 			seatY = 0.95,
@@ -321,6 +326,8 @@ VehicleConfig.LIST = {
 			wheelRadius = 1.13,
 			wheelWidth = 0.93,
 			wheelbase = 9.28,
+			seatX = 1.26,
+			seatY = 0.2,
 		},
 	},
 } :: { VehicleDef }
@@ -358,6 +365,7 @@ VehicleConfig.SERVICE = {
 			wheelRadius = 1.33,
 			wheelWidth = 0.9,
 			wheelbase = 10.02,
+			seatX = 1.71,
 			lightBar = { Color3.fromRGB(255, 60, 60), Color3.fromRGB(60, 120, 255) },
 			band = Color3.fromRGB(40, 180, 160),
 			sideText = "AMBULANS",
@@ -398,7 +406,7 @@ VehicleConfig.SERVICE = {
 			wheelWidth = 0.78,
 			wheelbase = 11.31,
 			seatSpacing = 3,
-			seatSpread = 2.3,
+			seatSpread = 1.9,
 			band = Color3.fromRGB(40, 60, 110),
 			sideText = "BUS KOTA",
 			wheelTrack = 2.81,
