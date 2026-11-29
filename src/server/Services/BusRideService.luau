@@ -108,7 +108,11 @@ end
 local function freeSeats(bus: Model): { Seat }
 	local list: { Seat } = {}
 	for _, child in bus:GetChildren() do
-		if child:IsA("Seat") and child.Occupant == nil and child:GetAttribute("BusReserved") ~= true then
+		if
+			child:IsA("Seat")
+			and child.Occupant == nil
+			and child:GetAttribute("BusReserved") ~= true
+		then
 			table.insert(list, child)
 		end
 	end
@@ -224,7 +228,9 @@ local function createPassenger(position: Vector3, facing: Vector3?): Passenger?
 	local skin = pick(BusRideConfig.SKINS)
 	local shirt = pick(BusRideConfig.SHIRTS)
 	local pants = pick(BusRideConfig.PANTS)
-	local scale = if random:NextNumber() < 0.3 then random:NextNumber(0.82, 0.92) else random:NextNumber(0.95, 1.02)
+	local scale = if random:NextNumber() < 0.3
+		then random:NextNumber(0.82, 0.92)
+		else random:NextNumber(0.95, 1.02)
 
 	local description = Instance.new("HumanoidDescription")
 	description.HeadColor = skin
@@ -412,7 +418,10 @@ local function leave(p: Passenger, goal: Vector3?, thanks: boolean)
 			say(p, pick(BusRideConfig.LINES_THANKS))
 		end
 		local target = goal
-			or (p.root.Position + Vector3.new(random:NextNumber(-12, 12), 0, random:NextNumber(-12, 12)))
+			or (
+				p.root.Position
+				+ Vector3.new(random:NextNumber(-12, 12), 0, random:NextNumber(-12, 12))
+			)
 		walkAway(p, target, 5)
 		task.wait(1.5)
 		destroyPassenger(p)
@@ -507,7 +516,9 @@ local function alight(player: Player, ride: Ride, count: number, stopAt: Vector3
 			task.wait(0.25)
 		end
 		local busPos = if bus and bus.PrimaryPart then bus.PrimaryPart.Position else stopAt
-		local right = if bus and bus.PrimaryPart then bus.PrimaryPart.CFrame.RightVector else Vector3.new(1, 0, 0)
+		local right = if bus and bus.PrimaryPart
+			then bus.PrimaryPart.CFrame.RightVector
+			else Vector3.new(1, 0, 0)
 		local side = if (stopAt - busPos):Dot(right) >= 0 then 1 else -1
 		for index, p in leaving do
 			local base = busPos + right * side * (11 + index * 1.8)
@@ -540,7 +551,8 @@ local function spawnWaiting(player: Player, ride: Ride, view: JobConfig.TaskView
 		for i = 1, count do
 			local angle = random:NextNumber(0, math.pi * 2)
 			local radius = random:NextNumber(3.5, 8)
-			local pos = step.position + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
+			local pos = step.position
+				+ Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
 			local p = createPassenger(pos, step.position - pos)
 			if p then
 				table.insert(made, p)
@@ -594,7 +606,9 @@ local function chatter(ride: Ride, vehicleSeat: VehicleSeat)
 			ride.lastComplaint = now
 			ride.complaints += 1
 			local speaker = pick(riders)
-			local lines = if speed > panicLimit then BusRideConfig.LINES_PANIC else BusRideConfig.LINES_FAST
+			local lines = if speed > panicLimit
+				then BusRideConfig.LINES_PANIC
+				else BusRideConfig.LINES_FAST
 			say(speaker, pick(lines))
 		end
 	else
