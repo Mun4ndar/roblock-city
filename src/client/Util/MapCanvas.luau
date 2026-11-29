@@ -216,6 +216,30 @@ function MapCanvas.build(): Frame
 	return canvas
 end
 
+-- Geser nama pin yang terpotong tepi kiri/kanan peta supaya tetap terbaca.
+-- canvasX = posisi X kanvas di dalam peta, clipWidth = lebar area peta (dalam satuan yang sama).
+function MapCanvas.keepLabelsInside(canvasX: number, clipWidth: number)
+	local margin = 4
+	for _, pin in pins do
+		local label = pin.label
+		local shift = 0
+		if label.Visible then
+			local pinScale = pin.scale.Scale
+			local factor = currentScale * pinScale
+			local width = (label.TextBounds.X + 10) * factor
+			local center = canvasX + pin.dest.position.X * currentScale
+			local left = center - width / 2
+			local right = center + width / 2
+			if left < margin then
+				shift = (margin - left) / factor
+			elseif right > clipWidth - margin then
+				shift = (clipWidth - margin - right) / factor
+			end
+		end
+		label.Position = UDim2.new(0.5, shift, 1, 3)
+	end
+end
+
 function MapCanvas.getCanvas(): Frame
 	return MapCanvas.build()
 end

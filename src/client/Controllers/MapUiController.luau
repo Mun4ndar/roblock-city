@@ -123,6 +123,7 @@ local function applyView()
 	local canvas = MapCanvas.getCanvas()
 	canvas.Position =
 		UDim2.fromOffset(MAP_SIZE.X / 2 - center.X * scale, MAP_SIZE.Y / 2 - center.Z * scale)
+	MapCanvas.keepLabelsInside(MAP_SIZE.X / 2 - center.X * scale, MAP_SIZE.X)
 end
 
 local function setScale(value: number)
