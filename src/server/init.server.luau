@@ -25,6 +25,7 @@ local ORDER = {
 	"ResortHotelService",
 	"ClinicService",
 	"HouseService",
+	"HouseDecorService",
 	"SocialService",
 	"FoodService",
 	"PasarMalamService",
