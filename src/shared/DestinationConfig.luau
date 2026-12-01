@@ -138,6 +138,38 @@ add("bioskop", "Bioskop", "kota", "🎬", -380, -550, true, 40)
 add("kantorPos", "Kantor Pos", "kota", "📮", -380, -412, false, 40)
 add("perpustakaan", "Perpustakaan", "kota", "📚", 272, -426, true, 40)
 
+-- gedung kota yang bisa dimasuki (portal di Map.InteriorGedung); titik = pintu masuk.
+-- { id, nama, ikon, x, z, kategori, tampil di peta kecil }
+local GEDUNG: { { any } } = {
+	{ "gdMenaraRoblock", "Menara ROBLOCK", "🏙️", 258, -964, "kerja", true },
+	{ "gdMenaraBiru", "Menara Biru", "🏢", -110, -972, "kerja", false },
+	{ "gdMenaraKembarA", "Menara Kembar A", "🏢", 200, -774, "kerja", false },
+	{ "gdMenaraKembarB", "Menara Kembar B", "🏢", 320, -774, "kerja", false },
+	{ "gdMenaraToska", "Menara Toska", "🏢", -100, -574, "kerja", false },
+	{ "gdKantorToska", "Kantor Toska", "🏢", 480, -768, "kerja", false },
+	{ "gdKantorTerang", "Kantor Terang", "🏢", 10, -770, "kerja", false },
+	{ "gdKantorPusat", "Kantor Pusat", "🏢", -72, -406, "kerja", false },
+	{ "gdKantorKecil", "Kantor Kecil", "🏢", 580, -770, "kerja", false },
+	{ "gdKantorGelap", "Kantor Gelap", "🏢", -110, -765, "kerja", false },
+	{ "gdKantorPutih", "Kantor Putih", "🏢", 10, -960, "kerja", false },
+	{ "gdPusatBisnis", "Pusat Bisnis", "💼", 258, -548, "kerja", true },
+	{ "gdHotelPusat", "Hotel Pusat Kota", "🏨", 525, -971, "rumah", true },
+	{ "gdAptSelatan", "Apartemen Selatan", "🏬", -262, -427, "rumah", false },
+	{ "gdAptKrem", "Apartemen Krem", "🏬", 580, -403, "rumah", false },
+	{ "gdAptHijau", "Apartemen Hijau", "🏬", 470, -403, "rumah", false },
+	{ "gdAptLaut", "Apartemen Laut", "🏬", -268, -967, "rumah", false },
+	{ "gdAptUjung", "Apartemen Ujung", "🏬", 703, -961, "rumah", false },
+	{ "gdAptBata", "Apartemen Bata", "🏬", -390, -763, "rumah", false },
+	{ "gdAptKuning", "Apartemen Kuning", "🏬", 720, -758, "rumah", false },
+	{ "gdAptTaman", "Apartemen Taman", "🏬", -262, -567, "rumah", false },
+	{ "gdAptPink", "Apartemen Pink", "🏬", 820, -758, "rumah", false },
+	{ "gdAptMint", "Apartemen Mint", "🏬", -275, -758, "rumah", false },
+}
+for _, g in GEDUNG do
+	CAT_OF[g[1]] = g[6]
+	add(g[1], g[2], "kota", g[3], g[4], g[5], g[7] == true, 40)
+end
+
 -- ---------------------------------------------------------------- Kota Kecil (sekitar taman tempat muncul)
 add("balaiKota", "Balai Kota", "kotakecil", "🏛️", 160, 108, true, 45)
 add("tokoCostume", "Butik Baju ROBLOCK", "kotakecil", "👗", -92, 196, true, 40)
@@ -172,11 +204,11 @@ add("tamanKota", "Taman Kota", "perumahan", "🌳", 716, 55, true, 60)
 add("pasarMalam", "Pasar Malam (buka sore)", "perumahan", "🏮", 668, 122, true, 45)
 add("panggungKonser", "Panggung Konser (malam)", "perumahan", "🎤", 812, 55, true, 45)
 add("arenaLomba", "Arena Lomba 17-an (Agustus)", "perumahan", "🇮🇩", 802, 100, false, 45)
-add("tamanBermainBarat", "Taman Bermain Barat", "perumahan", "🛝", -160, 330, false, 45)
+add("tamanBermainBarat", "Taman Bermain Barat", "perumahan", "🎡", -160, 330, false, 45)
 add("perumahan", "Kompleks Perumahan", "perumahan", "🏘️", 180, 620, true, 120)
 -- rumah bertipe unik (dilihat dari luar; titik di depan pintu)
 add("rumahTokoRoti", "Rumah Toko Roti", "perumahan", "🥐", 133, 350, false, 30)
-add("rumahMain", "Rumah Main & Perosotan", "perumahan", "🛝", 13, 350, false, 30)
+add("rumahMain", "Rumah Main & Perosotan", "perumahan", "🧸", 13, 350, false, 30)
 add("rumahPerpus", "Perpustakaan Mini", "perumahan", "📚", 163, 536, false, 30)
 add("rumahPohon", "Rumah Pohon", "perumahan", "🌳", 438, -124, false, 30)
 
