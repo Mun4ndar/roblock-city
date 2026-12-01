@@ -441,7 +441,16 @@ local function spawnVehicle(player: Player, vehicleId: any, skipCooldown: boolea
 		return result(false, "Tunggu sampai karaktermu muncul ya.")
 	end
 	if humanoid.SeatPart ~= nil then
-		return result(false, "Turun dulu dari kursi sebelum mengeluarkan mobil.")
+		-- Pemain masih duduk (mis. di motor): turunkan otomatis supaya kendaraan dinas tetap keluar
+		-- saat pekerjaan dimulai, bukan gagal diam-diam.
+		humanoid.Sit = false
+		local waited = 0
+		while humanoid.SeatPart ~= nil and waited < 1 do
+			waited += task.wait(0.05)
+		end
+		if humanoid.SeatPart ~= nil then
+			return result(false, "Turun dulu dari kursi sebelum mengeluarkan mobil.")
+		end
 	end
 	-- Ruang dalam gedung ada jauh di atas peta (lihat map/BuildInteriors): tidak ada kendaraan di sana.
 	if root.Position.Y > 1000 then

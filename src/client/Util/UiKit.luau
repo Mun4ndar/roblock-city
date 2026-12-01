@@ -2,6 +2,8 @@
 -- UiKit: pembantu kecil untuk panel baru (warna, sudut membulat, label, tombol) supaya
 -- gaya panel baru seragam dengan panel lain. Tidak mengubah tombol/panel yang sudah ada.
 
+local HotbarGuard = require(script.Parent:WaitForChild("HotbarGuard"))
+
 local UiKit = {}
 
 local rgb = Color3.fromRGB
@@ -68,6 +70,7 @@ function UiKit.modal(
 	panel.Visible = false
 	UiKit.corner(panel, 16)
 	panel.Parent = gui
+	HotbarGuard.watch(panel) -- HP: hotbar Roblox disembunyikan selama panel terbuka
 	UiKit.label(panel, {
 		Position = UDim2.fromOffset(16, 8),
 		Size = UDim2.new(1, -70, 0, 30),
