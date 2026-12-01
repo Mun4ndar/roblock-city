@@ -18,6 +18,7 @@ local HouseExtras = require(Shared:WaitForChild("HouseExtras"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local HouseService = require(script.Parent:WaitForChild("HouseService"))
+local HouseThemes = require(script.Parent:WaitForChild("HouseThemes"))
 local SocialService = require(script.Parent:WaitForChild("SocialService"))
 
 local HouseExtrasService = {}
@@ -26,6 +27,7 @@ type Style = { wall: number, floor: number }
 
 type Room = {
 	owner: Player,
+	template: string?,
 	model: Model,
 	origin: CFrame,
 	lightsOn: boolean,
@@ -56,10 +58,12 @@ local function notify(player: Player, message: string)
 	notifyRemote:FireClient(player, message)
 end
 
-local function styleOf(player: Player): Style
+-- Pilihan pemain; kalau belum memilih, warna awal mengikuti tema tipe rumah (HouseThemes).
+local function styleOf(player: Player, template: string?): Style
 	local data: any = DataService.getData(player)
 	local raw: any = if data then data.houseStyle else nil
-	local style: Style = { wall = 1, floor = 1 }
+	local themeWall, themeFloor = HouseThemes.defaults(template)
+	local style: Style = { wall = themeWall or 1, floor = themeFloor or 1 }
 	if type(raw) == "table" then
 		if type(raw.wall) == "number" and HouseExtras.WALLS[raw.wall] then
 			style.wall = raw.wall
@@ -67,9 +71,6 @@ local function styleOf(player: Player): Style
 		if type(raw.floor) == "number" and HouseExtras.FLOORS[raw.floor] then
 			style.floor = raw.floor
 		end
-	end
-	if data then
-		data.houseStyle = style
 	end
 	return style
 end
@@ -239,7 +240,7 @@ end
 -- ---------------------------------------------------------------- warna dinding dan lantai
 
 local function applyStyle(room: Room)
-	local style = styleOf(room.owner)
+	local style = styleOf(room.owner, room.template)
 	local wall = HouseExtras.WALLS[style.wall]
 	local floor = HouseExtras.FLOORS[style.floor]
 	for _, name in HouseExtras.WALL_PARTS do
@@ -262,7 +263,7 @@ local function applyStyle(room: Room)
 end
 
 local function cycle(room: Room, key: "wall" | "floor")
-	local style = styleOf(room.owner)
+	local style = styleOf(room.owner, room.template)
 	local list = if key == "wall" then HouseExtras.WALLS else HouseExtras.FLOORS
 	style[key] = style[key] % #list + 1
 	local data: any = DataService.getData(room.owner)
@@ -318,8 +319,16 @@ end
 
 local function build(owner: Player, model: Model, origin: CFrame)
 	destroyRoom(model)
+	-- tipe rumah di luar (atribut Templat dari map/StyleHouses) menentukan tema isi ruang
+	local houseId = HouseService.houseIdOf(owner)
+	local houses = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Neighborhoods")
+	local houseModel = if houseId and houses
+		then houses.Houses:FindFirstChild("Rumah" .. houseId)
+		else nil
+	local template = if houseModel then houseModel:GetAttribute("Templat") else nil
 	local room: Room = {
 		owner = owner,
+		template = if type(template) == "string" then template else nil,
 		model = model,
 		origin = origin,
 		lightsOn = true,
@@ -418,6 +427,7 @@ local function build(owner: Player, model: Model, origin: CFrame)
 		toggleCurtains(room)
 	end)
 
+	HouseThemes.build(room.template, model, origin)
 	applyStyle(room)
 	applyLights(room)
 	applyCurtains(room, false)
