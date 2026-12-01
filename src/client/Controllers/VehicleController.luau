@@ -64,7 +64,9 @@ local function buildGui()
 	panel.Name = "Speedometer"
 	UiScale.attach(panel)
 	panel.AnchorPoint = Vector2.new(0.5, 1)
-	panel.Position = UDim2.new(0.5, 0, 1, -16)
+	-- Di HP hotbar Roblox ada di bawah tengah: speedometer naik supaya tidak tertutup.
+	local lift = if game:GetService("UserInputService").TouchEnabled then 90 else 16
+	panel.Position = UDim2.new(0.5, 0, 1, -lift)
 	panel.Size = UDim2.fromOffset(170, 84)
 	panel.BackgroundColor3 = Color3.fromRGB(40, 48, 60)
 	panel.BackgroundTransparency = 0.2

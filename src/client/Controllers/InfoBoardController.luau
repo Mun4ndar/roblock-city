@@ -407,7 +407,7 @@ function InfoBoardController.start()
 		then
 			task.wait(6)
 			HudController.toast(
-				"Baru di sini? Tekan E di Papan Info dekat air mancur untuk lihat semua tempat seru!"
+				"Baru di sini? Tekan tombol di Papan Info dekat air mancur untuk lihat semua tempat seru!"
 			)
 		end
 	end)

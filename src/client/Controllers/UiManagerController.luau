@@ -6,6 +6,8 @@
 
 local Players = game:GetService("Players")
 
+local HotbarGuard = require(script.Parent.Parent:WaitForChild("Util"):WaitForChild("HotbarGuard"))
+
 local player = Players.LocalPlayer
 
 local UiManagerController = {}
@@ -31,6 +33,7 @@ local opened: { GuiObject } = {}
 
 local function watch(panel: GuiObject)
 	table.insert(opened, panel)
+	HotbarGuard.watch(panel) -- HP: hotbar Roblox disembunyikan selama panel besar terbuka
 	panel:GetPropertyChangedSignal("Visible"):Connect(function()
 		if not panel.Visible then
 			return
