@@ -4,15 +4,21 @@
 	prompt itu langsung disembunyikan di client supaya tidak terus menempel di layar (di belakang menu,
 	saat memancing, dll). Prompt muncul lagi bila pemain bergerak REAPPEAR_DISTANCE stud dari tempat
 	menekannya, atau saat fitur memanggil releaseAll() (mis. memancing selesai/ikan lepas).
+	Prompt sejenis (teks aksi sama) dalam NEIGHBOUR_RADIUS ikut disembunyikan.
 	Satu prompt dapat memilih keluar dengan atribut "KeepPrompt" = true.
 ]]
 
 local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
 local ProximityPromptService = game:GetService("ProximityPromptService")
+local UserInputService = game:GetService("UserInputService")
 
 local PromptTidyController = {}
 
+local TOUCH_LIFT = 110 -- piksel prompt digeser naik di HP
+
 local REAPPEAR_DISTANCE = 6
+local NEIGHBOUR_RADIUS = 10 -- stud: prompt sejenis sedekat ini ikut disembunyikan
 local MIN_HIDDEN_SECONDS = 0.6
 local CHECK_INTERVAL = 0.2
 
@@ -37,6 +43,42 @@ local function restore(prompt: ProximityPrompt)
 	end
 end
 
+-- Sembunyikan satu prompt sampai pemain bergerak menjauh.
+local function hideOne(prompt: ProximityPrompt, origin: Vector3?, since: number)
+	if hidden[prompt] ~= nil then
+		return
+	end
+	hidden[prompt] = { origin = origin, since = since }
+	prompt.Enabled = false
+	prompt.Destroying:Once(function()
+		hidden[prompt] = nil
+	end)
+end
+
+-- Prompt sejenis (teks aksi sama) yang berdekatan, mis. deretan "Lihat & beli" di rak toko, ikut
+-- disembunyikan supaya setelah memilih satu, tombol item di sebelahnya tidak langsung muncul.
+local function hideWithNeighbours(prompt: ProximityPrompt)
+	local origin, since = rootPosition(), os.clock()
+	hideOne(prompt, origin, since)
+	local part = prompt.Parent
+	if part == nil or not part:IsA("BasePart") then
+		return
+	end
+	for _, near in Workspace:GetPartBoundsInRadius(part.Position, NEIGHBOUR_RADIUS) do
+		for _, child in near:GetChildren() do
+			if
+				child:IsA("ProximityPrompt")
+				and child ~= prompt
+				and child.Enabled
+				and child.ActionText == prompt.ActionText
+				and child:GetAttribute("KeepPrompt") ~= true
+			then
+				hideOne(child, origin, since)
+			end
+		end
+	end
+end
+
 function PromptTidyController.releaseAll()
 	local list = {}
 	for prompt in hidden do
@@ -48,15 +90,21 @@ function PromptTidyController.releaseAll()
 end
 
 function PromptTidyController.start()
+	-- Di HP hotbar Roblox ada di bawah tengah layar dan menutupi tombol prompt yang muncul rendah
+	-- (mis. "Masuk" di pintu rumah): prompt digeser naik supaya tetap terlihat dan bisa ditekan.
+	if UserInputService.TouchEnabled then
+		ProximityPromptService.PromptShown:Connect(function(prompt: ProximityPrompt)
+			if prompt.UIOffset.Y == 0 then
+				prompt.UIOffset = Vector2.new(0, -TOUCH_LIFT)
+			end
+		end)
+	end
+
 	ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt)
 		if prompt:GetAttribute("KeepPrompt") == true or hidden[prompt] ~= nil then
 			return
 		end
-		hidden[prompt] = { origin = rootPosition(), since = os.clock() }
-		prompt.Enabled = false
-		prompt.Destroying:Once(function()
-			hidden[prompt] = nil
-		end)
+		hideWithNeighbours(prompt)
 	end)
 
 	task.spawn(function()

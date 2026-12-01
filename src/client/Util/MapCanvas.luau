@@ -42,6 +42,7 @@ local canvasScale: UIScale
 local currentScale = 0.2
 local pins: { [string]: Pin } = {}
 local pinFactor = 0.8
+local pinFilter: ((DestinationConfig.Destination) -> boolean)? = nil
 local showMinor = true
 local showLabels = false
 local interactive = false
@@ -118,7 +119,8 @@ end
 local function applyPins()
 	for id, pin in pins do
 		local selected = id == selectedId
-		local visible = pin.dest.major or showMinor or selected
+		local passes = pinFilter == nil or selected or pinFilter(pin.dest)
+		local visible = passes and (pin.dest.major or showMinor or selected)
 		pin.button.Visible = visible
 		pin.button.Active = interactive
 		pin.button.ZIndex = if selected then 20 else 1
@@ -265,6 +267,14 @@ end
 
 function MapCanvas.setPinCallback(callback: ((DestinationConfig.Destination) -> ())?)
 	onPin = callback
+end
+
+-- Saring pin yang tampil (mis. per kategori di peta penuh). nil = semua tampil.
+function MapCanvas.setFilter(filter: ((DestinationConfig.Destination) -> boolean)?)
+	pinFilter = filter
+	if canvas then
+		applyPins()
+	end
 end
 
 function MapCanvas.setSelected(id: string?)

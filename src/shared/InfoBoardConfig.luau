@@ -18,7 +18,7 @@ export type Entry = {
 }
 
 -- Atlas gambar kecil: diisi setelah gambar diunggah (tools/buat_atlas_papan.ps1). Kosong = belum ada gambar.
-InfoBoardConfig.ATLAS_ID = "rbxassetid://140680131807529"
+InfoBoardConfig.ATLAS_ID = "rbxassetid://103798932446262"
 InfoBoardConfig.ATLAS_SIZE = Vector2.new(1024, 1008)
 InfoBoardConfig.CELL = Vector2.new(256, 144)
 InfoBoardConfig.COLUMNS = 4
@@ -31,6 +31,14 @@ InfoBoardConfig.FACING = Vector3.new(0, 0, 1)
 InfoBoardConfig.HINT_RADIUS = 140
 
 InfoBoardConfig.ENTRIES = {
+	-- sekitar taman tempat muncul
+	{ dest = "tokoCostume", desc = "Butik baju: batik, kebaya, seragam, dan jas.", enter = true },
+	{ dest = "swalayan", desc = "Swalayan besar: belanja kebutuhan sehari-hari." },
+	{ dest = "pizzaPelangi", desc = "Kedai pizza warna-warni dengan koki ramah." },
+	{ dest = "bankKota", desc = "Bank kota: teller ramah untuk urusan uangmu." },
+	{ dest = "tokoElektronik", desc = "Toko gadget dan alat elektronik." },
+	{ dest = "posPolisi", desc = "Jadi polisi: patroli keliling kota dengan mobil." },
+	{ dest = "kantorPekerjaan", desc = "Jadi kurir, sopir bus, ojek online, atau sopir angkot." },
 	{
 		dest = "balaiKota",
 		desc = "Masuk ke lobi mewah dan ruang walikota.",
@@ -57,13 +65,6 @@ InfoBoardConfig.ENTRIES = {
 		enter = true,
 		featured = true,
 	},
-	{
-		dest = "tokoCostume",
-		desc = "Kostum premium: sayap, naga, dan jubah.",
-		cell = 2,
-		enter = true,
-		featured = true,
-	},
 	{ dest = "toko", desc = "Toko serba ada: masuk dan belanja.", cell = 25, enter = true },
 	{
 		dest = "startduck",
@@ -87,8 +88,20 @@ InfoBoardConfig.ENTRIES = {
 		featured = true,
 	},
 	{ dest = "terminalBandara", desc = "Naik pesawat atau jadi pilot.", cell = 21, enter = true },
-	{ dest = "bengkel", desc = "Ganti warna dan velg mobilmu di sini.", cell = 3 },
+	{ dest = "bengkel", desc = "Ganti warna dan velg mobilmu di sini.", cell = 3, enter = true },
 	{ dest = "dealer", desc = "Beli mobil dan motor baru.", cell = 4 },
+	{ dest = "bioskop", desc = "Duduk nyaman dan nonton film di layar besar.", enter = true },
+	{ dest = "perpustakaan", desc = "Rak buku, meja baca, dan suasana tenang.", enter = true },
+	{ dest = "kantorPos", desc = "Kantor pos: loket dan tempat kirim surat.", enter = true },
+	{ dest = "aula", desc = "Aula sekolah dengan panggung dan deretan kursi.", enter = true },
+	{
+		dest = "gdMenaraRoblock",
+		desc = "Menara tertinggi kota: masuk lobi dan lantai kantor.",
+		enter = true,
+	},
+	{ dest = "gdPusatBisnis", desc = "Pusat bisnis dengan lobi dan ruang rapat.", enter = true },
+	{ dest = "gdHotelPusat", desc = "Hotel pusat kota dengan lobi yang nyaman.", enter = true },
+	{ dest = "gdAptTaman", desc = "Apartemen: masuk dan lihat unit di dalam.", enter = true },
 	{ dest = "spbu", desc = "Isi bensin, lalu belanja di minimarket.", cell = 5 },
 	{ dest = "pameranDamkar", desc = "Kenali alat pemadam dan tips selamat.", cell = 6 },
 	{ dest = "lapanganSekolah", desc = "Mini-game adu penalti sepak bola.", cell = 7 },
@@ -102,6 +115,17 @@ InfoBoardConfig.ENTRIES = {
 		openAttr = "PasarMalamBuka",
 		opensAt = "17.30",
 	},
+	{
+		dest = "panggungKonser",
+		desc = "Joget bareng band di depan panggung.",
+		openAttr = "KonserAktif",
+		opensAt = "17.00",
+	},
+	{ dest = "perumahan", desc = "Puluhan rumah warga. Pilih dan hias rumahmu!" },
+	{ dest = "rumahTokoRoti", desc = "Rumah mungil berbentuk toko roti." },
+	{ dest = "rumahMain", desc = "Rumah dengan perosotan dan mainan warna-warni." },
+	{ dest = "rumahPerpus", desc = "Rumah mungil penuh rak buku." },
+	{ dest = "rumahPohon", desc = "Rumah di atas pohon, dikelilingi daun." },
 	{
 		dest = "kafePantai",
 		desc = "Musik, lantai dansa, dan suasana pantai.",
@@ -122,6 +146,7 @@ InfoBoardConfig.ENTRIES = {
 		cell = 20,
 		featured = true,
 	},
+	{ dest = "perkemahan", desc = "Api unggun, memancing, dan gitar di tepi danau." },
 	{
 		dest = "masjid",
 		desc = "Adzan, sholat berjamaah, dan tausiah tiap waktu sholat.",
