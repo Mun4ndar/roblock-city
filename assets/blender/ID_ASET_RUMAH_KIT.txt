@@ -1,0 +1,9 @@
+Kit rumah modular (tools/blender/rumah_kit.py) - aset Model di akun userId 10218125941, templat di ServerStorage.AsetRumah
+rumah_i  Rumah Desa (kayu)            115985981171372
+rumah_j  Vila Pantai                  105642922606563
+rumah_k  Toko Roti (ramah anak)       100146216642680
+rumah_l  Rumah Main (ramah anak)      140156960769235
+rumah_m  Townhouse Bata               89347749516851
+rumah_n  Rumah Pohon (ramah anak)     131941642650155
+rumah_o  Perpustakaan Mini            104714923851908
+Atribut templat (Studio): lihat komentar map/StyleHouses.luau. File sumber: assets/blender/kit_rumah_<huruf>.fbx
