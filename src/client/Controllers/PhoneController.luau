@@ -196,7 +196,7 @@ local function refreshPlaces()
 	for _, dest in all do
 		if
 			DestinationConfig.matches(dest, filterCat)
-			and (query == "" or string.find(string.lower(dest.name), query, 1, true))
+			and (query == "" or DestinationConfig.matchesQuery(dest, query))
 		then
 			order += 1
 			local zone = DestinationConfig.zone(dest.zone)

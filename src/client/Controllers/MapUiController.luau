@@ -244,10 +244,7 @@ local function rebuildList()
 	for _, dest in all do
 		local zone = DestinationConfig.zone(dest.zone)
 		local cat = DestinationConfig.category(dest.cat)
-		if
-			matchesFilter(dest)
-			and (query == "" or string.find(string.lower(dest.name), query, 1, true))
-		then
+		if matchesFilter(dest) and (query == "" or DestinationConfig.matchesQuery(dest, query)) then
 			order += 1
 			local row = button({
 				Name = "Baris_" .. dest.id,

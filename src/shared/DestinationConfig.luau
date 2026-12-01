@@ -274,6 +274,60 @@ function DestinationConfig.matches(dest: Destination, filter: string?): boolean
 	return dest.cat == filter
 end
 
+-- Kata kunci tambahan untuk pencarian (huruf kecil): singkatan dan sebutan sehari-hari.
+local KEYWORDS: { [string]: string } = {
+	damkar = "damkar pemadam kebakaran",
+	rumahSakit = "rs rumah sakit dokter klinik",
+	ambulans = "ambulans garasi",
+	tokoCostume = "butik baju kostum costume pakaian",
+	posPolisi = "polisi pos polisi",
+	kantorPekerjaan = "kerja pekerjaan kurir bus ojol ojek angkot",
+	swalayan = "supermarket belanja",
+	pizzaPelangi = "pizza makan restoran",
+	bankKota = "bank atm uang tabungan",
+	tokoElektronik = "elektronik gadget hp",
+	balaiKota = "walikota balai kota",
+	masjid = "mesjid sholat adzan",
+	sekolah = "sd smp belajar kelas",
+	perumahan = "rumah perumahan kompleks",
+	hotel = "penginapan kamar",
+	pasarMalam = "pasar malam jajan",
+	panggungKonser = "konser musik band joget",
+	kantorPos = "pos surat paket",
+	bioskop = "film nonton cinema",
+	perpustakaan = "buku baca",
+	spbu = "bensin pom",
+	toko = "minimarket serba ada",
+	indomart = "minimarket",
+	dealer = "mobil motor beli",
+	bengkel = "montir velg cat",
+	kafeKota = "kafe kopi cafe",
+	startduck = "kafe kopi cafe bebek",
+	kafePantai = "kafe cafe musik",
+	terminalFeri = "feri kapal pelabuhan",
+	terminalBandara = "bandara pesawat",
+	perkemahan = "kemah camping tenda memancing",
+	ladang = "kebun tani tanam",
+	sewaJetSki = "jetski jet ski air",
+	dermaga = "pelabuhan kapal",
+}
+
+-- Cocok dengan kata pencarian (huruf kecil)? Memeriksa nama, kata kunci, dan nama kategori.
+function DestinationConfig.matchesQuery(dest: Destination, query: string): boolean
+	if query == "" then
+		return true
+	end
+	if string.find(string.lower(dest.name), query, 1, true) then
+		return true
+	end
+	local keywords = KEYWORDS[dest.id]
+	if keywords and string.find(keywords, query, 1, true) then
+		return true
+	end
+	return string.find(string.lower(DestinationConfig.category(dest.cat).name), query, 1, true)
+		~= nil
+end
+
 function DestinationConfig.zone(id: string): Zone
 	return zoneById[id]
 end
