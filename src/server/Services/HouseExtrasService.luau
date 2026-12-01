@@ -156,7 +156,7 @@ local function applyLights(room: Room)
 		end
 		lamp.Material = if room.lightsOn then Enum.Material.Neon else Enum.Material.SmoothPlastic
 		lamp.Color = if room.lightsOn
-			then Color3.fromRGB(255, 240, 205)
+			then Color3.fromRGB(255, 226, 176)
 			else Color3.fromRGB(150, 146, 138)
 	end
 	if room.lampPrompt then
@@ -367,8 +367,7 @@ local function furnish(room: Room)
 				clone.CanTouch = false
 				clone.CanQuery = false
 				clone.CastShadow = false
-				clone.CollisionFidelity = Enum.CollisionFidelity.Box
-				clone.RenderFidelity = Enum.RenderFidelity.Automatic
+				-- CollisionFidelity/RenderFidelity sudah diatur di templat (tidak bisa ditulis saat jalan)
 				clone.Material = spec.material
 				clone.Transparency = spec.transparency or 0
 				if spec.color then
@@ -538,6 +537,16 @@ local function build(owner: Player, model: Model, origin: CFrame)
 
 	HouseThemes.build(room.template, model, origin)
 	furnish(room)
+	-- pencahayaan lebih redup: jendela tidak menyala putih (bukan Neon), plafon sedikit gelap
+	local windowPane = model:FindFirstChild("ruang10")
+	if windowPane and windowPane:IsA("BasePart") then
+		windowPane.Material = Enum.Material.SmoothPlastic
+		windowPane.Color = Color3.fromRGB(128, 176, 208)
+	end
+	local ceiling = model:FindFirstChild("ruang2")
+	if ceiling and ceiling:IsA("BasePart") then
+		ceiling.Color = Color3.fromRGB(226, 222, 214)
+	end
 	owner:SetAttribute("RumahTemplat", room.template or "")
 	applyStyle(room)
 	applyLights(room)
