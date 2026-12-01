@@ -44,6 +44,7 @@ local ORDER = {
 	"ShopCashierService",
 	"PetService",
 	"FashionService",
+	"ShopDisplayService",
 	"BusinessService",
 	"JetSkiService",
 	"CafePantaiService",
