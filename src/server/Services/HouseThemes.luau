@@ -291,7 +291,7 @@ themes.rumah_i = {
 	floor = 1,
 	build = function(ctx)
 		beams(ctx, DARK_WOOD)
-		local e = frameOf(ctx, "E")
+		local e = frameOf(ctx, "W")
 		for i, y in { 6.4, 8.8 } do
 			shelf(ctx, e, 0, y, 16, 1.2, WOOD)
 			for k = 1, 9 do
@@ -327,7 +327,7 @@ themes.rumah_i = {
 				Enum.PartType.Ball
 			)
 		end
-		sign(ctx, frameOf(ctx, "W"), 0, 8.4, 9, 2.2, "Selamat Datang", DARK_WOOD, CREAM)
+		sign(ctx, frameOf(ctx, "N"), -8.8, 10.0, 7.6, 1.7, "Selamat Datang", DARK_WOOD, CREAM)
 	end,
 }
 
@@ -336,13 +336,13 @@ themes.rumah_j = {
 	wall = 2,
 	floor = 2,
 	build = function(ctx)
-		local e = frameOf(ctx, "E")
+		local e = frameOf(ctx, "W")
 		local board = add(
 			ctx,
 			e,
 			"PapanSelancar",
-			Vector3.new(2.2, 9.6, 0.4),
-			at(-3, 6.2, 0.45),
+			Vector3.new(2.2, 7.4, 0.4),
+			at(9.6, 6.9, 0.45),
 			rgb(255, 150, 60),
 			Enum.Material.SmoothPlastic
 		)
@@ -351,8 +351,8 @@ themes.rumah_j = {
 			ctx,
 			e,
 			"GarisPapan",
-			Vector3.new(0.4, 9.6, 0.45),
-			at(-3, 6.2, 0.47),
+			Vector3.new(0.4, 7.4, 0.45),
+			at(9.6, 6.9, 0.47),
 			rgb(250, 250, 245),
 			Enum.Material.SmoothPlastic
 		)
@@ -361,8 +361,8 @@ themes.rumah_j = {
 			ctx,
 			e,
 			"PapanSelancar2",
-			Vector3.new(2.0, 8.6, 0.4),
-			at(2.2, 6.4, 0.45),
+			Vector3.new(2.0, 6.6, 0.4),
+			at(-9.2, 6.6, 0.45),
 			rgb(60, 170, 200),
 			Enum.Material.SmoothPlastic
 		)
@@ -389,7 +389,7 @@ themes.rumah_j = {
 				n,
 				"Pelampung",
 				Vector3.new(0.5, 3.2, 3.2),
-				at(x, 8.2, 0.4),
+				at(x, 8.9, 0.4),
 				rgb(240, 240, 235),
 				Enum.Material.SmoothPlastic,
 				Enum.PartType.Cylinder
@@ -402,7 +402,7 @@ themes.rumah_j = {
 					n,
 					"GarisPelampung",
 					Vector3.new(0.6, 0.9, 0.9),
-					at(x + math.cos(a) * 1.45, 8.2 + math.sin(a) * 1.45, 0.4),
+					at(x + math.cos(a) * 1.45, 8.9 + math.sin(a) * 1.45, 0.4),
 					rgb(224, 64, 56),
 					Enum.Material.SmoothPlastic,
 					Enum.PartType.Ball
@@ -427,44 +427,16 @@ themes.rumah_k = {
 	wall = 3,
 	floor = 4,
 	build = function(ctx)
-		local e = frameOf(ctx, "E")
-		for i, y in { 4.6, 6.9 } do
+		local e = frameOf(ctx, "W")
+		for i, y in { 6.0, 8.4 } do
 			shelf(ctx, e, 0, y, 16, 1.5, WOOD)
 			for k = 1, 8 do
 				bread(ctx, e, -7 + (k - 1) * 2, y, 0.8, k + i)
 			end
 		end
-		local w = frameOf(ctx, "W")
-		shelf(ctx, w, 0, 5.2, 14, 1.4, WOOD)
-		for k = 1, 7 do
-			-- loyang kue: piring bulat dengan kue
-			add(
-				ctx,
-				w,
-				"Piring",
-				Vector3.new(0.12, 1.8, 1.8),
-				at(-6 + (k - 1) * 2, 5.2 + 0.24, 0.8),
-				rgb(250, 250, 246),
-				Enum.Material.SmoothPlastic,
-				Enum.PartType.Cylinder
-			).CFrame *= CFrame.Angles(
-				0,
-				0,
-				math.pi / 2
-			)
-			add(
-				ctx,
-				w,
-				"Kue",
-				Vector3.new(1.2, 0.8, 1.2),
-				at(-6 + (k - 1) * 2, 5.2 + 0.6, 0.8),
-				({ rgb(236, 120, 150), rgb(250, 230, 190), rgb(120, 70, 50) })[k % 3 + 1],
-				Enum.Material.SmoothPlastic,
-				Enum.PartType.Ball
-			)
-		end
-		sign(ctx, w, 0, 8.8, 9, 2.4, "ROTI & KUE", rgb(120, 76, 52), CREAM)
-		bunting(ctx, frameOf(ctx, "N"), 10.2, -10, 10, { rgb(236, 120, 150), CREAM })
+		local n = frameOf(ctx, "N")
+		sign(ctx, n, -8.8, 10.0, 7.6, 1.8, "ROTI & KUE", rgb(120, 76, 52), CREAM)
+		bunting(ctx, frameOf(ctx, "N"), 10.2, -4.5, 5.5, { rgb(236, 120, 150), CREAM })
 		-- karpet lorong bergaris dari pintu
 		for i = 0, 7 do
 			add(
@@ -499,54 +471,6 @@ themes.rumah_l = {
 				add(ctx, f, "Pelangi", Vector3.new(20, 0.45, 0.15), at(0, 6.4 + i * 0.45, 0.1), c)
 			end
 		end
-		local e = frameOf(ctx, "E")
-		shelf(ctx, e, 0, 4.0, 14, 1.4, rgb(250, 214, 60))
-		local toy = { rgb(232, 70, 70), rgb(70, 140, 230), rgb(90, 190, 90), rgb(246, 150, 54) }
-		for k = 1, 9 do
-			local c = toy[k % 4 + 1]
-			if k % 3 == 0 then
-				add(
-					ctx,
-					e,
-					"Bola",
-					Vector3.new(1.1, 1.1, 1.1),
-					at(-6 + (k - 1) * 1.5, 4.0 + 0.8, 0.7),
-					c,
-					Enum.Material.SmoothPlastic,
-					Enum.PartType.Ball
-				)
-			else
-				add(
-					ctx,
-					e,
-					"Balok",
-					Vector3.new(1.0, 1.0, 1.0),
-					at(-6 + (k - 1) * 1.5, 4.0 + 0.7, 0.7),
-					c
-				)
-			end
-		end
-		-- boneka beruang di ujung rak
-		add(
-			ctx,
-			e,
-			"Beruang",
-			Vector3.new(1.6, 1.8, 1.4),
-			at(7.3, 4.0 + 1.1, 0.8),
-			rgb(176, 122, 80),
-			Enum.Material.Fabric,
-			Enum.PartType.Ball
-		)
-		add(
-			ctx,
-			e,
-			"KepalaBeruang",
-			Vector3.new(1.1, 1.1, 1.1),
-			at(7.3, 4.0 + 2.3, 0.8),
-			rgb(176, 122, 80),
-			Enum.Material.Fabric,
-			Enum.PartType.Ball
-		)
 		-- huruf besar di dinding utara
 		local n = frameOf(ctx, "N")
 		for i, ch in { "M", "A", "I", "N" } do
@@ -604,7 +528,7 @@ themes.rumah_m = {
 			rgb(150, 74, 58),
 			Enum.Material.Brick
 		)
-		local e = frameOf(ctx, "E")
+		local e = frameOf(ctx, "W")
 		shelf(ctx, e, -3, 7.6, 10, 1.1, DARK_WOOD)
 		books(ctx, e, -3, 7.6, 10, BOOK_COLORS)
 		shelf(ctx, e, 6.5, 6.2, 5, 1.1, DARK_WOOD)
@@ -612,10 +536,9 @@ themes.rumah_m = {
 		-- bingkai foto di dinding utara
 		local n = frameOf(ctx, "N")
 		local frames = {
-			{ -9, 7.6, 2.6, 3.2 },
-			{ -6, 8.6, 2.2, 2.2 },
-			{ 6, 8.4, 2.4, 3 },
-			{ 9.2, 7.2, 2.2, 2.2 },
+			{ -9, 8.6, 2.6, 3.2 },
+			{ -6, 9.4, 2.2, 2.2 },
+			{ 5.2, 8.8, 2.2, 2.8 },
 		}
 		for _, f in frames do
 			add(
@@ -705,7 +628,7 @@ themes.rumah_n = {
 				Enum.PartType.Ball
 			)
 		end
-		sign(ctx, frameOf(ctx, "E"), 0, 8.6, 9, 2.2, "Rumah Pohon", WOOD, CREAM)
+		sign(ctx, frameOf(ctx, "W"), 0, 8.4, 9, 2.2, "Rumah Pohon", WOOD, CREAM)
 	end,
 }
 
@@ -714,7 +637,7 @@ themes.rumah_o = {
 	wall = 8,
 	floor = 3,
 	build = function(ctx)
-		for _, wallId in { "W", "E" } do
+		for _, wallId in { "W" } do
 			local f = frameOf(ctx, wallId)
 			add(
 				ctx,
@@ -730,7 +653,12 @@ themes.rumah_o = {
 				books(ctx, f, 0, y, 20.4, BOOK_COLORS)
 			end
 		end
-		sign(ctx, frameOf(ctx, "N"), 0, 10.1, 12, 1.6, "PERPUSTAKAAN", DARK_WOOD, CREAM)
+		local n = frameOf(ctx, "N")
+		for _, y in { 7.6, 9.4 } do
+			shelf(ctx, n, -8.9, y, 7.6, 1.2, DARK_WOOD)
+			books(ctx, n, -8.9, y, 7.6, BOOK_COLORS)
+		end
+		sign(ctx, n, 0.5, 10.1, 8, 1.6, "PERPUSTAKAAN", DARK_WOOD, CREAM)
 	end,
 }
 

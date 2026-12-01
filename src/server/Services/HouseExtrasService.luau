@@ -9,12 +9,14 @@
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
 local TweenService = game:GetService("TweenService")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Net = require(Shared:WaitForChild("Net"))
 local SocialConfig = require(Shared:WaitForChild("SocialConfig"))
 local HouseExtras = require(Shared:WaitForChild("HouseExtras"))
+local HouseFurnish = require(Shared:WaitForChild("HouseFurnish"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local HouseService = require(script.Parent:WaitForChild("HouseService"))
@@ -249,6 +251,11 @@ local function applyStyle(room: Room)
 			p.Color = wall.color
 		end
 	end
+	for _, child in room.model:GetChildren() do
+		if child.Name == "Sekat" and child:IsA("BasePart") then
+			child.Color = wall.color
+		end
+	end
 	local floorPart = room.model:FindFirstChild(HouseExtras.FLOOR_PART)
 	if floorPart and floorPart:IsA("BasePart") then
 		floorPart.Color = floor.color
@@ -314,6 +321,108 @@ local function destroyRoom(model: Model)
 		if player.Parent then
 			player:SetAttribute(HouseExtras.ATTR_DARK, false)
 		end
+	end
+end
+
+-- ---------------------------------------------------------------- perabot bawaan
+
+-- Bahan dan kunci warna tiap objek mesh dari rumah_isi.py.
+local FURNITURE_MATERIAL: { [string]: { material: Enum.Material, color: string?, transparency: number? } } =
+	{
+		IsiWood = { material = Enum.Material.WoodPlanks, color = "wood" },
+		IsiDark = { material = Enum.Material.SmoothPlastic, color = "dark" },
+		IsiFabric = { material = Enum.Material.Fabric, color = "fabric" },
+		IsiAccent = { material = Enum.Material.Fabric, color = "accent" },
+		IsiWhite = { material = Enum.Material.SmoothPlastic, color = "white" },
+		IsiMetal = { material = Enum.Material.Metal, color = "metal" },
+		IsiGlass = { material = Enum.Material.Glass, transparency = 0.35 },
+		IsiScreen = { material = Enum.Material.SmoothPlastic },
+		IsiLeaf = { material = Enum.Material.Grass, color = "leaf" },
+		IsiWarm = { material = Enum.Material.SmoothPlastic, color = "warm" },
+	}
+
+-- Perabot mesh dari Blender (kamar tidur, ruang tamu, dapur, ruang makan, kamar mandi), sekat kamar mandi,
+-- ubin, dan tabrakan tak terlihat. Tata Rumah menghormati blokirnya lewat HouseDecor.fits (HouseFurnish.blocks).
+local function furnish(room: Room)
+	local template = room.template
+	local colors = if template then HouseFurnish.COLORS[template] else nil
+	if template == nil or colors == nil then
+		return
+	end
+	local folder = Instance.new("Model")
+	folder.Name = "PerabotBawaan"
+	folder.Parent = room.model
+	local assets = ServerStorage:FindFirstChild("AsetRumah")
+	local source = if assets then assets:FindFirstChild(HouseFurnish.modelName(template)) else nil
+	local ref = if source then source:FindFirstChild("IsiRef") else nil
+	if source and ref and ref:IsA("BasePart") then
+		local base = ref.CFrame * CFrame.new(0, -ref.Size.Y / 2, 0)
+		for _, piece in source:GetChildren() do
+			local spec = FURNITURE_MATERIAL[piece.Name]
+			if piece:IsA("MeshPart") and spec then
+				local clone = piece:Clone()
+				clone.CFrame = room.origin * base:ToObjectSpace(piece.CFrame)
+				clone.Anchored = true
+				clone.CanCollide = false
+				clone.CanTouch = false
+				clone.CanQuery = false
+				clone.CastShadow = false
+				clone.CollisionFidelity = Enum.CollisionFidelity.Box
+				clone.RenderFidelity = Enum.RenderFidelity.Automatic
+				clone.Material = spec.material
+				clone.Transparency = spec.transparency or 0
+				if spec.color then
+					clone.Color = (colors :: any)[spec.color]
+				elseif piece.Name == "IsiGlass" then
+					clone.Color = Color3.fromRGB(176, 214, 232)
+				else
+					clone.Color = Color3.fromRGB(16, 16, 20)
+				end
+				clone.Parent = folder
+			end
+		end
+	else
+		warn(`[HouseExtras] templat perabot {template} tidak ditemukan`)
+	end
+	-- tabrakan tak terlihat untuk perabot lantai (sekat punya Part sendiri)
+	for _, block in HouseFurnish.blocks(template) do
+		if block.low == nil and string.sub(block.id, 1, 5) ~= "sekat" then
+			local solid = Instance.new("Part")
+			solid.Name = "Tabrak_" .. block.id
+			solid.Anchored = true
+			solid.CanTouch = false
+			solid.CanQuery = false
+			solid.CastShadow = false
+			solid.Transparency = 1
+			solid.Size = Vector3.new(block.hx * 2, block.h, block.hz * 2)
+			solid.CFrame = room.origin * CFrame.new(block.x, block.h / 2, block.z)
+			solid.Parent = folder
+		end
+	end
+	for _, partition in HouseFurnish.PARTITIONS do
+		local p = Instance.new("Part")
+		p.Name = partition.name
+		p.Anchored = true
+		p.CanCollide = partition.y0 == 0
+		p.CastShadow = false
+		p.Material = Enum.Material.Plaster
+		p.Size = Vector3.new(partition.sx, partition.h, partition.sz)
+		p.CFrame = room.origin
+			* CFrame.new(partition.x, partition.y0 + partition.h / 2, partition.z)
+		p.Parent = room.model
+	end
+	for _, tile in HouseFurnish.TILES do
+		local p = Instance.new("Part")
+		p.Name = tile.name
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CastShadow = false
+		p.Material = Enum.Material.Marble
+		p.Color = tile.color
+		p.Size = Vector3.new(tile.sx, 0.08, tile.sz)
+		p.CFrame = room.origin * CFrame.new(tile.x, 0.04, tile.z)
+		p.Parent = folder
 	end
 end
 
@@ -428,6 +537,8 @@ local function build(owner: Player, model: Model, origin: CFrame)
 	end)
 
 	HouseThemes.build(room.template, model, origin)
+	furnish(room)
+	owner:SetAttribute("RumahTemplat", room.template or "")
 	applyStyle(room)
 	applyLights(room)
 	applyCurtains(room, false)

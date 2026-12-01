@@ -7,3 +7,6 @@ rumah_m  Townhouse Bata               89347749516851
 rumah_n  Rumah Pohon (ramah anak)     131941642650155
 rumah_o  Perpustakaan Mini            104714923851908
 Atribut templat (Studio): lihat komentar map/StyleHouses.luau. File sumber: assets/blender/kit_rumah_<huruf>.fbx
+
+Perabot bawaan (tools/blender/rumah_isi.py), templat ServerStorage.AsetRumah.isi_<huruf>; sumber assets/blender/isi_rumah_<huruf>.fbx
+isi_i 90434102214339 | isi_j 103669227640025 | isi_k 105504026292315 | isi_l 125181887264954 | isi_m 124893303857188 | isi_n 130386578256870 | isi_o 75421184865808

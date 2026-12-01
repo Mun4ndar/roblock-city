@@ -16,6 +16,7 @@ local Net = require(Shared:WaitForChild("Net"))
 local Types = require(Shared:WaitForChild("Types"))
 local Format = require(Shared:WaitForChild("Format"))
 local HouseDecor = require(Shared:WaitForChild("HouseDecor"))
+local HouseFurnish = require(Shared:WaitForChild("HouseFurnish"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local EconomyService = require(script.Parent:WaitForChild("EconomyService"))
@@ -72,7 +73,13 @@ local function ensure(player: Player): DecorData?
 				local x, z, r = HouseDecor.resolve(def, layout.x, layout.z, layout.r)
 				table.insert(
 					d.placed,
-					{ id = def.id, x = math.round(x * 2), z = math.round(z * 2), r = r, u = d.nextU }
+					{
+						id = def.id,
+						x = math.round(x * 2),
+						z = math.round(z * 2),
+						r = r,
+						u = d.nextU,
+					}
 				)
 				d.nextU += 1
 			end
@@ -262,6 +269,11 @@ local function inside(player: Player): boolean
 		and math.abs(offset.Y) < 30
 end
 
+-- Perabot bawaan rumah pemain ini (tidak bisa dipindah): dipakai HouseDecor.fits.
+local function fixedFor(player: Player): { HouseDecor.Fixed }
+	return HouseFurnish.blocks(HouseFurnish.templateOfHouse(HouseService.houseIdOf(player)))
+end
+
 local function findPiece(d: DecorData, uid: any): (Piece?, number)
 	for index, piece in d.placed do
 		if piece.u == uid then
@@ -327,7 +339,7 @@ function actions.place(player: Player, d: DecorData, id: any, x: any, z: any, r:
 	if px == nil or pz == nil or pr == nil then
 		return result(false, "Posisi tidak valid.")
 	end
-	local ok, why = HouseDecor.fits(def, px, pz, pr, d.placed, nil)
+	local ok, why = HouseDecor.fits(def, px, pz, pr, d.placed, nil, fixedFor(player))
 	if not ok then
 		return result(false, why or "Tidak muat di sana.")
 	end
@@ -352,7 +364,7 @@ function actions.move(player: Player, d: DecorData, uid: any, x: any, z: any, r:
 	if px == nil or pz == nil or pr == nil then
 		return result(false, "Posisi tidak valid.")
 	end
-	local ok, why = HouseDecor.fits(def, px, pz, pr, d.placed, piece.u)
+	local ok, why = HouseDecor.fits(def, px, pz, pr, d.placed, piece.u, fixedFor(player))
 	if not ok then
 		return result(false, why or "Tidak muat di sana.")
 	end
@@ -415,6 +427,27 @@ function HouseDecorService.start()
 			return
 		end
 		built[player] = { interior = interior, origin = origin, models = {} }
+		-- Rumah sudah berperabot: perabot lama yang bertabrakan dengan perabot bawaan dikembalikan ke gudang.
+		local d = ensure(player)
+		if d then
+			local fixed = fixedFor(player)
+			local kept: { Piece } = {}
+			for _, piece in d.placed do
+				local def = HouseDecor.item(piece.id)
+				if
+					def and HouseDecor.fits(def, piece.x / 2, piece.z / 2, piece.r, {}, nil, fixed)
+				then
+					table.insert(kept, piece)
+				end
+			end
+			if #kept < #d.placed then
+				d.placed = kept
+				Net.event(Net.Names.Notify):FireClient(
+					player,
+					"Rumah ini sudah berperabot lengkap. Perabot yang bertabrakan dikembalikan ke gudang."
+				)
+			end
+		end
 		rebuildAll(player)
 		publish(player)
 	end)

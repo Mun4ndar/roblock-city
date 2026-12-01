@@ -35,6 +35,9 @@ export type Def = {
 
 export type Piece = { id: string, x: number, z: number, r: number, u: number }
 
+-- Perabot bawaan rumah yang tidak bisa dipindah (lihat HouseFurnish); low = tepi bawah benda tempel di dinding.
+export type Fixed = { x: number, z: number, hx: number, hz: number, h: number, low: number? }
+
 export type Category = { id: string, name: string, icon: string }
 
 HouseDecor.HALF_X = 13
@@ -476,7 +479,8 @@ function HouseDecor.fits(
 	z: number,
 	r: number,
 	placed: { Piece },
-	ignore: number?
+	ignore: number?,
+	fixed: { Fixed }?
 ): (boolean, string?)
 	local hx, hz = HouseDecor.half(def, r)
 	if def.kind == "floor" then
@@ -533,6 +537,22 @@ function HouseDecor.fits(
 					then
 						return false, "Terhalang hiasan dinding."
 					end
+				end
+			end
+		end
+	end
+	if fixed then
+		for _, block in fixed do
+			if overlap(x, z, hx, hz, block.x, block.z, block.hx, block.hz) then
+				if block.low == nil then
+					-- berdiri di lantai: hiasan dinding hanya boleh bila lebih tinggi dari perabotnya
+					if def.kind ~= "wall" or block.h > (def.mountY or 0) then
+						return false, "Terhalang perabot bawaan rumah."
+					end
+				elseif def.kind == "wall" then
+					return false, "Sudah ada kabinet atau cermin di sana."
+				elseif def.kind == "floor" and def.h > block.low then
+					return false, "Terhalang kabinet atau cermin di dinding."
 				end
 			end
 		end
