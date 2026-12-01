@@ -9,8 +9,11 @@
 
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
+local UserInputService = game:GetService("UserInputService")
 
 local PromptTidyController = {}
+
+local TOUCH_LIFT = 110 -- piksel prompt digeser naik di HP
 
 local REAPPEAR_DISTANCE = 6
 local MIN_HIDDEN_SECONDS = 0.6
@@ -48,6 +51,16 @@ function PromptTidyController.releaseAll()
 end
 
 function PromptTidyController.start()
+	-- Di HP hotbar Roblox ada di bawah tengah layar dan menutupi tombol prompt yang muncul rendah
+	-- (mis. "Masuk" di pintu rumah): prompt digeser naik supaya tetap terlihat dan bisa ditekan.
+	if UserInputService.TouchEnabled then
+		ProximityPromptService.PromptShown:Connect(function(prompt: ProximityPrompt)
+			if prompt.UIOffset.Y == 0 then
+				prompt.UIOffset = Vector2.new(0, -TOUCH_LIFT)
+			end
+		end)
+	end
+
 	ProximityPromptService.PromptTriggered:Connect(function(prompt: ProximityPrompt)
 		if prompt:GetAttribute("KeepPrompt") == true or hidden[prompt] ~= nil then
 			return
