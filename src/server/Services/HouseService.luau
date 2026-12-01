@@ -603,6 +603,7 @@ local function registerHouse(model: Model)
 		RoofBack = "roof",
 		Door = "door",
 		ShellWall = "wall",
+		ShellBrick = "wall",
 		ShellGarage = "wall",
 		ShellRoof = "roof",
 		ShellDoor = "door",
