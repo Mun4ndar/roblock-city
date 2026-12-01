@@ -114,8 +114,8 @@ local function install(spec: Spec, root: Instance): (Model?, { [string]: number 
 			local pct, range = n:match("^L_(%d+)_(%d+)_")
 			local anchor = marker(aux, "Lampu", cf, Vector3.new(0.4, 0.4, 0.4))
 			local light = Instance.new("PointLight")
-			light.Brightness = (tonumber(pct) or 30) / 200
-			light.Range = tonumber(range) or 20
+			light.Brightness = (tonumber(pct) or 30) / 600
+			light.Range = math.min(tonumber(range) or 20, 14)
 			light.Color = rgb(255, 242, 220)
 			light.Shadows = false
 			light.Parent = anchor
@@ -187,13 +187,24 @@ local function install(spec: Spec, root: Instance): (Model?, { [string]: number 
 			end
 		else
 			local look = spec.look[n]
-			local mp = p:Clone()
+			local mp: BasePart
+			if p.Size.Y < 0.35 and p.Size.X > 3 and p.Size.Z > 3 then
+				local slab = Instance.new("Part")
+				slab.Name = n
+				slab.Size = p.Size
+				slab.TopSurface = Enum.SurfaceType.Smooth
+				slab.BottomSurface = Enum.SurfaceType.Smooth
+				mp = slab
+			else
+				local copy = p:Clone()
+				copy.CollisionFidelity = Enum.CollisionFidelity.Box
+				mp = copy
+			end
 			mp.CFrame = cf
 			mp.Anchored = true
 			mp.CanCollide = false
 			mp.CanQuery = false
 			mp.CanTouch = false
-			mp.CollisionFidelity = Enum.CollisionFidelity.Box
 			if look then
 				mp.Color = look[1] :: Color3
 				mp.Material = look[2] :: Enum.Material

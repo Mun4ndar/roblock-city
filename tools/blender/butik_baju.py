@@ -17,7 +17,7 @@ for s in (-1, 1):                                               # pagar atap
     box("BtWall", 0, s * (HD + 0.1), H + 0.8, W + 0.6, 0.6, 1.4)
     box("BtWall", s * (HW + 0.1), 0, H + 0.8, 0.6, D + 0.6, 1.4)
 box("BtWhite", 0, 0, H - 0.6, W + 1.6, D + 1.6, 0.6)           # kornis
-box("BtWhite", 0, 0, 0.3, W + 1.2, D + 1.2, 0.9)               # list bawah dinding (tidak ber-tabrakan)
+box("BtWhite", 0, HD + 0.3, 0.3, W + 1.2, 0.7, 0.9)               # list bawah dinding depan
 
 # ---- dinding
 fy = HD - T / 2
