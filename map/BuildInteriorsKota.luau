@@ -50,7 +50,13 @@ local function P(
 	return p
 end
 
-local function text(part: BasePart, face: Enum.NormalId, label: string, color: Color3, background: Color3?)
+local function text(
+	part: BasePart,
+	face: Enum.NormalId,
+	label: string,
+	color: Color3,
+	background: Color3?
+)
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = face
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
@@ -93,7 +99,8 @@ local function ball(
 	material: Enum.Material?,
 	collide: boolean?
 ): Part
-	local p = P(parent, name, Vector3.new(diameter, diameter, diameter), cf, color, material, collide)
+	local p =
+		P(parent, name, Vector3.new(diameter, diameter, diameter), cf, color, material, collide)
 	p.Shape = Enum.PartType.Ball
 	return p
 end
@@ -112,23 +119,95 @@ local function room(
 	floorMaterial: Enum.Material?
 )
 	local shell = {
-		P(parent, "Lantai", Vector3.new(w + 12, 6, d + 12), origin * CFrame.new(0, -3, 0), floor, floorMaterial),
-		P(parent, "Plafon", Vector3.new(w + 12, 6, d + 12), origin * CFrame.new(0, h + 3, 0), WHITE),
-		P(parent, "DindingUtara", Vector3.new(w + 12, h + 12, 6), origin * CFrame.new(0, h / 2, -d / 2 - 3), wall),
-		P(parent, "DindingSelatan", Vector3.new(w + 12, h + 12, 6), origin * CFrame.new(0, h / 2, d / 2 + 3), wall),
-		P(parent, "DindingBarat", Vector3.new(6, h + 12, d), origin * CFrame.new(-w / 2 - 3, h / 2, 0), wall),
-		P(parent, "DindingTimur", Vector3.new(6, h + 12, d), origin * CFrame.new(w / 2 + 3, h / 2, 0), wall),
+		P(
+			parent,
+			"Lantai",
+			Vector3.new(w + 12, 6, d + 12),
+			origin * CFrame.new(0, -3, 0),
+			floor,
+			floorMaterial
+		),
+		P(
+			parent,
+			"Plafon",
+			Vector3.new(w + 12, 6, d + 12),
+			origin * CFrame.new(0, h + 3, 0),
+			WHITE
+		),
+		P(
+			parent,
+			"DindingUtara",
+			Vector3.new(w + 12, h + 12, 6),
+			origin * CFrame.new(0, h / 2, -d / 2 - 3),
+			wall
+		),
+		P(
+			parent,
+			"DindingSelatan",
+			Vector3.new(w + 12, h + 12, 6),
+			origin * CFrame.new(0, h / 2, d / 2 + 3),
+			wall
+		),
+		P(
+			parent,
+			"DindingBarat",
+			Vector3.new(6, h + 12, d),
+			origin * CFrame.new(-w / 2 - 3, h / 2, 0),
+			wall
+		),
+		P(
+			parent,
+			"DindingTimur",
+			Vector3.new(6, h + 12, d),
+			origin * CFrame.new(w / 2 + 3, h / 2, 0),
+			wall
+		),
 	}
 	for _, part in shell do
 		part.CastShadow = true
 	end
 	-- lis dinding bawah (plint) supaya dinding terlihat berbingkai
-	local skirting =
-		rgb(math.floor(wall.R * 255 * 0.72), math.floor(wall.G * 255 * 0.72), math.floor(wall.B * 255 * 0.72))
-	P(parent, "PlintU", Vector3.new(w, 1, 0.3), origin * CFrame.new(0, 0.5, -d / 2 + 0.15), skirting, nil, false)
-	P(parent, "PlintS", Vector3.new(w, 1, 0.3), origin * CFrame.new(0, 0.5, d / 2 - 0.15), skirting, nil, false)
-	P(parent, "PlintB", Vector3.new(0.3, 1, d), origin * CFrame.new(-w / 2 + 0.15, 0.5, 0), skirting, nil, false)
-	P(parent, "PlintT", Vector3.new(0.3, 1, d), origin * CFrame.new(w / 2 - 0.15, 0.5, 0), skirting, nil, false)
+	local skirting = rgb(
+		math.floor(wall.R * 255 * 0.72),
+		math.floor(wall.G * 255 * 0.72),
+		math.floor(wall.B * 255 * 0.72)
+	)
+	P(
+		parent,
+		"PlintU",
+		Vector3.new(w, 1, 0.3),
+		origin * CFrame.new(0, 0.5, -d / 2 + 0.15),
+		skirting,
+		nil,
+		false
+	)
+	P(
+		parent,
+		"PlintS",
+		Vector3.new(w, 1, 0.3),
+		origin * CFrame.new(0, 0.5, d / 2 - 0.15),
+		skirting,
+		nil,
+		false
+	)
+	P(
+		parent,
+		"PlintB",
+		Vector3.new(0.3, 1, d),
+		origin * CFrame.new(-w / 2 + 0.15, 0.5, 0),
+		skirting,
+		nil,
+		false
+	)
+	P(
+		parent,
+		"PlintT",
+		Vector3.new(0.3, 1, d),
+		origin * CFrame.new(w / 2 - 0.15, 0.5, 0),
+		skirting,
+		nil,
+		false
+	)
 	for ix = 1, lampsX do
 		for iz = 1, lampsZ do
 			local x = -w / 2 + (ix - 0.5) * w / lampsX
@@ -160,7 +239,14 @@ local function portal(part: BasePart, id: string, target: string, label: string)
 end
 
 -- Pintu keluar di dinding selatan (menghadap ke dalam) + portal luar di depan bangunan.
-local function doors(parent: Instance, origin: CFrame, d: number, id: string, outside: CFrame, outsideSize: Vector3)
+local function doors(
+	parent: Instance,
+	origin: CFrame,
+	d: number,
+	id: string,
+	outside: CFrame,
+	outsideSize: Vector3
+)
 	local frame = P(
 		parent,
 		"KusenPintu",
@@ -193,11 +279,25 @@ local function chair(parent: Instance, cf: CFrame, color: Color3)
 end
 
 local function plant(parent: Instance, cf: CFrame)
-	cylinder(parent, "Pot", 2, 2, cf * CFrame.new(0, 1, 0) * CFrame.Angles(0, 0, math.pi / 2), rgb(190, 110, 70))
+	cylinder(
+		parent,
+		"Pot",
+		2,
+		2,
+		cf * CFrame.new(0, 1, 0) * CFrame.Angles(0, 0, math.pi / 2),
+		rgb(190, 110, 70)
+	)
 	ball(parent, "Daun", 3.4, cf * CFrame.new(0, 3.4, 0), rgb(70, 160, 80), nil, false)
 end
 
-local function table_(parent: Instance, cf: CFrame, w: number, d: number, color: Color3, topColor: Color3?)
+local function table_(
+	parent: Instance,
+	cf: CFrame,
+	w: number,
+	d: number,
+	color: Color3,
+	topColor: Color3?
+)
 	P(
 		parent,
 		"AtasMeja",
@@ -259,11 +359,25 @@ local function bookshelf(parent: Instance, cf: CFrame, w: number, h: number, row
 		WOOD,
 		Enum.Material.Wood
 	)
-	P(parent, "RakAtas", Vector3.new(w, 0.3, depth), cf * CFrame.new(0, h - 0.15, 0), WOOD, Enum.Material.Wood)
+	P(
+		parent,
+		"RakAtas",
+		Vector3.new(w, 0.3, depth),
+		cf * CFrame.new(0, h - 0.15, 0),
+		WOOD,
+		Enum.Material.Wood
+	)
 	local gap = (h - 0.6) / rows
 	for r = 0, rows - 1 do
 		local y = 0.3 + r * gap
-		P(parent, "PapanRak", Vector3.new(w, 0.3, depth), cf * CFrame.new(0, y, 0), WOOD, Enum.Material.Wood)
+		P(
+			parent,
+			"PapanRak",
+			Vector3.new(w, 0.3, depth),
+			cf * CFrame.new(0, y, 0),
+			WOOD,
+			Enum.Material.Wood
+		)
 		-- buku: potongan berwarna berderet (satu part per kelompok buku)
 		local x = -w / 2 + 0.6
 		while x < w / 2 - 1.2 do
@@ -284,8 +398,23 @@ local function bookshelf(parent: Instance, cf: CFrame, w: number, h: number, row
 	end
 end
 
-local function rug(parent: Instance, cf: CFrame, w: number, d: number, color: Color3, border: Color3)
-	P(parent, "KarpetTepi", Vector3.new(w, 0.12, d), cf * CFrame.new(0, 0.06, 0), border, Enum.Material.Fabric, false)
+local function rug(
+	parent: Instance,
+	cf: CFrame,
+	w: number,
+	d: number,
+	color: Color3,
+	border: Color3
+)
+	P(
+		parent,
+		"KarpetTepi",
+		Vector3.new(w, 0.12, d),
+		cf * CFrame.new(0, 0.06, 0),
+		border,
+		Enum.Material.Fabric,
+		false
+	)
 	P(
 		parent,
 		"Karpet",
@@ -297,7 +426,15 @@ local function rug(parent: Instance, cf: CFrame, w: number, d: number, color: Co
 	)
 end
 
-local function sign(parent: Instance, cf: CFrame, w: number, h: number, label: string, color: Color3, textColor: Color3)
+local function sign(
+	parent: Instance,
+	cf: CFrame,
+	w: number,
+	h: number,
+	label: string,
+	color: Color3,
+	textColor: Color3
+)
 	local board = P(parent, "Papan", Vector3.new(w, h, 0.3), cf, color, nil, false)
 	text(board, Enum.NormalId.Front, label, textColor)
 	return board
@@ -320,11 +457,29 @@ local function library(parent: Instance)
 
 	-- rak buku di dinding utara, barat, dan timur
 	for i = 0, 5 do
-		bookshelf(f, o * CFrame.new(-27 + i * 10.8, 0, -d / 2 + 0.9) * CFrame.Angles(0, math.pi, 0), 10.2, 10, 5)
+		bookshelf(
+			f,
+			o * CFrame.new(-27 + i * 10.8, 0, -d / 2 + 0.9) * CFrame.Angles(0, math.pi, 0),
+			10.2,
+			10,
+			5
+		)
 	end
 	for i = 0, 2 do
-		bookshelf(f, o * CFrame.new(-w / 2 + 0.9, 0, -9 + i * 10.8) * CFrame.Angles(0, -math.pi / 2, 0), 10.2, 9, 4)
-		bookshelf(f, o * CFrame.new(w / 2 - 0.9, 0, -9 + i * 10.8) * CFrame.Angles(0, math.pi / 2, 0), 10.2, 9, 4)
+		bookshelf(
+			f,
+			o * CFrame.new(-w / 2 + 0.9, 0, -9 + i * 10.8) * CFrame.Angles(0, -math.pi / 2, 0),
+			10.2,
+			9,
+			4
+		)
+		bookshelf(
+			f,
+			o * CFrame.new(w / 2 - 0.9, 0, -9 + i * 10.8) * CFrame.Angles(0, math.pi / 2, 0),
+			10.2,
+			9,
+			4
+		)
 	end
 	-- papan nama besar di atas rak utara
 	sign(
@@ -349,7 +504,11 @@ local function library(parent: Instance)
 		local tcf = o * CFrame.new(p)
 		table_(f, tcf, 9, 4, WOOD_DARK, WOOD)
 		for k = -1, 1, 2 do
-			chair(f, tcf * CFrame.new(k * 2.4, 0, -3.1), if i % 2 == 0 then rgb(196, 62, 62) else rgb(66, 120, 196))
+			chair(
+				f,
+				tcf * CFrame.new(k * 2.4, 0, -3.1),
+				if i % 2 == 0 then rgb(196, 62, 62) else rgb(66, 120, 196)
+			)
 			chair(
 				f,
 				tcf * CFrame.new(k * 2.4, 0, 3.1) * CFrame.Angles(0, math.pi, 0),
@@ -366,21 +525,83 @@ local function library(parent: Instance)
 			Enum.Material.Metal,
 			false
 		)
-		P(f, "LampuMejaTudung", Vector3.new(1.8, 0.8, 1.1), tcf * CFrame.new(0, 4.6, 0), rgb(40, 130, 90), nil, false)
+		P(
+			f,
+			"LampuMejaTudung",
+			Vector3.new(1.8, 0.8, 1.1),
+			tcf * CFrame.new(0, 4.6, 0),
+			rgb(40, 130, 90),
+			nil,
+			false
+		)
 		-- buku terbuka
-		P(f, "BukuTerbuka", Vector3.new(1.6, 0.15, 1.1), tcf * CFrame.new(2.6, 3.05, 0), WHITE, nil, false)
-		P(f, "BukuTertutup", Vector3.new(1.2, 0.3, 0.9), tcf * CFrame.new(-2.6, 3.1, 0.2), rgb(196, 62, 62), nil, false)
+		P(
+			f,
+			"BukuTerbuka",
+			Vector3.new(1.6, 0.15, 1.1),
+			tcf * CFrame.new(2.6, 3.05, 0),
+			WHITE,
+			nil,
+			false
+		)
+		P(
+			f,
+			"BukuTertutup",
+			Vector3.new(1.2, 0.3, 0.9),
+			tcf * CFrame.new(-2.6, 3.1, 0.2),
+			rgb(196, 62, 62),
+			nil,
+			false
+		)
 	end
 
 	-- meja pustakawan dekat pintu (sisi timur)
 	local desk = o * CFrame.new(20, 0, 14)
-	P(f, "KonterPustakawan", Vector3.new(12, 3.6, 3), desk * CFrame.new(0, 1.8, 0), WOOD_DARK, Enum.Material.Wood)
-	P(f, "AtasKonter", Vector3.new(12.6, 0.4, 3.6), desk * CFrame.new(0, 3.8, 0), WOOD, Enum.Material.WoodPlanks)
+	P(
+		f,
+		"KonterPustakawan",
+		Vector3.new(12, 3.6, 3),
+		desk * CFrame.new(0, 1.8, 0),
+		WOOD_DARK,
+		Enum.Material.Wood
+	)
+	P(
+		f,
+		"AtasKonter",
+		Vector3.new(12.6, 0.4, 3.6),
+		desk * CFrame.new(0, 3.8, 0),
+		WOOD,
+		Enum.Material.WoodPlanks
+	)
 	P(f, "Komputer", Vector3.new(2, 1.5, 0.3), desk * CFrame.new(-3, 4.8, 0.4), DARK, nil, false)
-	P(f, "TumpukanBuku", Vector3.new(1.6, 1, 1.2), desk * CFrame.new(3, 4.5, 0), rgb(66, 120, 196), nil, false)
-	P(f, "TumpukanBuku2", Vector3.new(1.4, 0.8, 1.1), desk * CFrame.new(3, 5.4, 0), rgb(236, 190, 66), nil, false)
+	P(
+		f,
+		"TumpukanBuku",
+		Vector3.new(1.6, 1, 1.2),
+		desk * CFrame.new(3, 4.5, 0),
+		rgb(66, 120, 196),
+		nil,
+		false
+	)
+	P(
+		f,
+		"TumpukanBuku2",
+		Vector3.new(1.4, 0.8, 1.1),
+		desk * CFrame.new(3, 5.4, 0),
+		rgb(236, 190, 66),
+		nil,
+		false
+	)
 	chair(f, desk * CFrame.new(0, 0, -3.4) * CFrame.Angles(0, math.pi, 0), rgb(52, 112, 130))
-	local deskSign = sign(f, o * CFrame.new(20, 8.6, d / 2 - 0.25), 12, 2.2, "PEMINJAMAN BUKU", rgb(236, 190, 66), DARK)
+	local deskSign = sign(
+		f,
+		o * CFrame.new(20, 8.6, d / 2 - 0.25),
+		12,
+		2.2,
+		"PEMINJAMAN BUKU",
+		rgb(236, 190, 66),
+		DARK
+	)
 	deskSign.CFrame = o * CFrame.new(20, 8.6, d / 2 - 0.3)
 	deskSign:FindFirstChildOfClass("SurfaceGui").Face = Enum.NormalId.Back
 
@@ -421,15 +642,7 @@ local function library(parent: Instance)
 	end
 	local rack = kids * CFrame.new(0, 0, 8.4) * CFrame.Angles(0, math.pi, 0)
 	bookshelf(f, rack, 8, 4.2, 2)
-	sign(
-		f,
-		o * CFrame.new(-20, 8, d / 2 - 0.25) * CFrame.Angles(0, math.pi, 0),
-		11,
-		2,
-		"SUDUT ANAK",
-		rgb(244, 150, 180),
-		WHITE
-	)
+	sign(f, o * CFrame.new(-20, 8, d / 2 - 0.25), 11, 2, "SUDUT ANAK", rgb(244, 150, 180), WHITE)
 	f:FindFirstChild("Papan")
 	-- sign needs to face inside: southern wall -> Front must face -Z; flip handled by Angles above.
 
@@ -446,11 +659,19 @@ local function library(parent: Instance)
 		false
 	)
 	ball(f, "Globe", 2.8, gl * CFrame.new(0, 4.2, 0), rgb(70, 130, 200), nil, false)
-	P(f, "Benua", Vector3.new(1.4, 1, 1.2), gl * CFrame.new(0.9, 4.6, 1), rgb(90, 160, 90), nil, false)
+	P(
+		f,
+		"Benua",
+		Vector3.new(1.4, 1, 1.2),
+		gl * CFrame.new(0.9, 4.6, 1),
+		rgb(90, 160, 90),
+		nil,
+		false
+	)
 	-- tanda tenang
 	sign(
 		f,
-		o * CFrame.new(-w / 2 + 0.25, 8, 9) * CFrame.Angles(0, math.pi / 2, 0),
+		o * CFrame.new(-w / 2 + 0.25, 8, 9) * CFrame.Angles(0, -math.pi / 2, 0),
 		7,
 		2.2,
 		"TENANG, YA!",
@@ -473,8 +694,24 @@ local function library(parent: Instance)
 		nil,
 		false
 	)
-	P(f, "JarumJam", Vector3.new(0.15, 1.2, 0.1), o * CFrame.new(-19, 11.8, -d / 2 + 0.4), DARK, nil, false)
-	P(f, "JarumJam", Vector3.new(0.8, 0.12, 0.1), o * CFrame.new(-18.7, 11.4, -d / 2 + 0.4), DARK, nil, false)
+	P(
+		f,
+		"JarumJam",
+		Vector3.new(0.15, 1.2, 0.1),
+		o * CFrame.new(-19, 11.8, -d / 2 + 0.4),
+		DARK,
+		nil,
+		false
+	)
+	P(
+		f,
+		"JarumJam",
+		Vector3.new(0.8, 0.12, 0.1),
+		o * CFrame.new(-18.7, 11.4, -d / 2 + 0.4),
+		DARK,
+		nil,
+		false
+	)
 	clock.Name = "JamDinding"
 	f.Parent = parent
 end
@@ -490,7 +727,14 @@ local function cinema(parent: Instance)
 	local w, d, h = 56, 48, 18
 	local maroon = rgb(92, 34, 46)
 	room(f, o, w, d, h, rgb(60, 36, 44), maroon, 3, 3)
-	doors(f, o, d, "bioskop", CFrame.new(-380, 4.2, -562.8) * CFrame.Angles(0, math.pi, 0), Vector3.new(12, 6.5, 1))
+	doors(
+		f,
+		o,
+		d,
+		"bioskop",
+		CFrame.new(-380, 4.2, -562.8) * CFrame.Angles(0, math.pi, 0),
+		Vector3.new(12, 6.5, 1)
+	)
 
 	-- layar + bingkai + tirai merah
 	local screen = P(
@@ -502,9 +746,17 @@ local function cinema(parent: Instance)
 		Enum.Material.Neon,
 		false
 	)
-	text(screen, Enum.NormalId.Front, "FILM KELUARGA\nSEGERA DIMULAI", rgb(255, 224, 120))
+	text(screen, Enum.NormalId.Back, "FILM KELUARGA\nSEGERA DIMULAI", rgb(255, 224, 120))
 	screen.Color = rgb(40, 70, 130)
-	P(f, "BingkaiLayar", Vector3.new(38, 16, 0.3), o * CFrame.new(0, 9.4, -d / 2 + 0.2), rgb(24, 24, 28), nil, false)
+	P(
+		f,
+		"BingkaiLayar",
+		Vector3.new(38, 16, 0.3),
+		o * CFrame.new(0, 9.4, -d / 2 + 0.2),
+		rgb(24, 24, 28),
+		nil,
+		false
+	)
 	for _, sx in { -1, 1 } do
 		P(
 			f,
@@ -525,7 +777,15 @@ local function cinema(parent: Instance)
 			false
 		)
 	end
-	P(f, "TiraiAtas", Vector3.new(52, 3, 1.4), o * CFrame.new(0, 16.4, -d / 2 + 0.9), RED, Enum.Material.Fabric, false)
+	P(
+		f,
+		"TiraiAtas",
+		Vector3.new(52, 3, 1.4),
+		o * CFrame.new(0, 16.4, -d / 2 + 0.9),
+		RED,
+		Enum.Material.Fabric,
+		false
+	)
 	P(f, "Panggung", Vector3.new(40, 0.8, 3), o * CFrame.new(0, 0.4, -d / 2 + 2), rgb(40, 28, 32))
 
 	-- tribun berundak + kursi merah (menghadap layar)
@@ -533,14 +793,27 @@ local function cinema(parent: Instance)
 	for r = 0, rows - 1 do
 		local z = -14 + r * 4.4
 		local y = r * 0.7
-		P(f, "Undakan", Vector3.new(50, 0.7 * (r + 1), 4.4), o * CFrame.new(0, 0.35 * (r + 1), z), rgb(54, 44, 52))
+		P(
+			f,
+			"Undakan",
+			Vector3.new(50, 0.7 * (r + 1), 4.4),
+			o * CFrame.new(0, 0.35 * (r + 1), z),
+			rgb(54, 44, 52)
+		)
 		for i = 0, 11 do
 			local x = -17.6 + i * 3.2
 			if i >= 6 then
 				x += 3.2 -- lorong tengah
 			end
 			local sc = o * CFrame.new(x, 0.7 * (r + 1) - 0.7 + 0.6, z)
-			P(f, "KursiBioskop", Vector3.new(2.4, 0.6, 2.2), sc * CFrame.new(0, 0.7, 0), RED, Enum.Material.Fabric)
+			P(
+				f,
+				"KursiBioskop",
+				Vector3.new(2.4, 0.6, 2.2),
+				sc * CFrame.new(0, 0.7, 0),
+				RED,
+				Enum.Material.Fabric
+			)
 			P(
 				f,
 				"SandaranBioskop",
@@ -581,14 +854,30 @@ local function cinema(parent: Instance)
 		local _ = y
 	end
 	-- karpet lorong merah
-	P(f, "KarpetLorong", Vector3.new(3, 0.12, 36), o * CFrame.new(0, 0.06, 10), RED, Enum.Material.Fabric, false)
+	P(
+		f,
+		"KarpetLorong",
+		Vector3.new(3, 0.12, 36),
+		o * CFrame.new(0, 0.06, 10),
+		RED,
+		Enum.Material.Fabric,
+		false
+	)
 
 	-- lobi (dekat pintu): loket tiket + kios popcorn
 	local ticket = o * CFrame.new(-18, 0, 19)
 	P(f, "LoketTiket", Vector3.new(12, 4, 3), ticket * CFrame.new(0, 2, 0), rgb(60, 60, 78))
-	P(f, "AtasLoket", Vector3.new(12.6, 0.4, 3.6), ticket * CFrame.new(0, 4.2, 0), WOOD, Enum.Material.WoodPlanks)
-	local tsign = sign(f, o * CFrame.new(-18, 8, d / 2 - 0.3), 10, 2.4, "TIKET", rgb(250, 190, 70), DARK)
-	tsign.CFrame = o * CFrame.new(-18, 8, d / 2 - 0.3) * CFrame.Angles(0, math.pi, 0)
+	P(
+		f,
+		"AtasLoket",
+		Vector3.new(12.6, 0.4, 3.6),
+		ticket * CFrame.new(0, 4.2, 0),
+		WOOD,
+		Enum.Material.WoodPlanks
+	)
+	local tsign =
+		sign(f, o * CFrame.new(-18, 8, d / 2 - 0.3), 10, 2.4, "TIKET", rgb(250, 190, 70), DARK)
+	tsign.CFrame = o * CFrame.new(-18, 8, d / 2 - 0.3)
 	local popcorn = o * CFrame.new(18, 0, 19)
 	for i = 0, 5 do
 		P(
@@ -599,7 +888,13 @@ local function cinema(parent: Instance)
 			if i % 2 == 0 then RED else WHITE
 		)
 	end
-	P(f, "AtasKios", Vector3.new(12.6, 0.4, 3.6), popcorn * CFrame.new(0, 4.2, 0), rgb(250, 240, 220))
+	P(
+		f,
+		"AtasKios",
+		Vector3.new(12.6, 0.4, 3.6),
+		popcorn * CFrame.new(0, 4.2, 0),
+		rgb(250, 240, 220)
+	)
 	local mesin = P(
 		f,
 		"MesinPopcorn",
@@ -610,7 +905,15 @@ local function cinema(parent: Instance)
 		false
 	)
 	mesin.Transparency = 0.25
-	P(f, "RangkaMesin", Vector3.new(3.4, 0.6, 2.8), popcorn * CFrame.new(-3, 4.6, 0), RED, nil, false)
+	P(
+		f,
+		"RangkaMesin",
+		Vector3.new(3.4, 0.6, 2.8),
+		popcorn * CFrame.new(-3, 4.6, 0),
+		RED,
+		nil,
+		false
+	)
 	cylinder(
 		f,
 		"EmberPopcorn",
@@ -622,8 +925,7 @@ local function cinema(parent: Instance)
 		false
 	)
 	ball(f, "Popcorn", 1.7, popcorn * CFrame.new(2, 6.4, 0), rgb(255, 236, 170), nil, false)
-	local psign =
-		sign(f, o * CFrame.new(18, 8, d / 2 - 0.3) * CFrame.Angles(0, math.pi, 0), 10, 2.4, "POPCORN", RED, WHITE)
+	local psign = sign(f, o * CFrame.new(18, 8, d / 2 - 0.3), 10, 2.4, "POPCORN", RED, WHITE)
 	psign.Name = "PapanPopcorn"
 
 	-- poster film di dinding samping
@@ -633,12 +935,17 @@ local function cinema(parent: Instance)
 			f,
 			"Poster",
 			Vector3.new(4.4, 6.2, 0.3),
-			o * CFrame.new(-w / 2 + 0.25, 7, 6 - (i - 1) * 6.4) * CFrame.Angles(0, math.pi / 2, 0),
+			o * CFrame.new(-w / 2 + 0.25, 7, 6 - (i - 1) * 6.4) * CFrame.Angles(0, -math.pi / 2, 0),
 			c,
 			nil,
 			false
 		)
-		text(p1, Enum.NormalId.Front, ({ "PETUALANG", "KUCING &\nBULAN", "RAJA\nHUTAN", "PUTRI\nPELANGI" })[i], WHITE)
+		text(
+			p1,
+			Enum.NormalId.Front,
+			({ "PETUALANG", "KUCING &\nBULAN", "RAJA\nHUTAN", "PUTRI\nPELANGI" })[i],
+			WHITE
+		)
 		P(
 			f,
 			"BingkaiPoster",
@@ -651,7 +958,7 @@ local function cinema(parent: Instance)
 	end
 	sign(
 		f,
-		o * CFrame.new(w / 2 - 0.25, 7, 8) * CFrame.Angles(0, -math.pi / 2, 0),
+		o * CFrame.new(w / 2 - 0.25, 7, 8) * CFrame.Angles(0, math.pi / 2, 0),
 		9,
 		2.4,
 		"SEMUA UMUR",
@@ -660,7 +967,7 @@ local function cinema(parent: Instance)
 	)
 	sign(
 		f,
-		o * CFrame.new(w / 2 - 0.25, 7, 2) * CFrame.Angles(0, -math.pi / 2, 0),
+		o * CFrame.new(w / 2 - 0.25, 7, 2) * CFrame.Angles(0, math.pi / 2, 0),
 		9,
 		2.4,
 		"HP DIAM, YA",
@@ -690,7 +997,14 @@ local function postOffice(parent: Instance)
 
 	-- konter layanan di utara: 3 loket kaca
 	P(f, "KonterPanjang", Vector3.new(40, 3.6, 3), o * CFrame.new(0, 1.8, -7), blue)
-	P(f, "AtasKonter", Vector3.new(40.6, 0.4, 3.8), o * CFrame.new(0, 3.8, -7), WOOD, Enum.Material.WoodPlanks)
+	P(
+		f,
+		"AtasKonter",
+		Vector3.new(40.6, 0.4, 3.8),
+		o * CFrame.new(0, 3.8, -7),
+		WOOD,
+		Enum.Material.WoodPlanks
+	)
 	for i = -1, 1 do
 		local cx = i * 12.5
 		local glass = P(
@@ -703,7 +1017,15 @@ local function postOffice(parent: Instance)
 			false
 		)
 		glass.Transparency = 0.55
-		P(f, "RangkaLoket", Vector3.new(8.6, 0.4, 0.4), o * CFrame.new(cx, 8.5, -7.6), DARK, nil, false)
+		P(
+			f,
+			"RangkaLoket",
+			Vector3.new(8.6, 0.4, 0.4),
+			o * CFrame.new(cx, 8.5, -7.6),
+			DARK,
+			nil,
+			false
+		)
 		local lk = sign(
 			f,
 			o * CFrame.new(cx, 10, -8.8) * CFrame.Angles(0, math.pi, 0),
@@ -723,14 +1045,36 @@ local function postOffice(parent: Instance)
 			Enum.Material.Metal,
 			false
 		)
-		P(f, "KomputerLoket", Vector3.new(1.8, 1.4, 0.3), o * CFrame.new(cx - 2.6, 4.9, -7.6), DARK, nil, false)
+		P(
+			f,
+			"KomputerLoket",
+			Vector3.new(1.8, 1.4, 0.3),
+			o * CFrame.new(cx - 2.6, 4.9, -7.6),
+			DARK,
+			nil,
+			false
+		)
 		chair(f, o * CFrame.new(cx, 0, -11) * CFrame.Angles(0, math.pi, 0), rgb(40, 90, 170))
 	end
 	-- rak paket + kardus di belakang konter
 	for i = 0, 3 do
 		local sx = -16.5 + i * 11
-		P(f, "RakPaket", Vector3.new(8, 0.3, 2), o * CFrame.new(sx, 4, -15), rgb(150, 156, 164), Enum.Material.Metal)
-		P(f, "RakPaket", Vector3.new(8, 0.3, 2), o * CFrame.new(sx, 7.5, -15), rgb(150, 156, 164), Enum.Material.Metal)
+		P(
+			f,
+			"RakPaket",
+			Vector3.new(8, 0.3, 2),
+			o * CFrame.new(sx, 4, -15),
+			rgb(150, 156, 164),
+			Enum.Material.Metal
+		)
+		P(
+			f,
+			"RakPaket",
+			Vector3.new(8, 0.3, 2),
+			o * CFrame.new(sx, 7.5, -15),
+			rgb(150, 156, 164),
+			Enum.Material.Metal
+		)
 		P(
 			f,
 			"TiangRak",
@@ -751,8 +1095,20 @@ local function postOffice(parent: Instance)
 		)
 		local boxColor = rgb(196, 150, 100)
 		P(f, "Kardus", Vector3.new(3, 2.2, 1.6), o * CFrame.new(sx - 1.8, 5.2, -15), boxColor)
-		P(f, "Kardus", Vector3.new(2.4, 1.8, 1.6), o * CFrame.new(sx + 1.8, 4.9, -15), rgb(212, 170, 120))
-		P(f, "Kardus", Vector3.new(3.4, 1.8, 1.6), o * CFrame.new(sx - 1.4, 8.7, -15), rgb(212, 170, 120))
+		P(
+			f,
+			"Kardus",
+			Vector3.new(2.4, 1.8, 1.6),
+			o * CFrame.new(sx + 1.8, 4.9, -15),
+			rgb(212, 170, 120)
+		)
+		P(
+			f,
+			"Kardus",
+			Vector3.new(3.4, 1.8, 1.6),
+			o * CFrame.new(sx - 1.4, 8.7, -15),
+			rgb(212, 170, 120)
+		)
 		P(
 			f,
 			"PitaKardus",
@@ -770,7 +1126,15 @@ local function postOffice(parent: Instance)
 		local top = P(f, "KotakSuratAtas", Vector3.new(3, 2.6, 2.6), mb * CFrame.new(0, 4.3, 0), c)
 		top.Shape = Enum.PartType.Cylinder
 		top.CFrame = mb * CFrame.new(0, 4.3, 0) * CFrame.Angles(math.pi / 2, 0, 0)
-		P(f, "LubangSurat", Vector3.new(1.8, 0.2, 0.2), mb * CFrame.new(0, 3.2, -1.35), DARK, nil, false)
+		P(
+			f,
+			"LubangSurat",
+			Vector3.new(1.8, 0.2, 0.2),
+			mb * CFrame.new(0, 3.2, -1.35),
+			DARK,
+			nil,
+			false
+		)
 	end
 	-- tali antrean (tiang + pita)
 	for i = 0, 3 do
@@ -785,7 +1149,15 @@ local function postOffice(parent: Instance)
 			Enum.Material.Metal,
 			false
 		)
-		ball(f, "BolaAntrean", 0.7, o * CFrame.new(sx, 3.1, 3), rgb(240, 200, 80), Enum.Material.Metal, false)
+		ball(
+			f,
+			"BolaAntrean",
+			0.7,
+			o * CFrame.new(sx, 3.1, 3),
+			rgb(240, 200, 80),
+			Enum.Material.Metal,
+			false
+		)
 		if i < 3 then
 			P(
 				f,
@@ -805,13 +1177,37 @@ local function postOffice(parent: Instance)
 	local desk = o * CFrame.new(-8, 0, 12)
 	table_(f, desk, 7, 3, WOOD_DARK, WOOD)
 	P(f, "PenaMeja", Vector3.new(0.2, 1.4, 0.2), desk * CFrame.new(0, 3.5, 0), blue, nil, false)
-	P(f, "KertasSurat", Vector3.new(1.6, 0.1, 1.2), desk * CFrame.new(-2, 3.05, 0), WHITE, nil, false)
-	P(f, "AmplopMeja", Vector3.new(1.3, 0.12, 0.9), desk * CFrame.new(2, 3.05, 0.2), rgb(250, 232, 190), nil, false)
+	P(
+		f,
+		"KertasSurat",
+		Vector3.new(1.6, 0.1, 1.2),
+		desk * CFrame.new(-2, 3.05, 0),
+		WHITE,
+		nil,
+		false
+	)
+	P(
+		f,
+		"AmplopMeja",
+		Vector3.new(1.3, 0.12, 0.9),
+		desk * CFrame.new(2, 3.05, 0.2),
+		rgb(250, 232, 190),
+		nil,
+		false
+	)
 	-- papan dan poster
-	sign(f, o * CFrame.new(0, 10.2, -d / 2 + 0.3) * CFrame.Angles(0, math.pi, 0), 16, 2.6, "KANTOR POS", orange, WHITE)
 	sign(
 		f,
-		o * CFrame.new(-w / 2 + 0.25, 7.5, 2) * CFrame.Angles(0, math.pi / 2, 0),
+		o * CFrame.new(0, 10.2, -d / 2 + 0.3) * CFrame.Angles(0, math.pi, 0),
+		16,
+		2.6,
+		"KANTOR POS",
+		orange,
+		WHITE
+	)
+	sign(
+		f,
+		o * CFrame.new(-w / 2 + 0.25, 7.5, 2) * CFrame.Angles(0, -math.pi / 2, 0),
 		9,
 		2.4,
 		"KIRIM SURAT & PAKET",
@@ -820,15 +1216,22 @@ local function postOffice(parent: Instance)
 	)
 	sign(
 		f,
-		o * CFrame.new(w / 2 - 0.25, 7.5, 2) * CFrame.Angles(0, -math.pi / 2, 0),
+		o * CFrame.new(w / 2 - 0.25, 7.5, 2) * CFrame.Angles(0, math.pi / 2, 0),
 		9,
 		2.4,
 		"PRANGKO & KARTU POS",
 		orange,
 		WHITE
 	)
-	local stampBoard =
-		P(f, "PapanPrangko", Vector3.new(0.3, 5, 8), o * CFrame.new(w / 2 - 0.2, 5.5, -3), rgb(40, 90, 170), nil, false)
+	local stampBoard = P(
+		f,
+		"PapanPrangko",
+		Vector3.new(0.3, 5, 8),
+		o * CFrame.new(w / 2 - 0.2, 5.5, -3),
+		rgb(40, 90, 170),
+		nil,
+		false
+	)
 	for r = 0, 1 do
 		for c = 0, 3 do
 			P(
@@ -857,7 +1260,14 @@ local function hall(parent: Instance)
 	local o = CFrame.new(-236, DEPTH, 9)
 	local w, d, h = 52, 40, 15
 	room(f, o, w, d, h, rgb(150, 110, 74), rgb(236, 228, 214), 4, 3, Enum.Material.WoodPlanks)
-	doors(f, o, d, "aula", CFrame.new(-263.8, 4.2, 9) * CFrame.Angles(0, math.pi / 2, 0), Vector3.new(12, 6.5, 1))
+	doors(
+		f,
+		o,
+		d,
+		"aula",
+		CFrame.new(-263.8, 4.2, 9) * CFrame.Angles(0, math.pi / 2, 0),
+		Vector3.new(12, 6.5, 1)
+	)
 
 	-- panggung di utara
 	P(
@@ -915,7 +1325,15 @@ local function hall(parent: Instance)
 		Enum.Material.Fabric,
 		false
 	)
-	P(f, "LatarPanggung", Vector3.new(20, 9, 0.2), o * CFrame.new(0, 7.5, -d / 2 + 0.3), rgb(60, 120, 170), nil, false)
+	P(
+		f,
+		"LatarPanggung",
+		Vector3.new(20, 9, 0.2),
+		o * CFrame.new(0, 7.5, -d / 2 + 0.3),
+		rgb(60, 120, 170),
+		nil,
+		false
+	)
 	sign(
 		f,
 		o * CFrame.new(0, 7.6, -d / 2 + 0.5) * CFrame.Angles(0, math.pi, 0),
@@ -927,16 +1345,54 @@ local function hall(parent: Instance)
 	)
 	-- podium + mikrofon
 	local pod = o * CFrame.new(5, 2, -d / 2 + 6)
-	P(f, "Podium", Vector3.new(3, 3.4, 2), pod * CFrame.new(0, 1.7, 0), WOOD_DARK, Enum.Material.Wood)
-	P(f, "PodiumAtas", Vector3.new(3.4, 0.3, 2.4), pod * CFrame.new(0, 3.5, 0), WOOD, Enum.Material.Wood)
-	cylinder(f, "StandMik", 0.2, 2, pod * CFrame.new(0, 4.6, 0.2) * CFrame.Angles(0, 0, math.pi / 2), DARK, nil, false)
+	P(
+		f,
+		"Podium",
+		Vector3.new(3, 3.4, 2),
+		pod * CFrame.new(0, 1.7, 0),
+		WOOD_DARK,
+		Enum.Material.Wood
+	)
+	P(
+		f,
+		"PodiumAtas",
+		Vector3.new(3.4, 0.3, 2.4),
+		pod * CFrame.new(0, 3.5, 0),
+		WOOD,
+		Enum.Material.Wood
+	)
+	cylinder(
+		f,
+		"StandMik",
+		0.2,
+		2,
+		pod * CFrame.new(0, 4.6, 0.2) * CFrame.Angles(0, 0, math.pi / 2),
+		DARK,
+		nil,
+		false
+	)
 	ball(f, "Mikrofon", 0.5, pod * CFrame.new(0, 5.7, 0.2), DARK, nil, false)
 	-- piano di sisi panggung
 	local pi = o * CFrame.new(-8, 2, -d / 2 + 6)
-	P(f, "PianoBadan", Vector3.new(7, 3, 4), pi * CFrame.new(0, 2, 0), rgb(24, 24, 28), Enum.Material.SmoothPlastic)
+	P(
+		f,
+		"PianoBadan",
+		Vector3.new(7, 3, 4),
+		pi * CFrame.new(0, 2, 0),
+		rgb(24, 24, 28),
+		Enum.Material.SmoothPlastic
+	)
 	P(f, "PianoTuts", Vector3.new(6.4, 0.2, 1.2), pi * CFrame.new(0, 3.6, 2.2), WHITE, nil, false)
 	for k = 0, 5 do
-		P(f, "TutsHitam", Vector3.new(0.5, 0.3, 0.7), pi * CFrame.new(-2.6 + k * 1, 3.75, 1.9), DARK, nil, false)
+		P(
+			f,
+			"TutsHitam",
+			Vector3.new(0.5, 0.3, 0.7),
+			pi * CFrame.new(-2.6 + k * 1, 3.75, 1.9),
+			DARK,
+			nil,
+			false
+		)
 	end
 	for _, sx in { -3, 3 } do
 		P(f, "KakiPiano", Vector3.new(0.5, 1.4, 0.5), pi * CFrame.new(sx, 0.7, 0), DARK, nil, false)
@@ -981,7 +1437,7 @@ local function hall(parent: Instance)
 	end
 	P(f, "TaliBendera", Vector3.new(50, 0.1, 0.1), o * CFrame.new(0, 13.2, 0), DARK, nil, false)
 	for i = 0, 2 do
-		local y = o * CFrame.new(-w / 2 + 0.25, 7, -8 + i * 8) * CFrame.Angles(0, math.pi / 2, 0)
+		local y = o * CFrame.new(-w / 2 + 0.25, 7, -8 + i * 8) * CFrame.Angles(0, -math.pi / 2, 0)
 		P(f, "PiagamBingkai", Vector3.new(5.6, 4, 0.2), y, WOOD_DARK, nil, false)
 		local pl = P(f, "Piagam", Vector3.new(5, 3.4, 0.3), y, WHITE, nil, false)
 		text(
@@ -993,7 +1449,7 @@ local function hall(parent: Instance)
 	end
 	sign(
 		f,
-		o * CFrame.new(w / 2 - 0.25, 7, -2) * CFrame.Angles(0, -math.pi / 2, 0),
+		o * CFrame.new(w / 2 - 0.25, 7, -2) * CFrame.Angles(0, math.pi / 2, 0),
 		12,
 		2.6,
 		"PENTAS SENI KOTA",
@@ -1031,7 +1487,15 @@ local function garage(parent: Instance)
 			false
 		)
 	end
-	P(f, "KotakKerja", Vector3.new(16, 0.1, 12), o * CFrame.new(-4, 0.05, -1), rgb(250, 210, 40), nil, false)
+	P(
+		f,
+		"KotakKerja",
+		Vector3.new(16, 0.1, 12),
+		o * CFrame.new(-4, 0.05, -1),
+		rgb(250, 210, 40),
+		nil,
+		false
+	)
 	P(
 		f,
 		"LantaiKerja",
@@ -1053,7 +1517,14 @@ local function garage(parent: Instance)
 			rgb(250, 210, 40),
 			Enum.Material.Metal
 		)
-		P(f, "RelLift", Vector3.new(2.2, 0.6, 11), lift * CFrame.new(sx * 4.4, 3.2, 0), METAL, Enum.Material.Metal)
+		P(
+			f,
+			"RelLift",
+			Vector3.new(2.2, 0.6, 11),
+			lift * CFrame.new(sx * 4.4, 3.2, 0),
+			METAL,
+			Enum.Material.Metal
+		)
 	end
 	local car = lift * CFrame.new(0, 3.5, 0)
 	P(f, "BadanMobil", Vector3.new(7, 2, 10.6), car * CFrame.new(0, 1.8, 0), rgb(220, 50, 56))
@@ -1071,7 +1542,16 @@ local function garage(parent: Instance)
 	for _, sx in { -3.6, 3.6 } do
 		for _, sz in { -3.4, 3.4 } do
 			cylinder(f, "RodaMobil", 2.4, 1, car * CFrame.new(sx, 1.2, sz), DARK, nil, false)
-			cylinder(f, "VelgMobil", 1.2, 1.1, car * CFrame.new(sx, 1.2, sz), METAL, Enum.Material.Metal, false)
+			cylinder(
+				f,
+				"VelgMobil",
+				1.2,
+				1.1,
+				car * CFrame.new(sx, 1.2, sz),
+				METAL,
+				Enum.Material.Metal,
+				false
+			)
 		end
 	end
 	for _, sx in { -2.4, 2.4 } do
@@ -1097,7 +1577,8 @@ local function garage(parent: Instance)
 		false
 	)
 	peg.Name = "PapanPerkakas"
-	local tools = { rgb(220, 60, 60), rgb(80, 150, 220), rgb(250, 190, 70), rgb(80, 180, 120), METAL }
+	local tools =
+		{ rgb(220, 60, 60), rgb(80, 150, 220), rgb(250, 190, 70), rgb(80, 180, 120), METAL }
 	for i = 0, 8 do
 		local c = tools[i % #tools + 1]
 		P(
@@ -1113,14 +1594,26 @@ local function garage(parent: Instance)
 			f,
 			"KepalaPerkakas",
 			Vector3.new(1.4, 0.7, 0.3),
-			o * CFrame.new(-7.6 + i * 1.9, 8.6 + ((i % 2) - 0.5) * 1.6 + (i % 3) * 0.3, -d / 2 + 0.55),
+			o
+				* CFrame.new(
+					-7.6 + i * 1.9,
+					8.6 + ((i % 2) - 0.5) * 1.6 + (i % 3) * 0.3,
+					-d / 2 + 0.55
+				),
 			METAL,
 			Enum.Material.Metal,
 			false
 		)
 	end
 	local bench = o * CFrame.new(0, 0, -d / 2 + 2.6)
-	P(f, "MejaKerja", Vector3.new(18, 3.2, 3), bench * CFrame.new(0, 1.6, 0), rgb(120, 90, 60), Enum.Material.Wood)
+	P(
+		f,
+		"MejaKerja",
+		Vector3.new(18, 3.2, 3),
+		bench * CFrame.new(0, 1.6, 0),
+		rgb(120, 90, 60),
+		Enum.Material.Wood
+	)
 	P(
 		f,
 		"AtasMejaKerja",
@@ -1130,7 +1623,15 @@ local function garage(parent: Instance)
 		Enum.Material.Metal
 	)
 	P(f, "KotakPerkakas", Vector3.new(4, 2.2, 2), bench * CFrame.new(-5, 4.6, 0), RED)
-	P(f, "GagangKotak", Vector3.new(2.4, 0.3, 0.3), bench * CFrame.new(-5, 5.9, 0), DARK, nil, false)
+	P(
+		f,
+		"GagangKotak",
+		Vector3.new(2.4, 0.3, 0.3),
+		bench * CFrame.new(-5, 5.9, 0),
+		DARK,
+		nil,
+		false
+	)
 	P(
 		f,
 		"Ragum",
@@ -1181,7 +1682,9 @@ local function garage(parent: Instance)
 				"KalengOli",
 				1.3,
 				1.6,
-				shelf * CFrame.new(-5.6 + k * 2.2, 2.9 + lv * 2.8, 0) * CFrame.Angles(0, 0, math.pi / 2),
+				shelf
+					* CFrame.new(-5.6 + k * 2.2, 2.9 + lv * 2.8, 0)
+					* CFrame.Angles(0, 0, math.pi / 2),
 				c,
 				nil,
 				false
@@ -1220,10 +1723,18 @@ local function garage(parent: Instance)
 	end
 	cylinder(f, "TabungKompresor", 2.4, 3.6, o * CFrame.new(w / 2 - 12, 1.8, 11), orange, nil, true)
 	-- papan nama
-	sign(f, o * CFrame.new(0, 10, -d / 2 + 0.4) * CFrame.Angles(0, math.pi, 0), 14, 2.2, "BENGKEL KOTA", orange, WHITE)
 	sign(
 		f,
-		o * CFrame.new(-w / 2 + 0.25, 7.5, -4) * CFrame.Angles(0, math.pi / 2, 0),
+		o * CFrame.new(0, 10, -d / 2 + 0.4) * CFrame.Angles(0, math.pi, 0),
+		14,
+		2.2,
+		"BENGKEL KOTA",
+		orange,
+		WHITE
+	)
+	sign(
+		f,
+		o * CFrame.new(-w / 2 + 0.25, 7.5, -4) * CFrame.Angles(0, -math.pi / 2, 0),
 		9,
 		2.2,
 		"KESELAMATAN DULU!",
@@ -1232,7 +1743,7 @@ local function garage(parent: Instance)
 	)
 	sign(
 		f,
-		o * CFrame.new(w / 2 - 0.25, 7.5, 6) * CFrame.Angles(0, -math.pi / 2, 0),
+		o * CFrame.new(w / 2 - 0.25, 7.5, 6) * CFrame.Angles(0, math.pi / 2, 0),
 		9,
 		2.2,
 		"GANTI OLI & BAN",
