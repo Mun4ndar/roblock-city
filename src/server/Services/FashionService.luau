@@ -101,7 +101,7 @@ local function act(player: Player, action: any, id: any): Result
 			or (root.Position - FashionConfig.SHOP_POSITION).Magnitude
 				> FashionConfig.SHOP_RANGE
 		then
-			return result(false, "Datang dulu ke Toko Costume kaca di downtown ya.")
+			return result(false, "Datang dulu ke Butik Baju ROBLOCK dekat taman kota ya.")
 		end
 		if outfit.productKey then
 			local product = ShopConfig.productByKey(outfit.productKey)

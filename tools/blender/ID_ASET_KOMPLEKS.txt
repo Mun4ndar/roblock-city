@@ -1,0 +1,8 @@
+Aset Roblox (Model, pembuat userId 10218125941) untuk kompleks pertokoan dan kantor. Dipasang di ServerStorage.AsetKompleks
+lalu dipasang ke peta oleh map/PasangKompleks.luau (pemanggil: require(MapBuilders.PasangKompleks)("semua")).
+ButikMentah  120626752462375  tools/blender/butik_baju.py   (Butik Baju, lot -150..-36 x 112..196)
+RukoMentah   129481477304269  tools/blender/ruko_deret.py   (5 ruko)
+PolisiMentah 115917297184890  tools/blender/kantor_polisi.py (Pos Polisi, lot timur)
+KerjaMentah  90648782930290   tools/blender/kantor_kerja.py (Kurir, Terminal Bus, Pangkalan Ojol & Angkot)
+Menjalankan skrip Blender: exec file .py lewat Blender MCP; hasil FBX di assets/blender (folder yang disetujui untuk upload).
+Impor Studio memutar mesh 180 derajat terhadap sumbu Blender: BuildKompleks memutarnya kembali.

@@ -60,12 +60,12 @@ end
 
 -- ---------------------------------------------------------------- Pusat Kota
 add("mall", "ROBLOCK Mall", "kota", "🛍️", 525, -530, true, 60)
-add("tokoCostume", "Toko Premium Costume", "kota", "👑", 492, -437, true, 40)
 add("kafeKota", "Kafe Kota", "kota", "☕", 20, -551, true)
 add("spbu", "SPBU", "kota", "⛽", 771, -330, false, 50)
 
 -- ---------------------------------------------------------------- Perumahan (kota kecil)
 add("balaiKota", "Balai Kota", "perumahan", "🏛️", 160, 108, true, 45)
+add("tokoCostume", "Butik Baju ROBLOCK", "perumahan", "👗", -92, 196, true, 40)
 add("hotel", "Hotel Bintang Kota", "perumahan", "🏨", 270, -52, true, 50)
 add("rumahSakit", "Rumah Sakit", "perumahan", "🏥", 40, 200, true, 45)
 add("damkar", "Pemadam Kebakaran", "perumahan", "🚒", 146, 236, true)
