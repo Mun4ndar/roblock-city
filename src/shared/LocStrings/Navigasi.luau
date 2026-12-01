@@ -1,6 +1,6 @@
 --!strict
 -- LocStrings.Navigasi: tempat baru di Papan Info, Peta HP, dan Teleport Cepat
--- (butik, ruko, pos polisi, kantor pekerjaan, rumah unik, panggung konser).
+-- (butik, pos polisi, kantor pekerjaan, rumah unik, panggung konser).
 
 local exact: { [string]: string } = {
 	-- nama tujuan
@@ -25,6 +25,20 @@ local exact: { [string]: string } = {
 	["Rumah mungil penuh rak buku."] = "A tiny house full of bookshelves.",
 	["Rumah di atas pohon, dikelilingi daun."] = "A house up in a tree, surrounded by leaves.",
 	["Api unggun, memancing, dan gitar di tepi danau."] = "Campfire, fishing and guitar by the lake.",
+	-- kategori dan penanda di peta
+	["⭐ Pemula"] = "⭐ Starter",
+	["🛍️ Toko & Makan"] = "🛍️ Shops & Food",
+	["💼 Kerja & Layanan"] = "💼 Work & Services",
+	["🏠 Rumah & Hotel"] = "🏠 Homes & Hotels",
+	["🎡 Hiburan"] = "🎡 Fun",
+	["🌿 Alam & Wisata"] = "🌿 Nature & Trips",
+	["Toko & Makan"] = "Shops & Food",
+	["Kerja & Layanan"] = "Work & Services",
+	["Rumah & Hotel"] = "Homes & Hotels",
+	["Hiburan"] = "Fun",
+	["Alam & Wisata"] = "Nature & Trips",
+	["Tempat untuk mulai bermain, cocok untuk pemain baru."] = "Great places to start, perfect for new players.",
+	["Tidak ada tempat yang cocok."] = "No matching places.",
 	-- Teleport Cepat
 	["— Dekat Taman Awal —"] = "— Near the Start Park —",
 	["— Hiburan —"] = "— Fun —",

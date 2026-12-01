@@ -7,6 +7,7 @@
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -59,13 +60,15 @@ local taskMarker: { frame: Frame, set: (Vector3?) -> () }
 local isOpen = false
 local center = Vector3.new(0, 0, 0)
 local scale = 0.13
-local filterZone: string? = nil
+local filterCat: string? = nil -- nil = semua, "pemula" = tempat saran pemula, selain itu id kategori
+local nearestIds: { [string]: boolean } = {}
 local selected: DestinationConfig.Destination? = nil
 local rows: { [string]: { button: TextButton, distance: TextLabel, position: Vector3 } } = {}
 local dragging = false
 local dragMoved = 0
 local lastPointer = Vector2.new()
 local elapsed = 0
+local hotbarWasOn = false -- hotbar alat bawaan Roblox disembunyikan saat peta terbuka
 
 local function corner(parent: Instance, radius: number)
 	local c = Instance.new("UICorner")
@@ -200,6 +203,8 @@ local function destinations(): { DestinationConfig.Destination }
 			position = home,
 			major = true,
 			arrive = 30,
+			cat = "rumah",
+			starter = true,
 		})
 	end
 	for _, d in DestinationConfig.LIST do
@@ -214,6 +219,14 @@ local function destinations(): { DestinationConfig.Destination }
 	return result
 end
 
+local function matchesFilter(dest: DestinationConfig.Destination): boolean
+	return DestinationConfig.matches(dest, filterCat)
+end
+
+local function applyPinFilter()
+	MapCanvas.setFilter(if filterCat == nil then nil else matchesFilter)
+end
+
 local function rebuildList()
 	for _, child in list:GetChildren() do
 		if child:IsA("GuiObject") then
@@ -221,12 +234,18 @@ local function rebuildList()
 		end
 	end
 	table.clear(rows)
+	table.clear(nearestIds)
 	local query = string.lower(search.Text)
 	local order = 0
-	for _, dest in destinations() do
+	local all = destinations()
+	for index = 1, math.min(3, #all) do
+		nearestIds[all[index].id] = true
+	end
+	for _, dest in all do
 		local zone = DestinationConfig.zone(dest.zone)
+		local cat = DestinationConfig.category(dest.cat)
 		if
-			(filterZone == nil or dest.zone == filterZone)
+			matchesFilter(dest)
 			and (query == "" or string.find(string.lower(dest.name), query, 1, true))
 		then
 			order += 1
@@ -253,24 +272,25 @@ local function rebuildList()
 			badge.Parent = row
 			label({
 				Position = UDim2.fromOffset(46, 4),
-				Size = UDim2.new(1, -110, 0, 20),
+				Size = UDim2.new(1, -128, 0, 20),
 				Font = Enum.Font.GothamBold,
 				TextTruncate = Enum.TextTruncate.AtEnd,
-				Text = dest.name,
+				Text = if dest.starter then dest.name .. " ⭐" else dest.name,
 			}).Parent =
 				row
 			label({
 				Position = UDim2.fromOffset(46, 23),
-				Size = UDim2.new(1, -110, 0, 16),
+				Size = UDim2.new(1, -128, 0, 16),
 				TextSize = 13,
 				TextColor3 = C.subtle,
-				Text = zone.name,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				Text = cat.icon .. " " .. cat.name,
 			}).Parent =
 				row
 			local distance = label({
 				AnchorPoint = Vector2.new(1, 0.5),
 				Position = UDim2.new(1, -10, 0.5, 0),
-				Size = UDim2.fromOffset(60, 20),
+				Size = UDim2.fromOffset(78, 20),
 				TextXAlignment = Enum.TextXAlignment.Right,
 				TextColor3 = C.subtle,
 				Font = Enum.Font.GothamBold,
@@ -284,15 +304,34 @@ local function rebuildList()
 			end)
 		end
 	end
+	if order == 0 then
+		label({
+			Name = "Kosong",
+			Size = UDim2.new(1, -6, 0, 40),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextColor3 = C.subtle,
+			Text = "Tidak ada tempat yang cocok.",
+		}).Parent =
+			list
+	end
 end
+
+local NEAREST_COLOR = Color3.fromRGB(130, 230, 160)
 
 local function updateDistances()
 	local here = rootPosition()
 	if here == nil then
 		return
 	end
-	for _, row in rows do
-		row.distance.Text = NavController.formatDistance(flatDistance(here, row.position))
+	for id, row in rows do
+		local text = NavController.formatDistance(flatDistance(here, row.position))
+		if nearestIds[id] then
+			row.distance.Text = "📍 " .. text
+			row.distance.TextColor3 = NEAREST_COLOR
+		else
+			row.distance.Text = text
+			row.distance.TextColor3 = C.subtle
+		end
 	end
 end
 
@@ -304,7 +343,7 @@ local function buildChips()
 	layout.Parent = chipRow
 	local function addChip(id: string?, text: string, order: number)
 		local chip = button({
-			Name = "Zona_" .. (id or "semua"),
+			Name = "Kategori_" .. (id or "semua"),
 			LayoutOrder = order,
 			AutomaticSize = Enum.AutomaticSize.X,
 			Size = UDim2.fromOffset(0, 28),
@@ -320,12 +359,13 @@ local function buildChips()
 		corner(chip, 14)
 		chip.Parent = chipRow
 		chip.Activated:Connect(function()
-			filterZone = id
+			filterCat = id
 			for _, other in chipRow:GetChildren() do
 				if other:IsA("TextButton") then
 					other.BackgroundColor3 = if other == chip then C.accent else C.chip
 				end
 			end
+			applyPinFilter()
 			rebuildList()
 			updateDistances()
 		end)
@@ -333,9 +373,10 @@ local function buildChips()
 			chip.BackgroundColor3 = C.accent
 		end
 	end
-	addChip(nil, "Semua", 0)
-	for index, zone in DestinationConfig.ZONES do
-		addChip(zone.id, zone.icon .. " " .. zone.name, index)
+	addChip(nil, "✨ Semua", 0)
+	addChip("pemula", "⭐ Pemula", 1)
+	for index, cat in DestinationConfig.CATEGORIES do
+		addChip(cat.id, cat.icon .. " " .. cat.name, index + 1)
 	end
 end
 
@@ -699,6 +740,11 @@ function MapUiController.open(focusId: string?)
 	local canvas = MapCanvas.getCanvas()
 	canvas.Parent = mapClip
 	MapCanvas.setPinMode(0.85, true, true, true)
+	applyPinFilter()
+	pcall(function()
+		hotbarWasOn = StarterGui:GetCoreGuiEnabled(Enum.CoreGuiType.Backpack)
+		StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+	end)
 	gui.Enabled = true
 	playerArrow.Visible = true
 	rebuildList()
@@ -725,6 +771,12 @@ function MapUiController.close()
 	isOpen = false
 	gui.Enabled = false
 	dragging = false
+	MapCanvas.setFilter(nil)
+	if hotbarWasOn then
+		pcall(function()
+			StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, true)
+		end)
+	end
 	playerArrow.Visible = false
 	homeMarker.set(nil)
 	taskMarker.set(nil)

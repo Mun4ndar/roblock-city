@@ -72,7 +72,13 @@ local function ensure(player: Player): DecorData?
 				local x, z, r = HouseDecor.resolve(def, layout.x, layout.z, layout.r)
 				table.insert(
 					d.placed,
-					{ id = def.id, x = math.round(x * 2), z = math.round(z * 2), r = r, u = d.nextU }
+					{
+						id = def.id,
+						x = math.round(x * 2),
+						z = math.round(z * 2),
+						r = r,
+						u = d.nextU,
+					}
 				)
 				d.nextU += 1
 			end

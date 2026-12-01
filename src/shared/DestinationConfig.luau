@@ -17,7 +17,11 @@ export type Destination = {
 	major: boolean,
 	arrive: number,
 	color: Color3?, -- warna khusus pin (bawaan: warna zona)
+	cat: string, -- id kategori di CATEGORIES (untuk filter peta HP)
+	starter: boolean, -- tempat yang disarankan untuk pemain baru
 }
+
+export type Category = { id: string, name: string, icon: string }
 
 DestinationConfig.DEFAULT_ARRIVE = 35
 
@@ -25,11 +29,76 @@ DestinationConfig.DEFAULT_ARRIVE = 35
 DestinationConfig.ZONES = {
 	{ id = "kota", name = "Pusat Kota", icon = "🏙️", color = Color3.fromRGB(122, 92, 255) },
 	{ id = "kotakecil", name = "Kota Kecil", icon = "🏪", color = Color3.fromRGB(0, 170, 140) },
-	{ id = "perumahan", name = "Perumahan", icon = "🏘️", color = Color3.fromRGB(255, 140, 66) },
+	{
+		id = "perumahan",
+		name = "Perumahan",
+		icon = "🏘️",
+		color = Color3.fromRGB(255, 140, 66),
+	},
 	{ id = "pantai", name = "Pantai", icon = "🏖️", color = Color3.fromRGB(0, 184, 217) },
 	{ id = "desa", name = "Desa & Kebun", icon = "🌾", color = Color3.fromRGB(64, 180, 90) },
 	{ id = "bandara", name = "Bandara", icon = "✈️", color = Color3.fromRGB(60, 120, 230) },
 } :: { Zone }
+
+-- Kategori untuk filter di Peta/HP (urutan = urutan chip). Satu tempat = satu kategori.
+DestinationConfig.CATEGORIES = {
+	{ id = "toko", name = "Toko & Makan", icon = "🛍️" },
+	{ id = "kerja", name = "Kerja & Layanan", icon = "💼" },
+	{ id = "rumah", name = "Rumah & Hotel", icon = "🏠" },
+	{ id = "hiburan", name = "Hiburan", icon = "🎡" },
+	{ id = "alam", name = "Alam & Wisata", icon = "🌿" },
+} :: { Category }
+
+-- Kategori tiap tujuan (id -> kategori). Tempat baru yang belum didaftar jatuh ke "hiburan".
+local CAT_OF: { [string]: string } = {
+	mall = "toko",
+	tokoCostume = "toko",
+	toko = "toko",
+	startduck = "toko",
+	kafeKota = "toko",
+	indomart = "toko",
+	roblockStore = "toko",
+	warung = "toko",
+	spbu = "toko",
+	dealer = "toko",
+	pasarTani = "toko",
+	tokoBibit = "toko",
+	kafePantai = "toko",
+	kantorPekerjaan = "kerja",
+	posPolisi = "kerja",
+	balaiKota = "kerja",
+	rumahSakit = "kerja",
+	damkar = "kerja",
+	ambulans = "kerja",
+	bengkel = "kerja",
+	sekolah = "kerja",
+	masjid = "kerja",
+	terminalFeri = "kerja",
+	terminalBandara = "kerja",
+	landasan = "kerja",
+	perumahan = "rumah",
+	rumahTokoRoti = "rumah",
+	rumahMain = "rumah",
+	rumahPerpus = "rumah",
+	rumahPohon = "rumah",
+	hotel = "rumah",
+	resort = "rumah",
+	perkemahan = "alam",
+	ladang = "alam",
+	dermaga = "alam",
+	sewaJetSki = "alam",
+}
+
+-- Tempat yang disarankan untuk pemain baru (ditandai ⭐, ada chip "Pemula").
+local STARTER = {
+	kantorPekerjaan = true,
+	tokoCostume = true,
+	toko = true,
+	dealer = true,
+	tamanBermain = true,
+	tamanKota = true,
+	perumahan = true,
+}
 
 local LIST: { Destination } = {}
 
@@ -51,6 +120,8 @@ local function add(
 		position = Vector3.new(x, 1, z),
 		major = major == true,
 		arrive = arrive or DestinationConfig.DEFAULT_ARRIVE,
+		cat = CAT_OF[id] or "hiburan",
+		starter = STARTER[id] == true,
 	})
 end
 
@@ -136,6 +207,26 @@ end
 
 function DestinationConfig.get(id: string): Destination?
 	return byId[id]
+end
+
+local catById: { [string]: Category } = {}
+for _, c in DestinationConfig.CATEGORIES do
+	catById[c.id] = c
+end
+
+function DestinationConfig.category(id: string): Category
+	return catById[id] or catById.hiburan
+end
+
+-- Cocok dengan filter? nil = semua; "pemula" = tempat saran pemula; selain itu id kategori.
+function DestinationConfig.matches(dest: Destination, filter: string?): boolean
+	if filter == nil then
+		return true
+	end
+	if filter == "pemula" then
+		return dest.starter
+	end
+	return dest.cat == filter
 end
 
 function DestinationConfig.zone(id: string): Zone
