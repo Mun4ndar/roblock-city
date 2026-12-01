@@ -24,12 +24,8 @@ DestinationConfig.DEFAULT_ARRIVE = 35
 -- Urutan = urutan tab zona.
 DestinationConfig.ZONES = {
 	{ id = "kota", name = "Pusat Kota", icon = "🏙️", color = Color3.fromRGB(122, 92, 255) },
-	{
-		id = "perumahan",
-		name = "Perumahan",
-		icon = "🏘️",
-		color = Color3.fromRGB(255, 140, 66),
-	},
+	{ id = "kotakecil", name = "Kota Kecil", icon = "🏪", color = Color3.fromRGB(0, 170, 140) },
+	{ id = "perumahan", name = "Perumahan", icon = "🏘️", color = Color3.fromRGB(255, 140, 66) },
 	{ id = "pantai", name = "Pantai", icon = "🏖️", color = Color3.fromRGB(0, 184, 217) },
 	{ id = "desa", name = "Desa & Kebun", icon = "🌾", color = Color3.fromRGB(64, 180, 90) },
 	{ id = "bandara", name = "Bandara", icon = "✈️", color = Color3.fromRGB(60, 120, 230) },
@@ -60,23 +56,28 @@ end
 
 -- ---------------------------------------------------------------- Pusat Kota
 add("mall", "ROBLOCK Mall", "kota", "🛍️", 525, -530, true, 60)
-add("tokoCostume", "Toko Premium Costume", "kota", "👑", 492, -437, true, 40)
 add("kafeKota", "Kafe Kota", "kota", "☕", 20, -551, true)
 add("spbu", "SPBU", "kota", "⛽", 771, -330, false, 50)
 
--- ---------------------------------------------------------------- Perumahan (kota kecil)
-add("balaiKota", "Balai Kota", "perumahan", "🏛️", 160, 108, true, 45)
+-- ---------------------------------------------------------------- Kota Kecil (sekitar taman tempat muncul)
+add("balaiKota", "Balai Kota", "kotakecil", "🏛️", 160, 108, true, 45)
+add("tokoCostume", "Butik Baju ROBLOCK", "kotakecil", "👗", -92, 196, true, 40)
+add("posPolisi", "Pos Polisi", "kotakecil", "👮", 285, 182, true, 45)
+add("kantorPekerjaan", "Kantor Pekerjaan", "kotakecil", "💼", 280, 224, true, 45)
+add("rumahSakit", "Rumah Sakit", "kotakecil", "🏥", 40, 200, true, 45)
+add("damkar", "Pemadam Kebakaran", "kotakecil", "🚒", 146, 236, true)
+add("ambulans", "Garasi Ambulans", "kotakecil", "🚑", 78, 160, false)
+add("toko", "Toko Modern", "kotakecil", "🏪", 138, 200, false)
+add("startduck", "Kafe Startduck", "kotakecil", "🦆", 184, 200, false)
+add("bengkel", "Bengkel", "kotakecil", "🔧", 186, 232, true)
+add("dealer", "Dealer Mobil", "kotakecil", "🚗", -67, 275, true, 50)
+add("indomart", "Indomart", "kotakecil", "🛒", 140, 45, false)
+add("roblockStore", "Roblock Store", "kotakecil", "📱", 140, -35, false)
+add("warung", "Warung Kelontong", "kotakecil", "🥫", 140, -78, false)
+add("pameranDamkar", "Pameran Alat Pemadam", "kotakecil", "🧯", 138, 293, false, 45)
+
+-- ---------------------------------------------------------------- Perumahan
 add("hotel", "Hotel Bintang Kota", "perumahan", "🏨", 270, -52, true, 50)
-add("rumahSakit", "Rumah Sakit", "perumahan", "🏥", 40, 200, true, 45)
-add("damkar", "Pemadam Kebakaran", "perumahan", "🚒", 146, 236, true)
-add("ambulans", "Garasi Ambulans", "perumahan", "🚑", 78, 160, false)
-add("toko", "Toko Modern", "perumahan", "🏪", 138, 200, false)
-add("startduck", "Kafe Startduck", "perumahan", "🦆", 184, 200, false)
-add("bengkel", "Bengkel", "perumahan", "🔧", 186, 232, true)
-add("dealer", "Dealer Mobil", "perumahan", "🚗", -67, 275, true, 50)
-add("indomart", "Indomart", "perumahan", "🛒", 140, 45, false)
-add("roblockStore", "Roblock Store", "perumahan", "📱", 140, -35, false)
-add("warung", "Warung Kelontong", "perumahan", "🥫", 140, -78, false)
 add("masjid", "Masjid", "perumahan", "🕌", 562, -20, true, 45)
 add("sekolah", "Sekolah", "perumahan", "🏫", -183, -90, true, 50)
 add("lapanganSekolah", "Lapangan Sekolah", "perumahan", "⚽", -165, 94, false, 45)
@@ -87,16 +88,21 @@ add("tamanKota", "Taman Kota", "perumahan", "🌳", 716, 55, true, 60)
 add("pasarMalam", "Pasar Malam (buka sore)", "perumahan", "🏮", 668, 122, true, 45)
 add("panggungKonser", "Panggung Konser (malam)", "perumahan", "🎤", 812, 55, true, 45)
 add("arenaLomba", "Arena Lomba 17-an (Agustus)", "perumahan", "🇮🇩", 802, 100, false, 45)
-add("pameranDamkar", "Pameran Alat Pemadam", "perumahan", "🧯", 138, 293, false, 45)
 add("tamanBermainBarat", "Taman Bermain Barat", "perumahan", "🛝", -160, 330, false, 45)
 add("perumahan", "Kompleks Perumahan", "perumahan", "🏘️", 180, 620, true, 120)
+-- rumah bertipe unik (dilihat dari luar; titik di depan pintu)
+add("rumahTokoRoti", "Rumah Toko Roti", "perumahan", "🥐", 133, 350, false, 30)
+add("rumahMain", "Rumah Main & Perosotan", "perumahan", "🛝", 13, 350, false, 30)
+add("rumahPerpus", "Perpustakaan Mini", "perumahan", "📚", 163, 536, false, 30)
+add("rumahPohon", "Rumah Pohon", "perumahan", "🌳", 438, -124, false, 30)
 
 -- ---------------------------------------------------------------- Pantai
 add("kafePantai", "Kafe Pantai", "pantai", "🎶", 1620, -300, true, 45)
-add("sewaJetSki", "Sewa Jet Ski", "pantai", "🛥️", 1608, -380, true)
+add("sewaJetSki", "Sewa Jet Ski", "pantai", "🛥️", 1645, -386, true, 30)
 add("resort", "Resort ROBLOCK", "pantai", "🌴", 1249, -440, true, 60)
 add("dermaga", "Dermaga", "pantai", "⚓", 1694, -120, true, 50)
-add("terminalFeri", "Terminal Feri", "pantai", "⛴️", 1314, 450, true, 45)
+-- titik di dermaga feri (dekat tombol "Naik Feri"), bukan di loket yang 180 stud di utara
+add("terminalFeri", "Terminal Feri", "pantai", "⛴️", 1304, 612, true, 35)
 
 -- ---------------------------------------------------------------- Desa & Kebun
 add("pasarTani", "Pasar Tani", "desa", "🌽", -660, 105, true)
