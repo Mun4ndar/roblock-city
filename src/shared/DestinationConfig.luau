@@ -51,6 +51,7 @@ DestinationConfig.CATEGORIES = {
 
 -- Kategori tiap tujuan (id -> kategori). Tempat baru yang belum didaftar jatuh ke "hiburan".
 local CAT_OF: { [string]: string } = {
+	kantorPos = "kerja",
 	swalayan = "toko",
 	pizzaPelangi = "toko",
 	tokoElektronik = "toko",
@@ -133,6 +134,9 @@ end
 add("mall", "ROBLOCK Mall", "kota", "🛍️", 525, -530, true, 60)
 add("kafeKota", "Kafe Kota", "kota", "☕", 20, -551, true)
 add("spbu", "SPBU", "kota", "⛽", 771, -330, false, 50)
+add("bioskop", "Bioskop", "kota", "🎬", -380, -550, true, 40)
+add("kantorPos", "Kantor Pos", "kota", "📮", -380, -412, false, 40)
+add("perpustakaan", "Perpustakaan", "kota", "📚", 272, -426, true, 40)
 
 -- ---------------------------------------------------------------- Kota Kecil (sekitar taman tempat muncul)
 add("balaiKota", "Balai Kota", "kotakecil", "🏛️", 160, 108, true, 45)
@@ -156,6 +160,7 @@ add("warung", "Warung Kelontong", "kotakecil", "🥫", 140, -78, false)
 add("pameranDamkar", "Pameran Alat Pemadam", "kotakecil", "🧯", 138, 293, false, 45)
 
 -- ---------------------------------------------------------------- Perumahan
+add("aula", "Aula Sekolah", "perumahan", "🎭", -278, 9, false, 40)
 add("hotel", "Hotel Bintang Kota", "perumahan", "🏨", 270, -52, true, 50)
 add("masjid", "Masjid", "perumahan", "🕌", 562, -20, true, 45)
 add("sekolah", "Sekolah", "perumahan", "🏫", -183, -90, true, 50)
