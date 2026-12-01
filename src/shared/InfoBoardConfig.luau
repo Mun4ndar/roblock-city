@@ -33,6 +33,10 @@ InfoBoardConfig.HINT_RADIUS = 140
 InfoBoardConfig.ENTRIES = {
 	-- sekitar taman tempat muncul
 	{ dest = "tokoCostume", desc = "Butik baju: batik, kebaya, seragam, dan jas.", enter = true },
+	{ dest = "swalayan", desc = "Swalayan besar: belanja kebutuhan sehari-hari." },
+	{ dest = "pizzaPelangi", desc = "Kedai pizza warna-warni dengan koki ramah." },
+	{ dest = "bankKota", desc = "Bank kota: teller ramah untuk urusan uangmu." },
+	{ dest = "tokoElektronik", desc = "Toko gadget dan alat elektronik." },
 	{ dest = "posPolisi", desc = "Jadi polisi: patroli keliling kota dengan mobil." },
 	{ dest = "kantorPekerjaan", desc = "Jadi kurir, sopir bus, ojek online, atau sopir angkot." },
 	{
