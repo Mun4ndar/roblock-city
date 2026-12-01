@@ -618,7 +618,8 @@ local function buildGui()
 		Visible = false,
 	})
 	corner(enterButton, 12)
-	UiScale.sideButton(enterButton, 3) -- di bawah tombol Rumah (tepi kiri)
+	-- Di atas tombol Kendaraan (tepi kiri): di bawah Rumah tombol ini menimpa joystick di HP.
+	UiScale.sideButton(enterButton, -1)
 	enterButton.Parent = gui
 
 	ui = Instance.new("Frame")
