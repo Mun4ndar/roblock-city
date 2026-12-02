@@ -22,8 +22,6 @@ export type PlayerData = {
 	farm: FarmData,
 	-- ID pembelian Robux yang sudah diberikan (lihat ShopService), supaya tidak dobel.
 	receipts: { string },
-	-- Hewan peliharaan (lihat PetConfig).
-	pets: PetData,
 	-- Setelan dari Toko Baju (lihat FashionConfig).
 	fashion: FashionData,
 	-- Usaha Kafe (lihat BusinessConfig).
@@ -69,12 +67,6 @@ export type BusinessData = {
 export type FashionData = {
 	owned: { [string]: boolean },
 	active: string, -- id setelan yang dipakai, "" = tidak ada
-}
-
-export type PetData = {
-	owned: { [string]: boolean },
-	active: string, -- id hewan yang diajak, "" = tidak ada
-	fedAt: number, -- waktu server terakhir diberi makan
 }
 
 export type FarmData = {

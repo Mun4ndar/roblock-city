@@ -2,8 +2,8 @@
 -- UiStyleController: satu tempat untuk gaya modern semua tombol dan menu HUD, supaya seragam dengan ikon HP
 -- dan peta baru (gradien lembut, bingkai putih, sudut bulat, ikon dalam lingkaran).
 --   * Tombol menu kiri (Kendaraan, Pekerjaan, Rumah): pil berwarna dengan lingkaran ikon
---   * Panel uang, Hadiah Harian, tombol Hewan: kapsul gradien emas / merah muda
---   * Semua panel menu (Kendaraan, Pekerjaan, Rumah, Hewan, Costume, Kebun, Kafe, Toko Koin, Modifikasi):
+--   * Panel uang, Hadiah Harian: kapsul gradien emas / merah muda
+--   * Semua panel menu (Kendaraan, Pekerjaan, Rumah, Costume, Kebun, Kafe, Toko Koin, Modifikasi):
 --     sudut lebih bulat, bingkai tebal berwarna sesuai tema, tombol di dalamnya bergradien (juga yang baru
 --     dibuat saat daftar diisi ulang)
 -- Dipasang sebagai lapisan hias di atas controller lain: tidak mengubah logika mereka.
@@ -24,7 +24,6 @@ local MENU_THEMES: { [string]: Color3 } = {
 	VehicleModMenu = rgb(86, 142, 235),
 	JobMenu = rgb(240, 150, 40),
 	HouseMenu = rgb(46, 170, 150),
-	PetMenu = rgb(236, 110, 160),
 	FashionMenu = rgb(150, 96, 240),
 	FarmMenu = rgb(70, 180, 96),
 	BusinessMenu = rgb(214, 140, 70),
@@ -36,7 +35,6 @@ local ICON_IMAGES: { [string]: string } = {
 	OpenVehicles = "rbxassetid://72061020370235",
 	OpenJobs = "rbxassetid://88544990684840",
 	OpenHouse = "rbxassetid://103690841906290",
-	OpenPets = "rbxassetid://85611126087829",
 }
 
 local function iconImage(parent: any, name: string, size: number)
@@ -119,18 +117,6 @@ local function stylePill(button: TextButton)
 	iconImage(chip, button.Name, 24)
 	-- UIPadding ikut menggeser anak; samakan agar lingkaran tetap di tepi kiri
 	chip.Position = UDim2.new(0, 5 - 46, 0.5, 0)
-end
-
-local function styleRound(button: TextButton, light: Color3)
-	if button:GetAttribute("Dihias") then
-		return
-	end
-	button:SetAttribute("Dihias", true)
-	corner(button, 26)
-	gradient(button, SHINE, 90)
-	stroke(button, WHITE, 3, 0.1)
-	button.TextStrokeTransparency = 1
-	button.BackgroundColor3 = light
 end
 
 local function styleMoney(panel: Frame)
@@ -251,15 +237,6 @@ function UiStyleController.start()
 		end
 		if reward and reward:IsA("TextButton") then
 			styleReward(reward)
-		end
-	end)
-	task.spawn(function()
-		local gui = wait(playerGui, "PetMenu")
-		local paw = if gui then wait(gui, "OpenPets") else nil
-		if paw and paw:IsA("TextButton") then
-			styleRound(paw, rgb(255, 120, 170))
-			paw.Size = UDim2.fromOffset(56, 56)
-			iconImage(paw, paw.Name, 38)
 		end
 	end)
 	for name, theme in MENU_THEMES do

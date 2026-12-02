@@ -534,8 +534,8 @@ end
 -- ROBLOCK Mega Mall (di atas gedung mall pusat kota)
 --------------------------------------------------------------------------
 
--- Toko di dalam mall. Titik kasir Toko Hewan dan Toko Baju harus sama dengan SHOP_POSITION di
--- PetConfig / FashionConfig (tombolnya dipasang PetService / FashionService di titik itu).
+-- Toko di dalam mall. Titik kasir Toko Baju harus sama dengan SHOP_POSITION di FashionConfig
+-- (tombolnya dipasang FashionService di titik itu). Toko Buku dulunya Toko Hewan (fitur hewan dihapus).
 local function shop(
 	parent: Instance,
 	origin: CFrame,
@@ -626,7 +626,7 @@ local function mall(parent: Instance)
 	)
 
 	-- empat toko di sisi utara
-	shop(f, o, -39, "TOKO HEWAN", rgb(250, 214, 226), rgb(236, 110, 160))
+	shop(f, o, -39, "TOKO BUKU", rgb(250, 214, 226), rgb(236, 110, 160))
 	shop(f, o, -13, "TOKO BAJU", rgb(214, 232, 250), rgb(80, 150, 235))
 	shop(f, o, 13, "TOKO MAINAN", rgb(250, 240, 200), rgb(240, 170, 50))
 	shop(f, o, 39, "KAFE MALL", rgb(236, 222, 204), rgb(150, 100, 70))

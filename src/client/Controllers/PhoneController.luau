@@ -2,7 +2,7 @@
 -- PhoneController: HP pemain (tombol di tepi kanan).
 --   * Peta  : tombol Peta Penuh + daftar semua tujuan (ketuk = GPS lewat jalan), lihat NavController
 --   * Misi  : misi harian, kemajuan, dan tombol ambil hadiah
---   * Menu  : pintasan aplikasi (Garasi, Rumahku, Hewan, ...)
+--   * Menu  : pintasan aplikasi (Garasi, Rumahku, ...)
 -- Kartu GPS di bawah tombol HP menunjukkan arah belok berikutnya, sisa jarak, dan perkiraan waktu.
 -- Kemajuan misi dan hadiah dihitung server (MissionService); di sini hanya tampilan.
 

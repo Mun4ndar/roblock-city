@@ -21,7 +21,6 @@ Net.Names = table.freeze({
 	VehicleMod = "VehicleMod", -- RemoteFunction: (pilihan: "paint:3" / "rim:2") -> VehicleResult (mobil yang sedang dikeluarkan)
 	VehicleModPreview = "VehicleModPreview", -- RemoteFunction: ("kategori:pilihan" atau "reset") -> { ok } pratinjau tampilan tanpa biaya
 	ShopPrompt = "ShopPrompt", -- RemoteFunction: (kunci produk atau "vip") -> { ok, message }; Roblox yang menampilkan jendela beli
-	PetAction = "PetAction", -- RemoteFunction: ("buy"|"equip"|"feed", petId) -> { ok, message }
 	FashionAction = "FashionAction", -- RemoteFunction: ("buy"|"wear", outfitId) -> { ok, message }
 	BusinessAction = "BusinessAction", -- RemoteFunction: ("buy"|"collect"|"serve") -> { ok, message }
 	JobSelect = "JobSelect", -- RemoteFunction: (jobId: string, "" = berhenti) -> JobResult

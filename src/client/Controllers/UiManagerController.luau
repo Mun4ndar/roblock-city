@@ -16,7 +16,6 @@ local PANELS: { { string } } = {
 	{ "JobMenu", "Panel" },
 	{ "HouseMenu", "Panel" },
 	{ "FarmMenu", "Panel" },
-	{ "PetMenu", "Panel" },
 	{ "FashionMenu", "Panel" },
 	{ "BusinessMenu", "Panel" },
 	{ "ShopMenu", "Panel" },

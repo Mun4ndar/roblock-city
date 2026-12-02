@@ -61,7 +61,7 @@ local exact: { [string]: string } = {
 	["Rumahku"] = "My House",
 	["🏠 Rumah"] = "🏠 House",
 	["Rumah"] = "House",
-	["Hewan"] = "Pets",
+	["Hewan"] = "Animals",
 	["Garasi"] = "Garage",
 	["Pekerjaan"] = "Jobs",
 	["Sosial"] = "Social",
@@ -223,21 +223,6 @@ local exact: { [string]: string } = {
 	["Toko belum dibuka."] = "The shop isn't open yet.",
 	["⭐ VIP"] = "⭐ VIP",
 	["Terima kasih! Kamu sekarang VIP: hadiah harian dua kali lipat dan tanda ⭐ VIP."] = "Thank you! You are now VIP: double daily rewards and a ⭐ VIP tag.",
-
-	-- ===== Hewan peliharaan =====
-	["Dia kenyang dan senang 😊"] = "It's full and happy 😊",
-	["Dia lapar, beri makan yuk!"] = "It's hungry, let's feed it!",
-	["Istirahatkan"] = "Rest",
-	["Ajak jalan"] = "Take for a walk",
-	["🐾 Hewan Peliharaan"] = "🐾 Pets",
-	["Hewan tidak dikenal."] = "Unknown pet.",
-	["Datang dulu ke Toko Hewan di dalam ROBLOCK Mall ya."] = "Visit the Pet Shop inside ROBLOCK Mall first.",
-	["Hewanmu beristirahat di rumah."] = "Your pet is resting at home.",
-	["Kamu belum punya hewan itu."] = "You don't own that pet yet.",
-	["Ajak dulu salah satu hewanmu."] = "Take one of your pets along first.",
-	["Elus"] = "Pet",
-	["Lihat hewan"] = "View pets",
-	["🐾 Toko Hewan"] = "🐾 Pet Shop",
 
 	-- ===== Kafe usaha =====
 	["Buka kafemu sendiri! Kafe menghasilkan uang tiap menit selama kamu bermain, dan kamu bisa melayani pelanggan untuk bonus."] = "Open your own cafe! It earns money every minute while you play, and you can serve customers for a bonus.",
@@ -573,11 +558,7 @@ local patterns: { { string } } = {
 		"The {} event has started! Check the Rewards menu on your phone.",
 	},
 
-	-- ===== Hewan =====
 	{ "Kamu sudah punya {}.", "You already own {}." },
-	{ "{} sekarang jadi temanmu!", "{} is now your friend!" },
-	{ "{} ikut jalan-jalan!", "{} is coming along for a walk!" },
-	{ "{} kenyang dan senang!", "{} is full and happy!" },
 
 	-- ===== Kafe =====
 	{ "{} (tingkat {})", "{} (level {})" },
