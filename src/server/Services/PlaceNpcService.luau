@@ -36,7 +36,7 @@ local FORGET_DISTANCE = 18
 local TURN_DISTANCE = 14
 local SIT_OFFSET = 1.3
 local FOLDER_NAME = "NpcTempat"
-local DESK_LIFT = 1.4 -- petugas meja berdiri agak naik supaya dada dan kepala terlihat di atas meja tinggi
+local DESK_LIFT = 0 -- tinggi petugas meja sudah benar setelah PrimaryPart diperbaiki (dulu 1.4 menutupi NPC yang tenggelam)
 
 local DIRECTIONS: { [string]: Vector3 } = {
 	N = Vector3.new(0, 0, -1),
@@ -691,6 +691,8 @@ local function spawnNpc(spot: RuntimeSpot): Active?
 		y += (2 + rootPart.Size.Y / 2) * scale -- R6: tungkai 2 + setengah akar
 	end
 	local base = lookAt(Vector3.new(spot.position.X, y, spot.position.Z), spot.direction)
+	-- rig R6 bawaan memakai Head sebagai PrimaryPart: tanpa baris ini PivotTo menaruh KEPALA di tinggi akar
+	model.PrimaryPart = rootPart
 	model:PivotTo(base)
 	rootPart.Anchored = true
 	model.Parent = folder
