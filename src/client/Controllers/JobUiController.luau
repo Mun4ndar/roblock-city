@@ -157,8 +157,12 @@ local function refreshTracker()
 	local step = if task_ then task_.steps[task_.index] else nil
 	if task_ == nil or step == nil then
 		trackerTitle.Text = `{def.icon} {def.name}`
+		local clinicTask = player:GetAttribute("KlinikTugas")
+		local clinicStep = player:GetAttribute("KlinikLangkah")
 		trackerStep.Text = if player:GetAttribute("SedangKlinik") == true
-			then "Praktik di rumah sakit: layani pasien dari Meja Dokter"
+			then (if type(clinicTask) == "string" and type(clinicStep) == "number"
+				then `Langkah {clinicStep}/5: {clinicTask}`
+				else "Praktik di rumah sakit: layani pasien dari Meja Dokter")
 			else "Menyiapkan tugas berikutnya..."
 		trackerDistance.Text = ""
 		trackerArrow.Visible = false
@@ -614,6 +618,7 @@ function JobUiController.start()
 	JobController.Changed:Connect(refreshTracker)
 	player:GetAttributeChangedSignal("KlinikDuduk"):Connect(refreshTracker)
 	player:GetAttributeChangedSignal("SedangKlinik"):Connect(refreshTracker)
+	player:GetAttributeChangedSignal("KlinikTugas"):Connect(refreshTracker)
 
 	updateScale()
 	local camera = Workspace.CurrentCamera
