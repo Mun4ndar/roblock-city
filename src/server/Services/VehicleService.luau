@@ -130,7 +130,7 @@ end
 -- kendaraan aslinya dikeluarkan pemain, lalu muncul lagi saat disimpan. Teluknya = part bertag
 -- "ServiceBay" dengan atribut VehicleId (map/ stasiun pemadam).
 local TAG_SERVICE_BAY = "ServiceBay"
-local BAY_SPAWN_RANGE = 160 -- pemain sejauh ini dari teluk: kendaraan dinas keluar dari teluk
+local BAY_SPAWN_RANGE = 45 -- pemain sedekat ini dengan teluk (di kantor): kendaraan dinas keluar dari teluk; lebih jauh = di dekat pemain
 local parked: { [string]: { model: Model, holder: Instance } } = {}
 
 local function bayFor(vehicleId: string): BasePart?
