@@ -11,6 +11,7 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local RunService = game:GetService("RunService")
+local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -72,6 +73,10 @@ local renderConn: RBXScriptConnection? = nil
 local dragging = false
 local controlsDisabled = false
 local savedWalk = 16
+-- di HP tombol Roblox (menu, chat) menutupi pojok kiri atas: isi panel diturunkan
+local TOP = if UserInputService.TouchEnabled then 84 else 10
+local hiddenGuis: { any } = {}
+local backpackWas = false
 local savedJump = 50
 
 local previewToken = 0
@@ -618,6 +623,59 @@ local function lockControls(lock: boolean)
 	end
 end
 
+-- Selama menu bengkel terbuka, HUD lain (peta kecil, panel kerja, tombol samping, hotbar, label nama)
+-- disembunyikan supaya mobil terlihat utuh; dikembalikan saat menu ditutup.
+local function setHudHidden(hide: boolean)
+	if hide then
+		local playerGui = player:FindFirstChildOfClass("PlayerGui")
+		if playerGui then
+			for _, g in playerGui:GetChildren() do
+				if g:IsA("ScreenGui") and g ~= gui and g.Enabled then
+					g.Enabled = false
+					table.insert(hiddenGuis, g)
+				end
+			end
+		end
+		local character = player.Character
+		if character then
+			for _, d in character:GetDescendants() do
+				if d:IsA("BillboardGui") and d.Enabled then
+					d.Enabled = false
+					table.insert(hiddenGuis, d)
+				end
+			end
+		end
+		local shopPart = if activePrompt then activePrompt.Parent else nil
+		local sign = if shopPart then shopPart:FindFirstChildOfClass("BillboardGui") else nil
+		if sign and sign.Enabled then
+			sign.Enabled = false
+			table.insert(hiddenGuis, sign)
+		end
+		local ok, was = pcall(function()
+			return StarterGui:GetCoreGuiEnabled(Enum.CoreGuiType.Backpack)
+		end)
+		backpackWas = ok and was == true
+		if backpackWas then
+			pcall(function()
+				StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
+			end)
+		end
+	else
+		for _, g in hiddenGuis do
+			if g.Parent then
+				g.Enabled = true
+			end
+		end
+		table.clear(hiddenGuis)
+		if backpackWas then
+			backpackWas = false
+			pcall(function()
+				StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, true)
+			end)
+		end
+	end
+end
+
 function VehicleModController.close()
 	if not isOpen then
 		return
@@ -644,6 +702,7 @@ function VehicleModController.close()
 	end
 	lockControls(false)
 	setObstaclesHidden(false)
+	setHudHidden(false)
 	if activePrompt then
 		activePrompt.Enabled = true
 		activePrompt = nil
@@ -682,6 +741,7 @@ function VehicleModController.open(prompt: ProximityPrompt?)
 	gui.Enabled = true
 	lockControls(true)
 	setObstaclesHidden(true)
+	setHudHidden(true)
 	local camera = Workspace.CurrentCamera
 	savedCamType = camera.CameraType
 	camera.CameraType = Enum.CameraType.Scriptable
@@ -770,7 +830,7 @@ local function buildGui()
 
 	header = Instance.new("TextLabel")
 	header.BackgroundTransparency = 1
-	header.Position = UDim2.fromOffset(16, 10)
+	header.Position = UDim2.fromOffset(16, TOP)
 	header.Size = UDim2.new(1, -84, 0, 30)
 	header.Font = Enum.Font.GothamBlack
 	header.TextSize = 19
@@ -781,7 +841,7 @@ local function buildGui()
 
 	subHeader = Instance.new("TextLabel")
 	subHeader.BackgroundTransparency = 1
-	subHeader.Position = UDim2.fromOffset(16, 38)
+	subHeader.Position = UDim2.fromOffset(16, TOP + 28)
 	subHeader.Size = UDim2.new(1, -30, 0, 18)
 	subHeader.Font = Enum.Font.GothamBold
 	subHeader.TextSize = 13
@@ -792,7 +852,7 @@ local function buildGui()
 
 	moneyLabel = Instance.new("TextLabel")
 	moneyLabel.BackgroundTransparency = 1
-	moneyLabel.Position = UDim2.fromOffset(16, 58)
+	moneyLabel.Position = UDim2.fromOffset(16, TOP + 48)
 	moneyLabel.Size = UDim2.new(1, -30, 0, 20)
 	moneyLabel.Font = Enum.Font.GothamBold
 	moneyLabel.TextSize = 15
@@ -804,7 +864,7 @@ local function buildGui()
 	local close = Instance.new("TextButton")
 	close.Name = "Close"
 	close.AnchorPoint = Vector2.new(1, 0)
-	close.Position = UDim2.new(1, -16, 0, 12)
+	close.Position = UDim2.new(1, -16, 0, TOP + 2)
 	close.Size = UDim2.fromOffset(52, 40)
 	close.BackgroundColor3 = Color3.fromRGB(70, 36, 40)
 	close.Font = Enum.Font.GothamBlack
@@ -822,8 +882,8 @@ local function buildGui()
 	list.Name = "List"
 	list.BackgroundTransparency = 1
 	list.BorderSizePixel = 0
-	list.Position = UDim2.fromOffset(12, 86)
-	list.Size = UDim2.new(1, -30, 1, -86 - 210)
+	list.Position = UDim2.fromOffset(12, TOP + 76)
+	list.Size = UDim2.new(1, -30, 1, -(TOP + 76) - 210)
 	list.ScrollBarThickness = 5
 	list.ScrollBarImageColor3 = C.accent
 	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
@@ -901,6 +961,17 @@ local function updateScale()
 		local k = math.clamp(camera.ViewportSize.Y / 560, 0.62, 1)
 		scale.Scale = k
 		panel.Size = UDim2.new(0, 330, 1 / k, 0)
+		-- di HP isi panel mulai di bawah tombol Roblox (sekitar 84 piksel layar, apa pun skalanya)
+		local top = if UserInputService.TouchEnabled then math.ceil(84 / k) else TOP
+		header.Position = UDim2.fromOffset(16, top)
+		subHeader.Position = UDim2.fromOffset(16, top + 28)
+		moneyLabel.Position = UDim2.fromOffset(16, top + 48)
+		local closeButton = panel:FindFirstChild("Close")
+		if closeButton and closeButton:IsA("GuiObject") then
+			closeButton.Position = UDim2.new(1, -16, 0, top + 2)
+		end
+		list.Position = UDim2.fromOffset(12, top + 76)
+		list.Size = UDim2.new(1, -30, 1, -(top + 76) - 210)
 	end
 end
 
