@@ -59,7 +59,7 @@ M.MOUNTS = {
 		glow = 0.5,
 	},
 	serasi = {
-		head = Vector3.new(2.1, 2.05, -7.0),
+		head = Vector3.new(2.25, 1.92, -6.72),
 		tail = Vector3.new(2.17, 2.5, 7.08),
 		spoiler = Vector3.new(0, 4.45, 5.19),
 		exh = Vector3.new(1.5, 0.7, 7.5),

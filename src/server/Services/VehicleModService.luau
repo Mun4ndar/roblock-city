@@ -285,7 +285,13 @@ local function applyRims(model: Model, style: string)
 		if not wheel:IsA("BasePart") then
 			continue
 		end
-		local orig = wheel:FindFirstChild("Rim")
+		-- roda mesh: "Rim" yang dicari adalah MeshPart (roda kotak bawaan juga punya Part bernama Rim)
+		local orig: Instance? = nil
+		for _, child in wheel:GetChildren() do
+			if child:IsA("MeshPart") and child.Name == "Rim" then
+				orig = child
+			end
+		end
 		local old = wheel:FindFirstChild("RimMod")
 		local template = if folder and style ~= "0" then folder:FindFirstChild(style) else nil
 		if orig == nil or not orig:IsA("MeshPart") then
@@ -303,8 +309,16 @@ local function applyRims(model: Model, style: string)
 			local clone = template:Clone() :: MeshPart
 			clone.Name = "RimMod"
 			clone:SetAttribute("Style", style)
-			clone.Size = orig.Size
-			clone.CFrame = orig.CFrame
+			-- ukuran dari ban (velg bawaan model unduhan bisa memuat cakram/tromol sehingga kotaknya melebar)
+			local tire = wheel:FindFirstChild("Tire")
+			if tire and tire:IsA("BasePart") then
+				local dia = math.min(tire.Size.Y, tire.Size.Z) * 0.68
+				clone.Size = Vector3.new(tire.Size.X * 1.03, dia, dia)
+				clone.CFrame = tire.CFrame
+			else
+				clone.Size = orig.Size
+				clone.CFrame = orig.CFrame
+			end
 			clone.Anchored = false
 			clone.Massless = true
 			clone.CanCollide = false
