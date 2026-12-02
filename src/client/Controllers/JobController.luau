@@ -241,7 +241,7 @@ local function placeMarker(step: TaskStepView)
 		)
 	else
 		marker.Size = Vector3.new(0.4, 10, 10)
-		pillar.Size = Vector3.new(70, 1.2, 1.2)
+		pillar.Size = Vector3.new(70, 0.6, 0.6)
 		apply(step.position.Y)
 		addGrounded(step.position, apply)
 	end
@@ -381,13 +381,13 @@ local function buildMarker()
 	marker.CastShadow = false
 	marker.Material = Enum.Material.Neon
 	marker.Color = MARKER_COLOR
-	marker.Transparency = 0.45
+	marker.Transparency = 0.7
 
 	-- Tiang cahaya supaya penanda terlihat dari jauh.
 	pillar = Instance.new("Part")
 	pillar.Name = "Pillar"
 	pillar.Shape = Enum.PartType.Cylinder
-	pillar.Size = Vector3.new(70, 1.2, 1.2)
+	pillar.Size = Vector3.new(70, 0.6, 0.6)
 	pillar.Anchored = true
 	pillar.CanCollide = false
 	pillar.CanTouch = false
@@ -395,7 +395,7 @@ local function buildMarker()
 	pillar.CastShadow = false
 	pillar.Material = Enum.Material.Neon
 	pillar.Color = MARKER_COLOR
-	pillar.Transparency = 0.6
+	pillar.Transparency = 0.8
 	pillar.Parent = marker
 
 	promptAnchor = Instance.new("Part")
@@ -426,16 +426,16 @@ local function buildMarker()
 	local board = Instance.new("BillboardGui")
 	board.Name = "Waypoint"
 	board.AlwaysOnTop = true
-	board.Size = UDim2.fromOffset(110, 46)
+	board.Size = UDim2.fromOffset(84, 32)
 	board.StudsOffsetWorldSpace = Vector3.new(0, 15, 0) -- tinggi: papan jarak tidak menutupi pemain di penanda
 	board.LightInfluence = 0
 	board.ResetOnSpawn = false
 	distanceLabel = Instance.new("TextLabel")
 	distanceLabel.Size = UDim2.fromScale(1, 1)
 	distanceLabel.BackgroundColor3 = MARKER_COLOR
-	distanceLabel.BackgroundTransparency = 0.1
+	distanceLabel.BackgroundTransparency = 0.25
 	distanceLabel.Font = Enum.Font.FredokaOne
-	distanceLabel.TextSize = 20
+	distanceLabel.TextSize = 15
 	distanceLabel.TextColor3 = Color3.fromRGB(40, 48, 60)
 	distanceLabel.Text = ""
 	local corner = Instance.new("UICorner")
@@ -524,6 +524,10 @@ function JobController.start()
 		end
 		if distance then
 			distanceLabel.Text = string.format("%d m", math.floor(distance / 3.5 + 0.5))
+			-- dekat penanda: papan jarak memudar supaya tidak menghalangi pandangan
+			local near = distance < 28
+			distanceLabel.BackgroundTransparency = if near then 0.7 else 0.25
+			distanceLabel.TextTransparency = if near then 0.55 else 0
 		end
 		-- Sesuaikan tinggi penanda/prop begitu tanah di sekitarnya termuat.
 		for _, entry in grounded do
