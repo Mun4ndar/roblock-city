@@ -14,8 +14,8 @@ local UserInputService = game:GetService("UserInputService")
 
 local PromptTidyController = {}
 
-local TOUCH_LIFT = 110 -- piksel prompt digeser naik di HP
-local HOTBAR_CLEAR = 150 -- piksel dari bawah layar yang dipakai hotbar + tinggi setengah tombol prompt
+local TOUCH_LIFT = 40 -- piksel prompt digeser naik di HP
+local HOTBAR_CLEAR = 330 -- piksel dari bawah layar yang dipakai hotbar + tinggi setengah tombol prompt
 
 local REAPPEAR_DISTANCE = 6
 local NEIGHBOUR_RADIUS = 10 -- stud: prompt sejenis sedekat ini ikut disembunyikan
@@ -123,8 +123,9 @@ function PromptTidyController.start()
 	-- (mis. "Masuk" di pintu rumah): prompt digeser naik supaya tetap terlihat dan bisa ditekan.
 	if UserInputService.TouchEnabled then
 		ProximityPromptService.PromptShown:Connect(function(prompt: ProximityPrompt)
-			if prompt.UIOffset.Y == 0 then
-				prompt.UIOffset = Vector2.new(0, -TOUCH_LIFT)
+			-- UIOffset.Y POSITIF = naik (nilai negatif justru menurunkan tombol ke arah hotbar)
+			if prompt.UIOffset.Y <= 0 then
+				prompt.UIOffset = Vector2.new(0, TOUCH_LIFT)
 			end
 			-- Benda yang rendah di layar (kursi mobil, barang di lantai) membuat tombolnya tetap jatuh di
 			-- atas hotbar, sehingga ketukan malah memakai barang. Selama tombol tampil, naikkan sampai
@@ -149,9 +150,10 @@ function PromptTidyController.start()
 					if position then
 						local screen = camera:WorldToViewportPoint(position)
 						local limit = camera.ViewportSize.Y - HOTBAR_CLEAR
-						local lift = math.max(TOUCH_LIFT, screen.Y - limit)
-						if math.abs(prompt.UIOffset.Y + lift) > 4 then
-							prompt.UIOffset = Vector2.new(0, -lift)
+						-- UIOffset dihitung dalam titik layar (di HP 1 titik = 2-3 piksel), jadi selisih piksel dibagi 2
+						local lift = math.clamp((screen.Y - limit) / 2, TOUCH_LIFT, 220)
+						if math.abs(prompt.UIOffset.Y - lift) > 4 then
+							prompt.UIOffset = Vector2.new(0, lift)
 						end
 					end
 					task.wait(0.1)
