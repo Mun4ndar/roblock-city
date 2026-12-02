@@ -478,9 +478,31 @@ local function attach(
 	part.Parent = model
 end
 
+-- Warga lebih banyak dari daftar CHARACTERS: putaran berikutnya memakai nama dan seragam lain
+-- (atribut Jabatan, lihat NpcOutfitService) supaya tidak ada warga kembar berjalan di kota.
+local ALTERNATES: { [string]: { name: string, role: string } } = {
+	PakBudi = { name = "PakRahmat", role = "resepsionis" },
+	BuSari = { name = "BuWati", role = "sekretaris" },
+	Dimas = { name = "Rizky", role = "pelayan" },
+	NenekIjah = { name = "NenekSiti", role = "sekretaris" },
+	MasJoko = { name = "MasAgus", role = "barista" },
+	KakRina = { name = "KakPutri", role = "housekeeping" },
+	PakUmar = { name = "PakHasan", role = "guru" },
+	Lala = { name = "Nadia", role = "pelayan" },
+	BangTogar = { name = "BangYoga", role = "guru" },
+	ChefWati = { name = "KakIndah", role = "housekeeping" },
+	KakYusuf = { name = "KakFajar", role = "pelayan" },
+	BuAni = { name = "BuRani", role = "sekretaris" },
+	OmHendra = { name = "OmBayu", role = "petugas pelayanan" },
+	Tia = { name = "Wulan", role = "murid" },
+	PakMade = { name = "PakWayan", role = "guru" },
+	Sinta = { name = "KakNadia", role = "sekretaris" },
+}
+
 local function buildNpc(index: number): Model?
 	local description = Instance.new("HumanoidDescription")
 	local who = CHARACTERS[(index - 1) % #CHARACTERS + 1]
+	local round = (index - 1) // #CHARACTERS
 	description.HeightScale = who.height
 	description.WidthScale = who.width
 	description.DepthScale = who.width
@@ -499,7 +521,11 @@ local function buildNpc(index: number): Model?
 		warn("[Npc] gagal membuat warga: " .. tostring(model))
 		return nil
 	end
-	model.Name = who.name
+	local alternate = if round > 0 then ALTERNATES[who.name] else nil
+	model.Name = if alternate then alternate.name else who.name
+	if alternate then
+		model:SetAttribute("Jabatan", alternate.role)
+	end
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	local head = model:FindFirstChild("Head")
 	if humanoid == nil or head == nil or not head:IsA("BasePart") then

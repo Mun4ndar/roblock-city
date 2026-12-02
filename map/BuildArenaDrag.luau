@@ -259,7 +259,9 @@ local function build()
 	for i = 0, 3 do
 		local cx = 60 + i * 46
 		local ground = CFrame.new(cx, 0, ZC - 30) * CFrame.Angles(0, math.pi, 0)
-		local m = place("Tribun", ground, stands, "Tribun" .. (i + 1))
+		-- model Blender tribun menghadap -Z lokal: putar 180 derajat supaya kursinya sejajar
+		-- dengan collider/Seat di bawah (deretan naik menjauhi lintasan, menghadap lintasan)
+		local m = place("Tribun", ground * CFrame.Angles(0, math.pi, 0), stands, "Tribun" .. (i + 1))
 		for t = 0, 5 do
 			solid(m, Vector3.new(40, 1.6 + t * 1.5, 2.6), ground * CFrame.new(0, (1.6 + t * 1.5) / 2, t * 2.6))
 			if t % 2 == 0 then

@@ -47,4 +47,49 @@ DragConfig.ATTR_PADDOCK_NAME = "CrewPaddock" -- atribut Player: nama paddock kru
 DragConfig.MUSIC = { 1840082532, 1835751459, 1841590283 }
 DragConfig.MUSIC_VOLUME = 0.22
 
+-- Papan petunjuk + teleport ke/dari arena (dibangun DragService). `position` = tanah tempat tiang berdiri.
+DragConfig.PORTAL_COOLDOWN = 5 -- detik antar teleport per pemain
+DragConfig.PORTALS = {
+	{
+		id = "dealer",
+		position = Vector3.new(-40, 0, 234),
+		title = "🏁 ARENA DRAG",
+		sub = "Uji mobilmu di lintasan balap!",
+		action = "Ke Arena Drag",
+		target = "arena",
+	},
+	{
+		id = "bengkel",
+		position = Vector3.new(182, 1, 317),
+		title = "🏁 ARENA DRAG",
+		sub = "Coba mesin barumu di lintasan!",
+		action = "Ke Arena Drag",
+		target = "arena",
+	},
+	{
+		id = "arena",
+		position = Vector3.new(-120, 0, 987),
+		title = "🔧 BENGKEL MODIFIKASI",
+		sub = "Velg, sayap, lampu, dan mesin",
+		action = "Ke Bengkel Modifikasi",
+		target = "bengkel",
+	},
+}
+DragConfig.PORTAL_TARGETS = {
+	arena = DragConfig.ARRIVAL,
+	bengkel = Vector3.new(186, 1.3, 300),
+}
+
+-- Lawan bot: bila tidak ada pemain lain, mobil rival ikut balapan di jalur kosong.
+DragConfig.BOT_ENABLED = true
+DragConfig.BOT_NAMES = { "Rival Bimo", "Rival Sasa", "Rival Joni", "Rival Mega", "Rival Dodi" }
+DragConfig.BOT_CARS = { "kancil", "serasi", "briyo", "lanser9", "jelajah", "kilat" } -- Workspace.DealerDisplays.Display_<id>
+DragConfig.BOT_ET_FACTOR = 2.0 -- ET khas mobil = faktor x LENGTH / kecepatan puncak (Jaz standar kira-kira 17,7 dtk)
+DragConfig.BOT_SPREAD_MIN = 0.94 -- rival sedikit lebih cepat ...
+DragConfig.BOT_SPREAD_MAX = 1.08 -- ... sampai sedikit lebih lambat dari ET khas mobil pemain
+
+-- Penonton NPC di tribun: bersorak saat lampu hijau dan saat finis.
+DragConfig.SPECTATORS = 12
+DragConfig.CHEER_ANIMATION = "rbxassetid://507770677" -- emote "cheer" bawaan R15
+
 return DragConfig

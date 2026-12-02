@@ -419,6 +419,12 @@ function RetentionService.start()
 		addProgress(player, "visit", 1)
 	end)
 
+	-- Arena Drag: tiap balapan yang selesai sampai finis (misi tetap RetentionConfig.FEATURED).
+	local DragService = require(script.Parent:WaitForChild("DragService")) :: any
+	DragService.Raced:Connect(function(player: Player)
+		addProgress(player, "drag", 1)
+	end)
+
 	-- Tiap menit: pemain yang berada di dekat pemain lain mendapat 1 menit "together"; yang duduk
 	-- di kendaraan (atau feri/bangku) yang sama dengan pemain lain mendapat 1 menit "ride".
 	task.spawn(function()

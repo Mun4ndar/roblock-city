@@ -55,7 +55,10 @@ local function onEvent(kind: any, data: any)
 		raceStart = nil
 		show("JALUR " .. tostring(data), "Tahan mobil di kotak kuning", WHITE, nil)
 	elseif kind == "wait" then
-		show("MENUNGGU LAWAN", "Mulai sendiri dalam " .. tostring(data) .. " detik", WHITE, 1.5)
+		local sub = if DragConfig.BOT_ENABLED
+			then "Rival bot datang dalam " .. tostring(data) .. " detik"
+			else "Mulai sendiri dalam " .. tostring(data) .. " detik"
+		show("MENUNGGU LAWAN", sub, WHITE, 1.5)
 	elseif kind == "ready" then
 		show("SIAP", "Lihat lampu start", WHITE, nil)
 	elseif kind == "amber" then
@@ -79,6 +82,7 @@ local function onEvent(kind: any, data: any)
 			local head = if data.solo
 				then string.format("%.2f DETIK", data.et)
 				elseif data.won then string.format("MENANG!  %.2f", data.et)
+				elseif data.rival then string.format("HAMPIR!  %.2f", data.et)
 				else string.format("FINIS  %.2f", data.et)
 			local parts = { string.format("%d km/j", math.floor((data.speed or 0) + 0.5)) }
 			if type(data.reaction) == "number" then
@@ -89,6 +93,9 @@ local function onEvent(kind: any, data: any)
 			end
 			if type(data.reward) == "number" and data.reward > 0 then
 				table.insert(parts, "+$" .. tostring(data.reward))
+			end
+			if type(data.rival) == "string" and type(data.rivalEt) == "number" then
+				HudController.toast(string.format("Waktu %s: %.2f dtk", data.rival, data.rivalEt))
 			end
 			show(
 				head,

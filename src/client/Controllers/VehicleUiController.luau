@@ -100,8 +100,11 @@ local function refresh()
 			button.BackgroundColor3 = COLORS.buy
 			button.TextColor3 = COLORS.text
 		else
-			button.Text = "Beli " .. Format.money(def.price)
 			local affordable = type(money) == "number" and money >= def.price
+			-- uang kurang: tunjukkan sisa yang perlu dikumpulkan supaya pemain punya target jelas
+			button.Text = if affordable or type(money) ~= "number"
+				then "Beli " .. Format.money(def.price)
+				else `{Format.money(def.price)} (kurang {Format.money(def.price - money)})`
 			button.BackgroundColor3 = if affordable then COLORS.buy else COLORS.locked
 			button.TextColor3 = COLORS.text
 		end
@@ -143,6 +146,13 @@ local function onCardClicked(card: Card)
 			setOpen(false)
 		end
 		busy = false
+		return
+	end
+	local money = player:GetAttribute("Money")
+	if type(money) == "number" and money < def.price then
+		HudController.toast(
+			`Uangmu kurang {Format.money(def.price - money)}. Kerja, balapan drag, dan misi harian menambah uang!`
+		)
 		return
 	end
 	-- Beli: klik pertama minta konfirmasi, klik kedua baru membeli.

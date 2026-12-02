@@ -31,6 +31,20 @@ local exact: { [string]: string } = {
 	["Hanya ketua klub yang bisa mengganti nama paddock."] = "Only the club leader can rename the paddock.",
 	["Klubmu belum memakai paddock. Datangi tenda paddock yang kosong."] = "Your club has no paddock yet. Visit an empty paddock tent.",
 	["Gagal menyimpan nama paddock, coba lagi nanti."] = "Could not save the paddock name, try again later.",
+	["🏁 ARENA DRAG"] = "🏁 DRAG ARENA",
+	["🔧 BENGKEL MODIFIKASI"] = "🔧 TUNING GARAGE",
+	["Uji mobilmu di lintasan balap!"] = "Test your car on the race strip!",
+	["Coba mesin barumu di lintasan!"] = "Try your new engine on the strip!",
+	["Velg, sayap, lampu, dan mesin"] = "Rims, wings, lights and engines",
+	["Ke Arena Drag"] = "Go to Drag Arena",
+	["Ke Bengkel Modifikasi"] = "Go to Tuning Garage",
+	["Bengkel Modifikasi"] = "Tuning Garage",
+	["Velg, sayap, lampu, dan mesin mobil"] = "Rims, wings, lights and car engines",
+	["Turun dari kendaraan dulu, lalu pakai papan ini."] = "Get out of the vehicle first, then use this sign.",
+	["Selamat datang di Arena Drag! Keluarkan mobil dari menu Kendaraan, lalu berhenti di kotak kuning jalur 1 atau 2."] = "Welcome to the Drag Arena! Spawn a car from the Vehicles menu, then stop in the yellow box of lane 1 or 2.",
+	["Keluarkan mobilmu dari menu Kendaraan, lalu kemudikan ke kanopi kuning untuk modifikasi."] = "Spawn your car from the Vehicles menu, then drive it under the yellow canopy to tune it.",
+	["Balap 1 kali di Arena Drag"] = "Race once at the Drag Arena",
+	["⚡ Tugas bonus! Bayaran tugas ini lebih besar dari biasanya."] = "⚡ Bonus task! This one pays more than usual.",
 }
 
 local patterns: { { string } } = {
@@ -54,6 +68,15 @@ local patterns: { { string } } = {
 	{ 'Paddock {} sekarang milik klub "{}"!', 'Paddock {} now belongs to club "{}"!' },
 	{ 'Paddock ini dipakai klub "{}".', 'This paddock is used by club "{}".' },
 	{ "Nama paddock diganti: {}", "Paddock renamed: {}" },
+	{ "Rival bot datang dalam {} detik", "Bot rival arrives in {} seconds" },
+	{ "HAMPIR!  {}", "SO CLOSE!  {}" },
+	{ "Waktu {}: {} dtk", "{} time: {} s" },
+	{ "🔥 Kerja beruntun x{}! Bonus +{}", "🔥 Work streak x{}! Bonus +{}" },
+	{ "{} (kurang {})", "{} (need {} more)" },
+	{
+		"Uangmu kurang {}. Kerja, balapan drag, dan misi harian menambah uang!",
+		"You need {} more. Jobs, drag races and daily missions earn money!",
+	},
 	{
 		"Nama paddock {} huruf/angka, tanpa kata terlarang.",
 		"Paddock name: {} letters/numbers, no banned words.",

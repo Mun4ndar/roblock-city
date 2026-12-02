@@ -305,10 +305,29 @@ RetentionConfig.EVENTS = {
 	},
 } :: { EventDef }
 
+-- Misi harian tetap (selalu muncul, tidak ikut bergiliran): mengajak pemain mencoba fitur unggulan.
+RetentionConfig.FEATURED = {
+	{
+		id = "d_drag",
+		icon = "🏁",
+		title = "Balap 1 kali di Arena Drag",
+		counter = "drag",
+		target = 1,
+		reward = 200,
+	},
+} :: { MissionDef }
+
 -- ---------------------------------------------------------------- util
 
 local byId: { [string]: MissionDef } = {}
-for _, list in { RetentionConfig.DAILY, RetentionConfig.SOCIAL, RetentionConfig.WEEKLY } do
+for _, list in
+	{
+		RetentionConfig.DAILY,
+		RetentionConfig.SOCIAL,
+		RetentionConfig.WEEKLY,
+		RetentionConfig.FEATURED,
+	}
+do
 	for _, def in list do
 		byId[def.id] = def
 	end
@@ -354,6 +373,9 @@ function RetentionConfig.dailyFor(day: number): { MissionDef }
 	local work = RetentionConfig.DAILY_COUNT - RetentionConfig.SOCIAL_COUNT
 	local result = pick(RetentionConfig.DAILY, work, day)
 	for _, def in pick(RetentionConfig.SOCIAL, RetentionConfig.SOCIAL_COUNT, day) do
+		table.insert(result, def)
+	end
+	for _, def in RetentionConfig.FEATURED do
 		table.insert(result, def)
 	end
 	return result

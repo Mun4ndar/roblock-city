@@ -27,6 +27,10 @@ local SocialService = require(script.Parent:WaitForChild("SocialService"))
 
 local DragService = {}
 
+-- Dipicu tiap pemain menyelesaikan balapan sampai finis (dipakai RetentionService untuk misi harian).
+local racedEvent = Instance.new("BindableEvent")
+DragService.Raced = racedEvent.Event
+
 type Racer = {
 	player: Player,
 	model: Model,
@@ -48,6 +52,21 @@ local stagedSince: { [number]: number } = {}
 local racers: { [number]: Racer } = {}
 local board: { { name: string, et: number, speed: number, car: string } } = {}
 local rewardLog: { [Player]: { number } } = {}
+
+-- Lawan bot (DragConfig.BOT_*): mobil pajangan dealer yang dijalankan server di jalur kosong.
+type Bot = {
+	lane: number,
+	name: string,
+	model: Model,
+	root: BasePart,
+	start: CFrame, -- CFrame akar saat bagian depan mobil tepat di belakang garis start
+	et: number,
+	goAt: number?,
+}
+local bot: Bot? = nil
+local botConnection: RBXScriptConnection? = nil
+local cheerTracks: { AnimationTrack } = {}
+local lastPortal: { [Player]: number } = {}
 
 local LAMP_COLORS: { [string]: Color3 } = {
 	Pre = Color3.fromRGB(255, 232, 160),
@@ -248,6 +267,327 @@ local function record(r: Racer, won: boolean): (boolean, number)
 	return isBest, reward
 end
 
+-- ---------------------------------------------------------------- penonton dan lawan bot
+
+local function cheer()
+	for _, track in cheerTracks do
+		if not track.IsPlaying then
+			track:Play(0.2, 1, 1 + math.random() * 0.3)
+		end
+	end
+end
+
+local function removeBot()
+	if botConnection then
+		botConnection:Disconnect()
+		botConnection = nil
+	end
+	if bot then
+		bot.model:Destroy()
+		bot = nil
+	end
+end
+
+-- Jarak bagian depan mobil bot dari garis start, `t` detik setelah lampu hijau.
+local function botFront(b: Bot, t: number): number
+	if t <= 0 then
+		return 0
+	end
+	if t <= b.et then
+		return DragConfig.LENGTH * (t / b.et) ^ 1.6
+	end
+	-- lewat finis: melambat sampai berhenti di area pengereman
+	local vEnd = DragConfig.LENGTH * 1.6 / b.et
+	local room = DragConfig.SHUTDOWN - 30
+	local decel = vEnd * vEnd / (2 * room)
+	local dt = math.min(t - b.et, vEnd / decel)
+	return DragConfig.LENGTH + vEnd * dt - 0.5 * decel * dt * dt
+end
+
+local function botLabel(parent: BasePart, name: string)
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "NamaRival"
+	gui.Size = UDim2.fromOffset(160, 32)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, 7, 0)
+	gui.MaxDistance = 260
+	gui.LightInfluence = 0
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundColor3 = Color3.fromRGB(14, 16, 22)
+	label.BackgroundTransparency = 0.25
+	label.TextColor3 = Color3.fromRGB(255, 196, 60)
+	label.Font = Enum.Font.GothamBold
+	label.TextScaled = true
+	label.Text = name
+	label.Parent = gui
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 8)
+	corner.Parent = label
+	gui.Parent = parent
+end
+
+-- Menyiapkan mobil rival di jalur `lane` dengan waktu tempuh yang setara mobil pemain `opponent`.
+local function spawnBot(opponent: Racer, lane: number)
+	removeBot()
+	local displays = Workspace:FindFirstChild("DealerDisplays")
+	if displays == nil then
+		return
+	end
+	local carId = DragConfig.BOT_CARS[math.random(#DragConfig.BOT_CARS)]
+	local source = displays:FindFirstChild("Display_" .. carId)
+	local def = VehicleConfig.get(carId)
+	if source == nil or not source:IsA("Model") or def == nil then
+		return
+	end
+	local model = source:Clone()
+	local root = model:FindFirstChild("Chassis")
+	if root == nil or not root:IsA("BasePart") then
+		model:Destroy()
+		return
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("ProximityPrompt") or d:IsA("BaseScript") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.CanCollide = false
+			d.CanTouch = false
+			d.CanQuery = false
+			d.Massless = true
+			if d ~= root then
+				d.Anchored = false
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0 = root
+				weld.Part1 = d
+				weld.Parent = d
+			end
+		end
+	end
+	root.Anchored = true
+	-- mobil menghadap +X (sama seperti VehicleBuilder: LookVector sasis = arah maju)
+	local half = def.body.length / 2
+	local y = root.Position.Y - 0.3 -- pajangan berdiri di alas setinggi 0,3 stud
+	local position = Vector3.new(-half - 1, y, DragConfig.laneZ(lane))
+	local start = CFrame.lookAt(position, position + Vector3.xAxis)
+	root.CFrame = start
+	model.Name = "RivalDrag"
+	local name = DragConfig.BOT_NAMES[math.random(#DragConfig.BOT_NAMES)]
+	botLabel(root, name)
+	model.Parent = Workspace
+
+	local tier = ModConfig.engineTier(opponent.model:GetAttribute(ModConfig.ATTR_ENGINE))
+	local typical = DragConfig.BOT_ET_FACTOR
+		* DragConfig.LENGTH
+		/ (opponent.def.maxSpeed * tier.speed)
+	local spread = DragConfig.BOT_SPREAD_MIN
+		+ math.random() * (DragConfig.BOT_SPREAD_MAX - DragConfig.BOT_SPREAD_MIN)
+	local current: Bot = {
+		lane = lane,
+		name = name,
+		model = model,
+		root = root,
+		start = start,
+		et = typical * spread,
+		goAt = nil,
+	}
+	bot = current
+	botConnection = RunService.Heartbeat:Connect(function()
+		local goAt = current.goAt
+		if goAt == nil or current.root.Parent == nil then
+			return
+		end
+		current.root.CFrame = current.start
+			+ Vector3.new(botFront(current, os.clock() - goAt), 0, 0)
+	end)
+end
+
+local function buildSpectators()
+	local map = Workspace:FindFirstChild("Map")
+	local arena = if map then map:FindFirstChild("ArenaDrag") else nil
+	local tribun = if arena then arena:FindFirstChild("Tribun") else nil
+	if arena == nil or tribun == nil then
+		return
+	end
+	local seats: { Seat } = {}
+	for _, d in tribun:GetDescendants() do
+		if d:IsA("Seat") and d.Occupant == nil then
+			table.insert(seats, d)
+		end
+	end
+	local random = Random.new()
+	random:Shuffle(seats)
+	local folder = Instance.new("Folder")
+	folder.Name = "PenontonDrag"
+	folder.Parent = arena
+	local skins = {
+		Color3.fromRGB(255, 214, 170),
+		Color3.fromRGB(234, 184, 146),
+		Color3.fromRGB(196, 140, 100),
+		Color3.fromRGB(150, 100, 70),
+	}
+	local roles =
+		{ "murid", "guru", "barista", "pelayan", "sekretaris", "resepsionis", "housekeeping" }
+	for i = 1, math.min(DragConfig.SPECTATORS, #seats) do
+		local seat = seats[i]
+		local description = Instance.new("HumanoidDescription")
+		local skin = skins[random:NextInteger(1, #skins)]
+		description.HeadColor = skin
+		description.LeftArmColor = skin
+		description.RightArmColor = skin
+		description.TorsoColor = skin
+		description.LeftLegColor = skin
+		description.RightLegColor = skin
+		description.HeightScale = random:NextNumber(0.85, 1.05)
+		local ok, model = pcall(function(): Model
+			return Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
+		end)
+		if not ok or typeof(model) ~= "Instance" then
+			continue
+		end
+		local humanoid = model:FindFirstChildOfClass("Humanoid")
+		if humanoid == nil then
+			model:Destroy()
+			continue
+		end
+		model.Name = "Penonton"
+		model:SetAttribute("Jabatan", roles[random:NextInteger(1, #roles)])
+		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		humanoid:SetStateEnabled(Enum.HumanoidStateType.Dead, false)
+		model:PivotTo(seat.CFrame + Vector3.new(0, 2.5, 0))
+		model.Parent = folder
+		seat:Sit(humanoid)
+		local animator = humanoid:FindFirstChildOfClass("Animator")
+		if animator then
+			local animation = Instance.new("Animation")
+			animation.AnimationId = DragConfig.CHEER_ANIMATION
+			local okTrack, track = pcall(function(): AnimationTrack
+				return animator:LoadAnimation(animation)
+			end)
+			if okTrack then
+				track.Priority = Enum.AnimationPriority.Action
+				track.Looped = false
+				table.insert(cheerTracks, track)
+			end
+		end
+		task.wait(0.1)
+	end
+end
+
+-- ---------------------------------------------------------------- papan petunjuk + teleport
+
+local function teleportTo(player: Player, target: string)
+	local position = DragConfig.PORTAL_TARGETS[target]
+	local character = player.Character
+	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
+	if position == nil or character == nil or humanoid == nil or humanoid.Health <= 0 then
+		return
+	end
+	if humanoid.SeatPart ~= nil then
+		EconomyService.notify(player, "Turun dari kendaraan dulu, lalu pakai papan ini.")
+		return
+	end
+	local now = os.clock()
+	if lastPortal[player] and now - lastPortal[player] < DragConfig.PORTAL_COOLDOWN then
+		return
+	end
+	lastPortal[player] = now
+	local stand = position + Vector3.new(0, 3, 0)
+	character:PivotTo(CFrame.lookAt(stand, stand + Vector3.xAxis))
+	if target == "arena" then
+		EconomyService.notify(
+			player,
+			"Selamat datang di Arena Drag! Keluarkan mobil dari menu Kendaraan, lalu berhenti di kotak kuning jalur 1 atau 2."
+		)
+	else
+		EconomyService.notify(
+			player,
+			"Keluarkan mobilmu dari menu Kendaraan, lalu kemudikan ke kanopi kuning untuk modifikasi."
+		)
+	end
+end
+
+local function buildPortals()
+	local folder = Instance.new("Folder")
+	folder.Name = "PapanArenaDrag"
+	for _, def in DragConfig.PORTALS do
+		local pole = Instance.new("Part")
+		pole.Name = "Tiang_" .. def.id
+		pole.Anchored = true
+		pole.Size = Vector3.new(0.7, 9, 0.7)
+		pole.Position = def.position + Vector3.new(0, 4.5, 0)
+		pole.Color = Color3.fromRGB(30, 32, 40)
+		pole.Material = Enum.Material.Metal
+		pole.Parent = folder
+
+		local cap = Instance.new("Part")
+		cap.Name = "Lampu"
+		cap.Anchored = true
+		cap.CanCollide = false
+		cap.Shape = Enum.PartType.Ball
+		cap.Size = Vector3.new(1.4, 1.4, 1.4)
+		cap.Position = def.position + Vector3.new(0, 9.4, 0)
+		cap.Color = Color3.fromRGB(255, 190, 40)
+		cap.Material = Enum.Material.Neon
+		cap.Parent = folder
+
+		local gui = Instance.new("BillboardGui")
+		gui.Name = "Papan"
+		gui.Size = UDim2.fromOffset(230, 62)
+		gui.StudsOffsetWorldSpace = Vector3.new(0, 7.5, 0)
+		gui.MaxDistance = 140
+		gui.LightInfluence = 0
+		local frame = Instance.new("Frame")
+		frame.Size = UDim2.fromScale(1, 1)
+		frame.BackgroundColor3 = Color3.fromRGB(14, 16, 22)
+		frame.BackgroundTransparency = 0.15
+		frame.Parent = gui
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 10)
+		corner.Parent = frame
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = Color3.fromRGB(255, 190, 40)
+		stroke.Thickness = 2
+		stroke.Parent = frame
+		local title = Instance.new("TextLabel")
+		title.Name = "Judul"
+		title.BackgroundTransparency = 1
+		title.Position = UDim2.fromScale(0.04, 0.06)
+		title.Size = UDim2.fromScale(0.92, 0.52)
+		title.Font = Enum.Font.GothamBlack
+		title.TextScaled = true
+		title.TextColor3 = Color3.fromRGB(255, 196, 60)
+		title.Text = def.title
+		title.Parent = frame
+		local sub = Instance.new("TextLabel")
+		sub.Name = "Info"
+		sub.BackgroundTransparency = 1
+		sub.Position = UDim2.fromScale(0.04, 0.6)
+		sub.Size = UDim2.fromScale(0.92, 0.32)
+		sub.Font = Enum.Font.GothamMedium
+		sub.TextScaled = true
+		sub.TextColor3 = Color3.fromRGB(235, 235, 240)
+		sub.Text = def.sub
+		sub.Parent = frame
+		gui.Parent = pole
+
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "TeleportPrompt"
+		prompt.ActionText = def.action
+		prompt.ObjectText = "Teleport"
+		prompt.HoldDuration = 0.3
+		prompt.MaxActivationDistance = 10
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = pole
+		local target = def.target
+		prompt.Triggered:Connect(function(player: Player)
+			local ok, err = pcall(teleportTo, player, target)
+			if not ok then
+				warn("[Drag] teleport error: " .. tostring(err))
+			end
+		end)
+	end
+	folder.Parent = Workspace
+end
+
 -- ---------------------------------------------------------------- alur balapan
 
 local function reset(toPhase: string)
@@ -256,6 +596,7 @@ local function reset(toPhase: string)
 	stagedSince = {}
 	if toPhase == "idle" then
 		racers = {}
+		removeBot()
 		clearLamps()
 		setText("gerbang", "Judul", "FINIS")
 	end
@@ -268,9 +609,21 @@ local function finishRace()
 			winner = r
 		end
 	end
-	local count = 0
+	local count = if bot then 1 else 0
 	for _ in racers do
 		count += 1
+	end
+	local rival = bot
+	local rivalWins = rival ~= nil and (winner == nil or rival.et < (winner.et :: number))
+	if rivalWins then
+		winner = nil
+	end
+	if rival then
+		setText(
+			"menara",
+			"Jalur" .. rival.lane,
+			string.format("JALUR %d\n%s\n%.2f dtk", rival.lane, rival.name, rival.et)
+		)
 	end
 	for lane, r in racers do
 		local labelName = "Jalur" .. lane
@@ -280,6 +633,7 @@ local function finishRace()
 		elseif r.et then
 			local won = winner == r and count > 1
 			local isBest, reward = record(r, won)
+			racedEvent:Fire(r.player)
 			setText(
 				"menara",
 				labelName,
@@ -299,6 +653,8 @@ local function finishRace()
 				solo = count == 1,
 				best = isBest,
 				reward = reward,
+				rival = if rival then rival.name else nil,
+				rivalEt = if rival then rival.et else nil,
 			})
 		else
 			setText("menara", labelName, `JALUR {lane}\n{r.player.DisplayName}\nTIDAK FINIS`)
@@ -312,7 +668,11 @@ local function finishRace()
 			string.format("%s  %.2f", winner.player.DisplayName, winner.et :: number)
 		)
 	end
+	if winner == nil and rival and rivalWins then
+		setText("gerbang", "Judul", string.format("%s  %.2f", rival.name, rival.et))
+	end
 	refreshBoard()
+	cheer()
 	phase = "cooldown"
 	phaseAt = os.clock()
 end
@@ -331,6 +691,24 @@ local function startCountdown()
 			)
 		end
 	end
+	if DragConfig.BOT_ENABLED then
+		local only: Racer? = nil
+		local count = 0
+		for _, r in racers do
+			only = r
+			count += 1
+		end
+		if only and count == 1 then
+			local lane = if only.lane == 1 then 2 else 1
+			spawnBot(only, lane)
+			local spawned = bot
+			if spawned then
+				setText("menara", "Jalur" .. lane, `JALUR {lane}\n{spawned.name}\nSIAP`)
+				setLamp(lane, "Pre", true)
+				setLamp(lane, "Stage", true)
+			end
+		end
+	end
 	sendAll("ready")
 	task.spawn(function()
 		task.wait(1.2)
@@ -342,6 +720,9 @@ local function startCountdown()
 				if not r.foul then
 					setLamp(lane, "K" .. i, true)
 				end
+			end
+			if bot then
+				setLamp(bot.lane, "K" .. i, true)
 			end
 			sendAll("amber", i)
 			task.wait(DragConfig.AMBER_STEP)
@@ -360,6 +741,15 @@ local function startCountdown()
 		greenAt = os.clock()
 		phase = "racing"
 		phaseAt = greenAt
+		local running = bot
+		if running then
+			for i = 1, 3 do
+				setLamp(running.lane, "K" .. i, false)
+			end
+			setLamp(running.lane, "Hijau", true)
+			running.goAt = greenAt
+		end
+		cheer()
 		for _, r in racers do
 			if not r.foul then
 				send(r.player, "go")
@@ -687,6 +1077,7 @@ function DragService.start()
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		rewardLog[player] = nil
+		lastPortal[player] = nil
 		lastAction[player] = nil
 		local crewId = player:GetAttribute(SocialConfig.ATTR_CREW_ID)
 		if type(crewId) == "string" and crewId ~= "" and not crewOnline(crewId, player) then
@@ -698,6 +1089,8 @@ function DragService.start()
 		end
 	end)
 	task.spawn(runMusic)
+	buildPortals()
+	task.spawn(buildSpectators)
 end
 
 return DragService

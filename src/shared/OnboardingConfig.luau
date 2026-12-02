@@ -79,6 +79,13 @@ OnboardingConfig.SPOTS = {
 		position = Vector3.new(-120, 1, 962),
 	},
 	{
+		id = "bengkelMod",
+		icon = "🔧",
+		name = "Bengkel Modifikasi",
+		note = "Velg, sayap, lampu, dan mesin mobil",
+		position = Vector3.new(186, 1, 300),
+	},
+	{
 		id = "pasarMalam",
 		icon = "🏮",
 		name = "Pasar Malam",
