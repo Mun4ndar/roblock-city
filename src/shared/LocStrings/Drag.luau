@@ -34,6 +34,19 @@ local exact: { [string]: string } = {
 }
 
 local patterns: { { string } } = {
+	{ "{} DETIK", "{} SECONDS" },
+	{ "MENANG!  {}", "WIN!  {}" },
+	{ "FINIS  {}", "FINISH  {}" },
+	{
+		"{} km/j  •  reaksi {}  •  REKOR PRIBADI  •  {}",
+		"{} km/h  •  reaction {}  •  PERSONAL BEST  •  {}",
+	},
+	{
+		"{} km/j  •  reaksi {}  •  REKOR PRIBADI",
+		"{} km/h  •  reaction {}  •  PERSONAL BEST",
+	},
+	{ "{} km/j  •  reaksi {}  •  {}", "{} km/h  •  reaction {}  •  {}" },
+	{ "{} km/j  •  reaksi {}", "{} km/h  •  reaction {}" },
 	{ "JALUR {}", "LANE {}" },
 	{ "Mulai sendiri dalam {} detik", "Solo run starts in {} seconds" },
 	{ "Finis di {} stud", "Finish at {} studs" },

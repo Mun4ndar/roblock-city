@@ -103,6 +103,21 @@ function PromptTidyController.releaseAll()
 end
 
 function PromptTidyController.start()
+	-- Tombol prompt digambar di atas peta kecil (DisplayOrder 1) supaya tidak tertutup dan tetap bisa
+	-- ditekan saat posisinya jatuh di pojok kanan bawah; menu lain (4 ke atas) tetap di atasnya.
+	task.spawn(function()
+		local playerGui = player:WaitForChild("PlayerGui")
+		local function raise(child: Instance)
+			if child.Name == "ProximityPrompts" and child:IsA("ScreenGui") then
+				child.DisplayOrder = 2
+			end
+		end
+		for _, child in playerGui:GetChildren() do
+			raise(child)
+		end
+		playerGui.ChildAdded:Connect(raise)
+	end)
+
 	-- Di HP hotbar Roblox ada di bawah tengah layar dan menutupi tombol prompt yang muncul rendah
 	-- (mis. "Masuk" di pintu rumah): prompt digeser naik supaya tetap terlihat dan bisa ditekan.
 	if UserInputService.TouchEnabled then

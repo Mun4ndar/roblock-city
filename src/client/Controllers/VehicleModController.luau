@@ -898,13 +898,13 @@ local function buildGui()
 	footer.Name = "Footer"
 	footer.AnchorPoint = Vector2.new(0, 1)
 	footer.Position = UDim2.new(0, 12, 1, -10)
-	footer.Size = UDim2.new(1, -30, 0, 200)
+	footer.Size = UDim2.new(1, -30, 0, 184)
 	footer.BackgroundTransparency = 1
 	footer.Parent = panel
 
 	descLabel = Instance.new("TextLabel")
 	descLabel.BackgroundTransparency = 1
-	descLabel.Size = UDim2.new(1, 0, 0, 56)
+	descLabel.Size = UDim2.new(1, 0, 0, 40)
 	descLabel.Font = Enum.Font.GothamMedium
 	descLabel.TextSize = 14
 	descLabel.TextWrapped = true
@@ -917,13 +917,13 @@ local function buildGui()
 	statsFrame = Instance.new("Frame")
 	statsFrame.Name = "Stats"
 	statsFrame.BackgroundTransparency = 1
-	statsFrame.Position = UDim2.fromOffset(0, 58)
+	statsFrame.Position = UDim2.fromOffset(0, 42)
 	statsFrame.Size = UDim2.new(1, 0, 0, 40)
 	statsFrame.Parent = footer
 
 	actionButton = Instance.new("TextButton")
 	actionButton.Name = "Action"
-	actionButton.Position = UDim2.fromOffset(0, 104)
+	actionButton.Position = UDim2.fromOffset(0, 88)
 	actionButton.Size = UDim2.new(1, 0, 0, 52)
 	actionButton.BackgroundColor3 = C.accent
 	actionButton.Font = Enum.Font.GothamBlack
@@ -938,7 +938,7 @@ local function buildGui()
 
 	backButton = Instance.new("TextButton")
 	backButton.Name = "Back"
-	backButton.Position = UDim2.fromOffset(0, 160)
+	backButton.Position = UDim2.fromOffset(0, 144)
 	backButton.Size = UDim2.new(1, 0, 0, 38)
 	backButton.BackgroundColor3 = C.row
 	backButton.Font = Enum.Font.GothamBold
@@ -961,17 +961,20 @@ local function updateScale()
 		local k = math.clamp(camera.ViewportSize.Y / 560, 0.62, 1)
 		scale.Scale = k
 		panel.Size = UDim2.new(0, 330, 1 / k, 0)
-		-- di HP isi panel mulai di bawah tombol Roblox (sekitar 84 piksel layar, apa pun skalanya)
-		local top = if UserInputService.TouchEnabled then math.ceil(84 / k) else TOP
+		-- di HP isi panel mulai di bawah tombol Roblox (sekitar 62 piksel layar, apa pun skalanya);
+		-- uang dan nama mobil satu baris supaya daftar pilihan muat lebih banyak
+		local top = if UserInputService.TouchEnabled then math.ceil(62 / k) else TOP
 		header.Position = UDim2.fromOffset(16, top)
-		subHeader.Position = UDim2.fromOffset(16, top + 28)
-		moneyLabel.Position = UDim2.fromOffset(16, top + 48)
+		moneyLabel.Position = UDim2.fromOffset(16, top + 28)
+		moneyLabel.Size = UDim2.fromOffset(96, 20)
+		subHeader.Position = UDim2.fromOffset(114, top + 29)
+		subHeader.Size = UDim2.new(1, -114 - 76, 0, 18)
 		local closeButton = panel:FindFirstChild("Close")
 		if closeButton and closeButton:IsA("GuiObject") then
 			closeButton.Position = UDim2.new(1, -16, 0, top + 2)
 		end
-		list.Position = UDim2.fromOffset(12, top + 76)
-		list.Size = UDim2.new(1, -30, 1, -(top + 76) - 210)
+		list.Position = UDim2.fromOffset(12, top + 56)
+		list.Size = UDim2.new(1, -30, 1, -(top + 56) - 194)
 	end
 end
 
