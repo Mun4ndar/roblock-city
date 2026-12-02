@@ -27,6 +27,10 @@ CampConfig.CAST_COOLDOWN = 1.0
 CampConfig.CALL_COOLDOWN = 0.25
 CampConfig.SPAWN_RANGE = 130 -- NPC kemah hanya ada bila ada pemain sedekat ini
 CampConfig.DESPAWN_RANGE = 190
+CampConfig.BAG_RANGE = 150 -- tombol "Tas Kemah" muncul bila pemain sedekat ini dari pusat kemah
+CampConfig.ATTR_TOOL = "CampItem" -- atribut Tool barang kemah di hotbar (pancing/tenda/mie/mierebus/ember)
+CampConfig.TENT_DISTANCE = 10 -- tenda dipasang sejauh ini di depan pemain (pratinjau client memakai nilai sama)
+CampConfig.TENT_CLEAR = Vector3.new(9, 5, 9) -- ruang kosong yang dibutuhkan tenda
 
 export type Item = {
 	id: string,
@@ -113,6 +117,23 @@ function CampConfig.weightFor(fish: Fish, rod: string): number
 		return fish.weight * 2.5
 	end
 	return fish.weight
+end
+
+-- Titik tanah untuk tenda di depan pemain. Dipakai server (memasang) dan client (pratinjau) supaya sama.
+-- Hanya bagian yang bisa ditabrak yang dihitung (zona tak terlihat dan daun tembus diabaikan).
+function CampConfig.tentGround(rootCFrame: CFrame, ignore: { Instance }): (RaycastResult?, Vector3)
+	local flat = Vector3.new(rootCFrame.LookVector.X, 0, rootCFrame.LookVector.Z)
+	if flat.Magnitude < 0.1 then
+		flat = Vector3.new(0, 0, -1)
+	end
+	flat = flat.Unit
+	local target = rootCFrame.Position + flat * CampConfig.TENT_DISTANCE
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignore
+	params.RespectCanCollide = true
+	local hit = workspace:Raycast(target + Vector3.new(0, 12, 0), Vector3.new(0, -40, 0), params)
+	return hit, flat
 end
 
 function CampConfig.biteDelay(rod: string): (number, number)
