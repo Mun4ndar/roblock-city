@@ -44,6 +44,8 @@ local COLORS = {
 	stop = rgb(235, 80, 90),
 }
 local UPDATE_SECONDS = 0.1
+local QUICK_SIZE = 58 -- tombol HP dan tombol cepat di atasnya
+local QUICK_STEP = 66 -- jarak antar tombol cepat (ukuran penuh)
 
 local gui: ScreenGui
 local phoneButton: TextButton
@@ -70,6 +72,40 @@ local function corner(parent: Instance, radius: number)
 	local c = Instance.new("UICorner")
 	c.CornerRadius = UDim.new(0, radius)
 	c.Parent = parent
+end
+
+-- Tombol bulat bergaya tombol HP (gradasi, garis putih, bayangan). Ukuran penuh 58x58.
+local function roundButton(name: string, from: Color3, to: Color3): TextButton
+	local b = Instance.new("TextButton")
+	b.Name = name
+	b.AnchorPoint = Vector2.new(1, 0.5)
+	b.Size = UDim2.fromOffset(QUICK_SIZE, QUICK_SIZE)
+	b.BackgroundColor3 = Color3.new(1, 1, 1)
+	b.AutoButtonColor = false
+	b.Font = Enum.Font.FredokaOne
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.Text = ""
+	corner(b, 20)
+	local gradient = Instance.new("UIGradient")
+	gradient.Color = ColorSequence.new(from, to)
+	gradient.Rotation = 55
+	gradient.Parent = b
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.new(1, 1, 1)
+	stroke.Thickness = 2.5
+	stroke.Transparency = 0.25
+	stroke.Parent = b
+	local shadow = Instance.new("Frame")
+	shadow.Name = "Bayangan"
+	shadow.Size = UDim2.new(1, 0, 1, 0)
+	shadow.Position = UDim2.fromOffset(0, 4)
+	shadow.BackgroundColor3 = Color3.new(0, 0, 0)
+	shadow.BackgroundTransparency = 0.7
+	shadow.BorderSizePixel = 0
+	shadow.ZIndex = 0
+	corner(shadow, 20)
+	shadow.Parent = b
+	return b
 end
 
 local function label(props: { [string]: any }): TextLabel
@@ -249,6 +285,7 @@ end
 
 -- ---------------------------------------------------------------- halaman Misi
 
+local quickCount = 0 -- jumlah tombol cepat di atas tombol HP
 local missionHook: (() -> ())? = nil -- diisi PhoneController.onMissionTab
 
 local function claim(missionId: string)
@@ -497,35 +534,8 @@ local function buildGui()
 	gui.DisplayOrder = 6
 
 	-- Tombol HP di tepi kanan (kanan bawah = tombol lompat di HP sungguhan).
-	phoneButton = button({
-		Name = "OpenPhone",
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -10, 0.42, 0),
-		Size = UDim2.fromOffset(58, 58),
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		AutoButtonColor = false,
-		Text = "",
-	})
-	corner(phoneButton, 20)
-	local buttonGradient = Instance.new("UIGradient")
-	buttonGradient.Color = ColorSequence.new(rgb(86, 132, 255), rgb(150, 90, 255))
-	buttonGradient.Rotation = 55
-	buttonGradient.Parent = phoneButton
-	local buttonStroke = Instance.new("UIStroke")
-	buttonStroke.Color = Color3.new(1, 1, 1)
-	buttonStroke.Thickness = 2.5
-	buttonStroke.Transparency = 0.25
-	buttonStroke.Parent = phoneButton
-	local shadow = Instance.new("Frame")
-	shadow.Name = "Bayangan"
-	shadow.Size = UDim2.new(1, 0, 1, 0)
-	shadow.Position = UDim2.fromOffset(0, 4)
-	shadow.BackgroundColor3 = Color3.new(0, 0, 0)
-	shadow.BackgroundTransparency = 0.7
-	shadow.BorderSizePixel = 0
-	shadow.ZIndex = 0
-	corner(shadow, 20)
-	shadow.Parent = phoneButton
+	phoneButton = roundButton("OpenPhone", rgb(86, 132, 255), rgb(150, 90, 255))
+	phoneButton.Position = UDim2.new(1, -10, 0.42, 0)
 	buildPhoneIcon(phoneButton)
 	UiScale.attach(phoneButton)
 	phoneButton.Parent = gui
@@ -763,6 +773,40 @@ end
 
 function PhoneController.addApp(icon: string, name: string | (() -> string), open: () -> ())
 	table.insert(apps, { icon = icon, name = name, open = open })
+end
+
+-- Tombol cepat bulat di ATAS tombol HP (bergaya sama), mis. Teleport. Tombol ke-n naik n langkah.
+-- Ketuk = tutup HP lalu jalankan `open`.
+function PhoneController.addQuickButton(
+	name: string,
+	icon: string,
+	from: Color3,
+	to: Color3,
+	open: () -> ()
+)
+	quickCount += 1
+	local slot = quickCount
+	local b = roundButton(name, from, to)
+	-- Ikon di label anak (bukan Text tombol) supaya garis tepi tombol tetap sama dengan tombol HP.
+	local iconLabel = Instance.new("TextLabel")
+	iconLabel.Name = "Ikon"
+	iconLabel.BackgroundTransparency = 1
+	iconLabel.Size = UDim2.fromScale(1, 1)
+	iconLabel.Font = Enum.Font.FredokaOne
+	iconLabel.TextSize = 30
+	iconLabel.TextColor3 = Color3.new(1, 1, 1)
+	iconLabel.Text = icon
+	iconLabel.ZIndex = 5
+	iconLabel.Parent = b
+	UiScale.attach(b)
+	UiScale.onChange(function(value: number)
+		b.Position = UDim2.new(1, -10, 0.42, -QUICK_STEP * slot * value)
+	end)
+	b.Activated:Connect(function()
+		phone.Visible = false
+		open()
+	end)
+	b.Parent = gui
 end
 
 function PhoneController.init()
