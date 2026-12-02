@@ -39,6 +39,8 @@ export type Group = {
 	folder: string, -- jalur dari Workspace.Map, mis. "InteriorGedung.menaraBiru" (boleh kosong bila origin diisi)
 	origin: Vector3?, -- titik acuan di dunia (permukaan lantai) bila ruangan tidak punya part "Lantai"
 	radius: number,
+	hideNear: Vector3?, -- NPC disembunyikan saat ada pemain dalam hideRadius dari titik ini (area modifikasi)
+	hideRadius: number?,
 	spots: { Spot },
 }
 
@@ -713,6 +715,8 @@ table.insert(GROUPS, {
 	folder = "",
 	origin = Vector3.new(160, 1, 297),
 	radius = 90,
+	hideNear = Vector3.new(195, 1, 303), -- VehicleConfig.MOD_POSITION
+	hideRadius = 24,
 	spots = {
 		spot("Bang Joni", "montir", { at = V(0, 0), face = "E" }),
 	},

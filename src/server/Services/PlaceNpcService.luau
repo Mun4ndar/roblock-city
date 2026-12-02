@@ -25,17 +25,16 @@ local PlaceNpcService = {}
 
 local rgb = Color3.fromRGB
 
-local ANIM_IDLE = "rbxassetid://507766388"
-local ANIM_SIT = "rbxassetid://2506281703"
-local ANIM_TYPE = "rbxassetid://75023251394352"
-local ANIM_WAVE = "rbxassetid://507770239"
+local ANIM_IDLE = "rbxassetid://180435571" -- animasi bawaan rig R6 (klasik)
+local ANIM_SIT = "rbxassetid://178130996"
+local ANIM_WAVE = "rbxassetid://128777973"
 
 local CHECK_SECONDS = 2
 local TICK_SECONDS = 0.7
 local GREET_DISTANCE = 10
 local FORGET_DISTANCE = 18
 local TURN_DISTANCE = 14
-local SIT_OFFSET = 0.9
+local SIT_OFFSET = 1.3
 local FOLDER_NAME = "NpcTempat"
 
 local DIRECTIONS: { [string]: Vector3 } = {
@@ -80,6 +79,8 @@ type Cluster = {
 	resolve: () -> { RuntimeSpot },
 	active: { Active },
 	spawned: boolean,
+	hideNear: Vector3?,
+	hideRadius: number?,
 }
 
 local clusters: { Cluster } = {}
@@ -289,7 +290,7 @@ local function ensurePrototype(): Model?
 	local ok, model = pcall(function(): Model
 		return Players:CreateHumanoidModelFromDescription(
 			Instance.new("HumanoidDescription"),
-			Enum.HumanoidRigType.R15
+			Enum.HumanoidRigType.R6
 		)
 	end)
 	if not ok or typeof(model) ~= "Instance" then
@@ -311,9 +312,15 @@ local function ensurePrototype(): Model?
 	if head then
 		for _, d in head:GetChildren() do
 			if d:IsA("Decal") then
-				d:Destroy() -- wajah senyum digambar FaceService
+				d:Destroy()
 			end
 		end
+		-- wajah senyum klasik (FaceService melewati kepala yang sudah punya Decal)
+		local face = Instance.new("Decal")
+		face.Name = "face"
+		face.Texture = "rbxasset://textures/face.png"
+		face.Face = Enum.NormalId.Front
+		face.Parent = head
 	end
 	prototype = model
 	return model
@@ -639,12 +646,9 @@ local function spawnNpc(spot: RuntimeSpot): Active?
 		end
 	end
 
-	local scale = if spot.child then 0.78 else (1 + ((seed % 5) - 2) * 0.015)
-	for _, name in { "BodyHeightScale", "BodyWidthScale", "BodyDepthScale", "HeadScale" } do
-		local value = humanoid:FindFirstChild(name)
-		if value and value:IsA("NumberValue") then
-			value.Value = scale
-		end
+	local scale = if spot.child then 0.78 else 1
+	if spot.child then
+		model:ScaleTo(scale)
 	end
 
 	for _, d in model:GetDescendants() do
@@ -660,7 +664,7 @@ local function spawnNpc(spot: RuntimeSpot): Active?
 	if spot.sitting then
 		y += SIT_OFFSET * scale
 	else
-		y += humanoid.HipHeight * scale + rootPart.Size.Y * scale / 2
+		y += (2 + rootPart.Size.Y / 2) * scale -- R6: tungkai 2 + setengah akar
 	end
 	local base = lookAt(Vector3.new(spot.position.X, y, spot.position.Z), spot.direction)
 	model:PivotTo(base)
@@ -669,7 +673,7 @@ local function spawnNpc(spot: RuntimeSpot): Active?
 
 	local animator = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator")
 	animator.Parent = humanoid
-	local idleId = if spot.sitting then (if spot.typing then ANIM_TYPE else ANIM_SIT) else ANIM_IDLE
+	local idleId = if spot.sitting then ANIM_SIT else ANIM_IDLE
 	local idle = loadTrack(animator, idleId, Enum.AnimationPriority.Action, true)
 	idle:Play(0)
 	idle.TimePosition = (seed % 10) / 10 * math.max(idle.Length, 0.1) -- NPC tidak bergerak serempak
@@ -754,6 +758,14 @@ local function spawnCluster(cluster: Cluster)
 end
 
 local function tickCluster(cluster: Cluster)
+	local hideNear = cluster.hideNear
+	if hideNear and container then
+		-- menu modifikasi: NPC bengkel disembunyikan selama ada pemain di area mobil modifikasi
+		local hide = playersNear(hideNear, cluster.hideRadius or 24)
+		for _, npc in cluster.active do
+			npc.model.Parent = if hide then nil else container
+		end
+	end
 	for _, npc in cluster.active do
 		if npc.model.Parent == nil then
 			continue
@@ -835,6 +847,8 @@ function PlaceNpcService.init()
 			end,
 			active = {},
 			spawned = false,
+			hideNear = group.hideNear,
+			hideRadius = group.hideRadius,
 		})
 	end
 	table.insert(clusters, {
