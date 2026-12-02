@@ -72,7 +72,7 @@ local patterns: { { string } } = {
 	{ "HAMPIR!  {}", "SO CLOSE!  {}" },
 	{ "Waktu {}: {} dtk", "{} time: {} s" },
 	{ "🔥 Kerja beruntun x{}! Bonus +{}", "🔥 Work streak x{}! Bonus +{}" },
-	{ "{} (kurang {})", "{} (need {} more)" },
+	{ "{}\nkurang {}", "{}\nneed {} more" },
 	{
 		"Uangmu kurang {}. Kerja, balapan drag, dan misi harian menambah uang!",
 		"You need {} more. Jobs, drag races and daily missions earn money!",

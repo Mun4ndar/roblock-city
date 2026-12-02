@@ -104,10 +104,12 @@ local function refresh()
 			-- uang kurang: tunjukkan sisa yang perlu dikumpulkan supaya pemain punya target jelas
 			button.Text = if affordable or type(money) ~= "number"
 				then "Beli " .. Format.money(def.price)
-				else `{Format.money(def.price)} (kurang {Format.money(def.price - money)})`
+				else Format.money(def.price) .. "\nkurang " .. Format.money(def.price - money)
 			button.BackgroundColor3 = if affordable then COLORS.buy else COLORS.locked
 			button.TextColor3 = COLORS.text
 		end
+		-- dua baris (harga + kekurangan) memakai huruf lebih kecil agar muat di tombol HP
+		button.TextSize = if string.find(button.Text, "\n", 1, true) then 14 else 18
 	end
 end
 
