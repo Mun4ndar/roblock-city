@@ -36,7 +36,7 @@ local FORGET_DISTANCE = 18
 local TURN_DISTANCE = 14
 local SIT_OFFSET = 1.3
 local FOLDER_NAME = "NpcTempat"
-local DESK_LIFT = 0 -- tinggi petugas meja sudah benar setelah PrimaryPart diperbaiki (dulu 1.4 menutupi NPC yang tenggelam)
+local DESK_LIFT = 0 -- (dulu 1.4 untuk menutupi NPC yang tenggelam; kini tinggi sudah benar) petugas meja berdiri agak naik supaya dada dan kepala terlihat di atas meja tinggi
 
 local DIRECTIONS: { [string]: Vector3 } = {
 	N = Vector3.new(0, 0, -1),
@@ -339,7 +339,6 @@ local function ensurePrototype(): Model?
 				d:Destroy()
 			end
 		end
-		-- wajah senyum klasik (FaceService melewati kepala yang sudah punya Decal)
 		local face = Instance.new("Decal")
 		face.Name = "face"
 		face.Texture = "rbxasset://textures/face.png"
@@ -688,10 +687,11 @@ local function spawnNpc(spot: RuntimeSpot): Active?
 	if spot.sitting then
 		y += SIT_OFFSET * scale
 	else
-		y += (2 + rootPart.Size.Y / 2) * scale -- R6: tungkai 2 + setengah akar
+		y += (2 + rootPart.Size.Y / 2) * scale
 	end
 	local base = lookAt(Vector3.new(spot.position.X, y, spot.position.Z), spot.direction)
-	-- rig R6 bawaan memakai Head sebagai PrimaryPart: tanpa baris ini PivotTo menaruh KEPALA di tinggi akar
+	-- rig R6 bawaan memakai Head sebagai PrimaryPart: tanpa baris ini PivotTo menaruh KEPALA di tinggi
+	-- badan sehingga NPC tenggelam 1,5 stud (kaki masuk lantai, tertutup meja, duduk menembus kursi)
 	model.PrimaryPart = rootPart
 	model:PivotTo(base)
 	rootPart.Anchored = true
@@ -786,7 +786,6 @@ end
 local function tickCluster(cluster: Cluster)
 	local hideNear = cluster.hideNear
 	if hideNear and container then
-		-- menu modifikasi: NPC bengkel disembunyikan selama ada pemain di area mobil modifikasi
 		local hide = playersNear(hideNear, cluster.hideRadius or 24)
 		for _, npc in cluster.active do
 			npc.model.Parent = if hide then nil else container
@@ -877,7 +876,6 @@ function PlaceNpcService.init()
 			hideRadius = group.hideRadius,
 		})
 	end
-	-- tiap bangunan Kompleks (Pos Polisi, Kantor Pekerjaan, Toko Kota, Butik) = satu kelompok sendiri
 	local kompleks = mapPath(Config.KOMPLEKS_PATH)
 	if kompleks then
 		for _, building in kompleks:GetChildren() do
