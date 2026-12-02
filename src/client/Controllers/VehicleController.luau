@@ -14,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Net = require(Shared:WaitForChild("Net"))
 local VehicleConfig = require(Shared:WaitForChild("VehicleConfig"))
+local ModConfig = require(Shared:WaitForChild("VehicleModConfig"))
 local FuelConfig = require(Shared:WaitForChild("FuelConfig"))
 
 type VehicleDef = VehicleConfig.VehicleDef
@@ -120,6 +121,8 @@ local function step(dt: number)
 		return
 	end
 	local def = d.def
+	local tier =
+		ModConfig.engineTier(chassis.Parent and chassis.Parent:GetAttribute(ModConfig.ATTR_ENGINE))
 	-- Gas + belok bersamaan (W+D atau thumbstick miring) memberi 0,7 pada tiap sumbu
 	-- karena vektor gerak dinormalkan; kalikan supaya tetap bisa gas/belok penuh.
 	local throttle = math.clamp(d.seat.ThrottleFloat * 1.42, -1, 1)
@@ -151,15 +154,15 @@ local function step(dt: number)
 		if speed < -3 then
 			accel = def.brake -- sedang mundur: rem dulu
 		else
-			target = def.maxSpeed * throttle
-			accel = def.acceleration
+			target = def.maxSpeed * tier.speed * throttle
+			accel = def.acceleration * tier.accel
 		end
 	elseif throttle < -0.05 then
 		if speed > 3 then
 			accel = def.brake
 		else
 			target = def.reverseSpeed * throttle
-			accel = def.acceleration
+			accel = def.acceleration * tier.accel
 		end
 	end
 	for _, motor in d.motors do

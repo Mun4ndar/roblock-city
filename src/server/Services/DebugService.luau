@@ -7,6 +7,7 @@
 --   Debug:Invoke("clock", jam)             -- setel jam dunia (0-24)
 --   Debug:Invoke("pemula", player, detik)   -- ulangi Misi Pemula dari awal; detik = waktu main (opsional)
 --   Debug:Invoke("costume", player, "naga_api") -- pakai costume tanpa membeli (uji tampilan)
+--   Debug:Invoke("snapshot", player) / ("restore", player) -- simpan lalu kembalikan uang + kendaraan (uji bengkel)
 --   Debug:Invoke("clear", player, "business") -- kosongkan satu bagian data (terisi ulang saat masuk lagi)
 
 local RunService = game:GetService("RunService")
@@ -22,7 +23,52 @@ local UniformService = require(script.Parent:WaitForChild("UniformService"))
 
 local DebugService = {}
 
+-- Uji aman di profil asli pemain: snapshot menyimpan uang + kendaraan, restore mengembalikannya.
+local snapshots: { [Player]: { money: number, vehicles: any } } = {}
+
+local function deepCopy(value: any): any
+	if type(value) ~= "table" then
+		return value
+	end
+	local copy = {}
+	for k, v in value do
+		copy[k] = deepCopy(v)
+	end
+	return copy
+end
+
+local function handleSnapshot(command: any, a: any): any
+	if typeof(a) ~= "Instance" or not a:IsA("Player") then
+		return nil
+	end
+	local data: any = DataService.getData(a)
+	if data == nil then
+		return false
+	end
+	if command == "snapshot" then
+		snapshots[a] = { money = data.money, vehicles = deepCopy(data.vehicles) }
+		return true
+	elseif command == "restore" then
+		local s = snapshots[a]
+		if s == nil then
+			return false
+		end
+		data.vehicles = deepCopy(s.vehicles)
+		local diff = s.money - data.money
+		if diff > 0 then
+			EconomyService.addMoney(a, diff, "debug")
+		elseif diff < 0 then
+			EconomyService.trySpend(a, -diff, "debug")
+		end
+		return true
+	end
+	return nil
+end
+
 local function handle(command: any, a: any, b: any, c: any): any
+	if command == "snapshot" or command == "restore" then
+		return handleSnapshot(command, a)
+	end
 	if
 		command == "money"
 		and typeof(a) == "Instance"

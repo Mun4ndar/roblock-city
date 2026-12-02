@@ -117,6 +117,16 @@ export type OwnedVehicle = {
 	boughtAt: number, -- os.time() saat dibeli
 	paint: number?, -- indeks VehicleConfig.PAINTS; nil/0 = warna asli
 	rim: number?, -- indeks VehicleConfig.RIMS; nil/0 = velg asli
+	-- Bengkel Modifikasi (lihat VehicleModConfig): model velg, sayap, lampu biled, lampu RGB, tingkat mesin,
+	-- kaca film, knalpot, dan set pilihan yang sudah dibeli ("kategori:pilihan" -> true).
+	rs: string?,
+	sp: string?,
+	li: string?,
+	rg: string?,
+	en: number?,
+	ti: number?,
+	ex: string?,
+	un: { [string]: boolean }?,
 }
 
 -- Balasan semua remote kendaraan.

@@ -43,6 +43,15 @@ SPECS = {
                   deck=[(0, 2.0), (0.12, 2.45), (0.4, 3.1), (0.8, 3.3), (1, 3.2)],
                   ta=0.4, tra=0.52, trb=0.64, tb=0.76, noseW=0.62, tailW=0.72, lipF=0.45, lipR=0.4,
                   wf=1.4, wr=1.7, spokesF=10, spokesR=10, slick=False),
+    "pajera": dict(L=17.6, W=6.75, wb=10.3, r=1.5, track=2.6, zb=1.15, roof=6.45,
+                   deck=[(0, 3.4), (0.07, 3.85), (0.27, 4.5), (0.88, 4.7), (1, 4.6)],
+                   ta=0.28, tra=0.38, trb=0.88, tb=0.985, noseW=0.86, tailW=0.9, lipF=0.5, lipR=0.45,
+                   wf=1.1, wr=1.7, spokesF=6, spokesR=6, slick=True),
+    "innofa": dict(L=17.5, W=6.75, wb=10.1, r=1.35, track=2.6, zb=1.0, roof=6.5,
+                   deck=[(0, 3.15), (0.08, 3.55), (0.26, 4.2), (0.9, 4.4), (1, 4.3)],
+                   ta=0.27, tra=0.37, trb=0.9, tb=0.985, noseW=0.84, tailW=0.88, lipF=0.45, lipR=0.45,
+                   wf=1.2, wr=1.2, spokesF=5, spokesR=5, slick=False),
+
 }
 
 
@@ -266,7 +275,7 @@ def tire_obj(name, r, w, slick):
     return ob
 
 
-def rim_obj(name, r, w, spokes, style="mesh", deep=0.0):
+def rim_obj(name, r, w, spokes, style="mesh", deep=0.0, pair=0.0):
     """Velg simetris dua sisi. style: mesh (jari lebar), star (jari ramping), disc (cakram dengan lubang)."""
     lx, lr = 0.5, 0.6
     bm = bmesh.new()
@@ -278,13 +287,15 @@ def rim_obj(name, r, w, spokes, style="mesh", deep=0.0):
         x_in = sx * (lx - 0.2 - deep)
         xa, xb = min(x_in, x_out), max(x_in, x_out)
         for i in range(spokes):
-            th = 2 * math.pi * i / spokes + math.pi / 2
-            if style == "star":
-                spoke(bm, th, xa, xb, 0.1, lr - 0.08, 0.07, 0.035)
-            elif style == "mesh":
-                spoke(bm, th, xa, xb, 0.1, lr - 0.08, 0.1, 0.07)
-            else:
-                spoke(bm, th, xa, xb, 0.12, lr - 0.06, 0.16, 0.1)
+            base = 2 * math.pi * i / spokes + math.pi / 2
+            for th in ([base] if not pair else [base - pair, base + pair]):
+                k = 0.55 if pair else 1.0
+                if style == "star":
+                    spoke(bm, th, xa, xb, 0.1, lr - 0.08, 0.07 * k, 0.035 * k)
+                elif style == "mesh":
+                    spoke(bm, th, xa, xb, 0.1, lr - 0.08, 0.1 * k, 0.07 * k)
+                else:
+                    spoke(bm, th, xa, xb, 0.12, lr - 0.06, 0.16 * k, 0.1 * k)
         cap = [(sx * (lx - 0.27 - deep), 0.0), (sx * (lx - 0.27 - deep), 0.12), (sx * (lx - 0.22 - deep), 0.15),
                (sx * (lx - 0.1 - deep), 0.15), (sx * (lx - 0.07 - deep), 0.12), (sx * (lx - 0.07 - deep), 0.0)]
         lathe(bm, cap, seg=20)
@@ -488,7 +499,52 @@ def kit_super(s, ns, objs):
     ns["trim"].append(box("diff", (0, y_rear - 0.2, s["zb"] + 0.4), (W * 0.65, 0.9, 0.6), 0.1))
 
 
-KITS = {"jaz": kit_jaz, "drift": kit_drift, "rally": kit_rally, "super": kit_super}
+def kit_pajera(s, ns, objs):
+    L, W, half = s["L"], s["W"], s["W"] / 2
+    y_rear, y_front = L / 2, -L / 2
+    zdt = s["deck"][-1][1]
+    zr = s["roof"]
+    # gril depan hitam bertingkat + palang krom
+    ns["trim"].append(box("gr", (0, y_front + 0.2, s["deck"][0][1] - 0.7), (W * 0.5, 0.5, 0.9), 0.1))
+    ns["grille"].append(box("gc1", (0, y_front + 0.02, s["deck"][0][1] - 0.5), (W * 0.46, 0.4, 0.12), 0.04))
+    ns["grille"].append(box("gc2", (0, y_front + 0.02, s["deck"][0][1] - 0.95), (W * 0.46, 0.4, 0.12), 0.04))
+    # fender flare lebar (aksesori hitam di atas roda)
+    wy = s["wb"] / 2
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            ns["trim"].append(box("flare", (sx * (half + 0.05), sy * wy, s["r"] * 2 + 0.25), (0.35, s["r"] * 2.3, 0.35), 0.08))
+        ns["trim"].append(box("rail", (sx * half * 0.74, 0.5, zr + 0.18), (0.18, L * 0.5, 0.22), 0.05))
+    # sayap besar dan wheelie bar
+    for sx in (-1, 1):
+        ns["spoiler"].append(box("up", (sx * 2.0, y_rear - 0.5, zr + 0.5), (0.2, 0.9, 1.2), 0.04))
+        ns["spoiler"].append(box("ep", (sx * 2.9, y_rear - 0.3, zr + 1.1), (0.08, 1.1, 0.6), 0.02))
+        ns["extra"].append(rod("wb1", (sx * 1.3, y_rear - 3.6, s["zb"] + 0.4), (sx * 1.3, y_rear + 3.2, 0.75), 0.11))
+        ns["extra"].append(cylinder_x("wbw", (sx * 1.3, y_rear + 3.2, 0.5), 0.5, 0.45, 16, bevel=0.08))
+        ns["grille"].append(rod("exh", (sx * half * 0.45, y_rear - 1.0, s["zb"] + 0.45), (sx * half * 0.45, y_rear + 0.35, s["zb"] + 0.4), 0.28, 12))
+    ns["spoiler"].append(box("wing", (0, y_rear - 0.1, zr + 1.15), (5.6, 1.1, 0.13), 0.04))
+    ns["extra"].append(rod("wbx", (-1.3, y_rear + 3.15, 0.82), (1.3, y_rear + 3.15, 0.82), 0.09))
+
+
+def kit_innofa(s, ns, objs):
+    L, W, half = s["L"], s["W"], s["W"] / 2
+    y_rear, y_front = L / 2, -L / 2
+    zdn = s["deck"][0][1]
+    zr = s["roof"]
+    # gril krom besar (ciri "cumi darat"): trapesium lebar dengan bilah horizontal
+    ns["grille"].append(box("gbig", (0, y_front + 0.04, zdn - 0.75), (W * 0.62, 0.35, 1.2), 0.1))
+    for k in range(3):
+        ns["trim"].append(box("gs%d" % k, (0, y_front - 0.05, zdn - 0.4 - k * 0.38), (W * 0.58, 0.2, 0.12), 0.03))
+    ns["grille"].append(box("gbar", (0, y_front - 0.05, zdn - 1.45), (W * 0.64, 0.3, 0.14), 0.04))
+    # lampu mengalir ke sisi (dipanjangkan di bagian Headlight oleh lamp_shape); rel atap + spoiler atap
+    for sx in (-1, 1):
+        ns["trim"].append(box("rail", (sx * half * 0.72, 0.8, zr + 0.18), (0.2, L * 0.55, 0.22), 0.05))
+        ns["grille"].append(box("chr", (sx * (half + 0.02), 0.6, s["zb"] + 1.7), (0.1, 5.5, 0.15), 0.03))
+    ns["spoiler"].append(box("rs", (0, y_rear - 0.5, zr - 0.2), (W * 0.62, 1.1, 0.16), 0.05))
+    ns["trim"].append(box("bump", (0, y_rear - 0.1, s["zb"] + 0.55), (W * 0.74, 0.7, 0.7), 0.1))
+    ns["grille"].append(rod("exh", (half * 0.5, y_rear - 0.9, s["zb"] + 0.4), (half * 0.5, y_rear + 0.25, s["zb"] + 0.38), 0.2, 10))
+
+
+KITS = {"jaz": kit_jaz, "drift": kit_drift, "rally": kit_rally, "super": kit_super, "pajera": kit_pajera, "innofa": kit_innofa}
 
 
 def export_car(key):

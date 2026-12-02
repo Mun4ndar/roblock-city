@@ -9,6 +9,7 @@ local ORDER = {
 	"DayNightController",
 	"VehicleController",
 	"VehicleUiController",
+	"VehicleSoundController",
 	"VehicleModController",
 	"BeaconController",
 	"VehicleEffectsController",

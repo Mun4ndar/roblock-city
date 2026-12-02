@@ -667,7 +667,9 @@ function VehicleBuilder.build(def: VehicleDef, options: BuildOptions?): Model
 				if not wheel:IsA("BasePart") then
 					continue
 				end
-				local wheelSource = if wheelRearSource and wheel.Position.Z > 0 then wheelRearSource else wheelSource
+				local wheelSource = if wheelRearSource and wheel.Position.Z > 0
+					then wheelRearSource
+					else wheelSource
 				local wheelRef = wheelSource:FindFirstChild("WheelRef") :: BasePart
 				wheel.Transparency = 1
 				for _, child in wheel:GetChildren() do
