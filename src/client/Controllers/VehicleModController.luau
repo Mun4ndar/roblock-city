@@ -11,7 +11,6 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -414,7 +413,7 @@ function refresh()
 		local item = items[itemIndex]
 		if item then
 			descLabel.Text = item.desc
-			local status, _, equipped = itemStatus(item, entry, cat.id)
+			local _, _, equipped = itemStatus(item, entry, cat.id)
 			if cat.id == "engine" then
 				local d = item.data
 				statBar(statsFrame, 0, "KECEPATAN", (d.speed - 1) / 0.3 + 0.08)
@@ -643,7 +642,6 @@ function VehicleModController.open(prompt: ProximityPrompt?)
 	local center = vehicle:GetPivot().Position + Vector3.new(0, 2.5, 0)
 	camFocus = center
 	cam.tx, cam.ty, cam.tz = center.X, center.Y, center.Z
-	local start = camera.CFrame.Position - center
 	setFocus("side")
 	renderConn = RunService.RenderStepped:Connect(updateCamera)
 	ContextActionService:BindActionAtPriority(

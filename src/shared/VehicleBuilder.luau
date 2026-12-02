@@ -667,10 +667,10 @@ function VehicleBuilder.build(def: VehicleDef, options: BuildOptions?): Model
 				if not wheel:IsA("BasePart") then
 					continue
 				end
-				local wheelSource = if wheelRearSource and wheel.Position.Z > 0
+				local source = if wheelRearSource and wheel.Position.Z > 0
 					then wheelRearSource
 					else wheelSource
-				local wheelRef = wheelSource:FindFirstChild("WheelRef") :: BasePart
+				local ref = source:FindFirstChild("WheelRef") :: BasePart
 				wheel.Transparency = 1
 				for _, child in wheel:GetChildren() do
 					if child:IsA("BasePart") then
@@ -688,16 +688,16 @@ function VehicleBuilder.build(def: VehicleDef, options: BuildOptions?): Model
 				-- Roda kanan = roda kiri diputar setengah lingkaran.
 				-- Atribut OuterPlusX: sisi luar roda templat menghadap +X (hasil impor FBX tercermin),
 				-- jadi roda kiri yang diputar, bukan roda kanan.
-				local flipSide = if wheelSource:GetAttribute("OuterPlusX") == true
+				local flipSide = if source:GetAttribute("OuterPlusX") == true
 					then wheel.Position.X < 0
 					else wheel.Position.X > 0
 				local side = if flipSide then CFrame.Angles(0, math.pi, 0) else CFrame.new()
-				for _, piece in wheelSource:GetChildren() do
+				for _, piece in source:GetChildren() do
 					if piece:IsA("MeshPart") then
 						local clone = piece:Clone()
 						clone.CFrame = CFrame.new(wheelAt)
 							* side
-							* wheelRef.CFrame:ToObjectSpace(piece.CFrame)
+							* ref.CFrame:ToObjectSpace(piece.CFrame)
 						clone.Anchored = static
 						clone.Massless = true
 						clone.CanCollide = false
