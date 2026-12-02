@@ -36,6 +36,7 @@ local FORGET_DISTANCE = 18
 local TURN_DISTANCE = 14
 local SIT_OFFSET = 1.3
 local FOLDER_NAME = "NpcTempat"
+local DESK_LIFT = 1.4 -- petugas meja berdiri agak naik supaya dada dan kepala terlihat di atas meja tinggi
 
 local DIRECTIONS: { [string]: Vector3 } = {
 	N = Vector3.new(0, 0, -1),
@@ -193,10 +194,17 @@ local function resolveFolder(group: Config.Group): { RuntimeSpot }
 			end
 			if best and bestDistance < 14 then
 				used[best] = true
-				position =
+				local seatPos =
 					Vector3.new(best.Position.X, best.Position.Y + best.Size.Y / 2, best.Position.Z)
-				direction = seatFacing(best, folder) or directionOf(spot, position, origin)
-				sitting = true
+				direction = seatFacing(best, folder) or directionOf(spot, seatPos, origin)
+				if spot.typing then
+					-- petugas meja: berdiri di samping kursi (kalau duduk, badannya tertutup meja tinggi)
+					local x, z = seatPos.X + 3.2, seatPos.Z
+					position = Vector3.new(x, groundY(x, z, origin.Y) + DESK_LIFT, z)
+				else
+					position = seatPos
+					sitting = true
+				end
 			end
 		elseif spot.at then
 			local x, z = origin.X + spot.at.X, origin.Z + spot.at.Y
@@ -213,7 +221,7 @@ local function resolveFolder(group: Config.Group): { RuntimeSpot }
 				position = position,
 				direction = direction,
 				sitting = sitting,
-				typing = sitting and spot.typing == true,
+				typing = false,
 				outfit = nil,
 			})
 		end
@@ -228,12 +236,8 @@ local function isWoman(name: string): boolean
 		or string.sub(name, 1, 4) == "Kak "
 end
 
-local function kompleksMarkers(): { BasePart }
+local function kompleksMarkers(root: Instance): { BasePart }
 	local list: { BasePart } = {}
-	local root = mapPath(Config.KOMPLEKS_PATH)
-	if root == nil then
-		return list
-	end
 	for _, d in root:GetDescendants() do
 		if d:IsA("BasePart") and (string.sub(d.Name, 1, 4) == "Npc_" or d.Name == "Slot_kasir") then
 			table.insert(list, d)
@@ -242,9 +246,29 @@ local function kompleksMarkers(): { BasePart }
 	return list
 end
 
-local function resolveKompleks(): { RuntimeSpot }
+-- sudah ada NPC lain (layanan toko/Kompleks) di titik itu: jangan dobel
+local function alreadyStaffed(marker: BasePart): boolean
+	local parent = marker.Parent
+	if parent then
+		for _, d in parent:GetChildren() do
+			if d:IsA("Model") and d:FindFirstChildOfClass("Humanoid") then
+				local p = d:GetPivot().Position
+				local flat = Vector3.new(p.X - marker.Position.X, 0, p.Z - marker.Position.Z)
+				if flat.Magnitude < 3 then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+
+local function resolveKompleks(root: Instance): { RuntimeSpot }
 	local result: { RuntimeSpot } = {}
-	for _, marker in kompleksMarkers() do
+	for _, marker in kompleksMarkers(root) do
+		if alreadyStaffed(marker) then
+			continue
+		end
 		local name: string
 		local role: string
 		local outfit: string? = nil
@@ -816,8 +840,8 @@ local function folderCenter(path: string, origin: Vector3?): Vector3?
 	return if folder then floorOrigin(folder) else nil
 end
 
-local function kompleksCenter(): Vector3?
-	local markers = kompleksMarkers()
+local function kompleksCenter(root: Instance): Vector3?
+	local markers = kompleksMarkers(root)
 	if #markers == 0 then
 		return nil
 	end
@@ -851,14 +875,26 @@ function PlaceNpcService.init()
 			hideRadius = group.hideRadius,
 		})
 	end
-	table.insert(clusters, {
-		id = "Kompleks",
-		center = kompleksCenter,
-		radius = Config.KOMPLEKS_RADIUS,
-		resolve = resolveKompleks,
-		active = {},
-		spawned = false,
-	})
+	-- tiap bangunan Kompleks (Pos Polisi, Kantor Pekerjaan, Toko Kota, Butik) = satu kelompok sendiri
+	local kompleks = mapPath(Config.KOMPLEKS_PATH)
+	if kompleks then
+		for _, building in kompleks:GetChildren() do
+			if #kompleksMarkers(building) > 0 then
+				table.insert(clusters, {
+					id = "Kompleks." .. building.Name,
+					center = function()
+						return kompleksCenter(building)
+					end,
+					radius = Config.KOMPLEKS_RADIUS,
+					resolve = function()
+						return resolveKompleks(building)
+					end,
+					active = {},
+					spawned = false,
+				})
+			end
+		end
+	end
 end
 
 function PlaceNpcService.start()

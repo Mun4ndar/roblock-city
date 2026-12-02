@@ -726,7 +726,7 @@ PlaceNpcConfig.GROUPS = GROUPS
 
 -- Peran khusus bangunan Kompleks: tidak ada spot offset; memakai titik "Npc_*" dan "Slot_kasir".
 PlaceNpcConfig.KOMPLEKS_PATH = "Kompleks"
-PlaceNpcConfig.KOMPLEKS_RADIUS = 110
+PlaceNpcConfig.KOMPLEKS_RADIUS = 70
 PlaceNpcConfig.KASIR_BUTIK = { name = "Kak Lisa", role = "Kasir Butik" }
 
 return PlaceNpcConfig

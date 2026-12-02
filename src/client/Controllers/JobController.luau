@@ -427,7 +427,7 @@ local function buildMarker()
 	board.Name = "Waypoint"
 	board.AlwaysOnTop = true
 	board.Size = UDim2.fromOffset(110, 46)
-	board.StudsOffsetWorldSpace = Vector3.new(0, 7, 0)
+	board.StudsOffsetWorldSpace = Vector3.new(0, 15, 0) -- tinggi: papan jarak tidak menutupi pemain di penanda
 	board.LightInfluence = 0
 	board.ResetOnSpawn = false
 	distanceLabel = Instance.new("TextLabel")
