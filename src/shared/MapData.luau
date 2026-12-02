@@ -8,6 +8,10 @@ local MapData = {}
 
 MapData.BOUNDS = { minX = -1770, maxX = 1710, minZ = -1470, maxZ = 1020 }
 MapData.ROADS = {
+	{ 325, 940, 44, 950, -90, 2 }, -- Arena Drag: lintasan (ditambah tangan; ikut sertakan saat membuat ulang)
+	{ 325, 976, 16, 950, -90, 2 }, -- Arena Drag: jalan kembali
+	{ -120, 878, 26, 24, 0, 0 }, -- Arena Drag: jalan masuk dari Jalan Lingkar
+	{ -135, 916, 30, 60, 0, 0 },
 	{ -320, -1100, 48, 48, 0, 1 },
 	{ -143.3, -1100, 48, 353.3, -90, 0 },
 	{ 210, -1100, 48, 353.3, -90, 0 },

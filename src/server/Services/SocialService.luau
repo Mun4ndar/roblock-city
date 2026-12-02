@@ -20,7 +20,7 @@ local PortalService = require(script.Parent:WaitForChild("PortalService"))
 local EconomyService = require(script.Parent:WaitForChild("EconomyService"))
 
 type Result = { ok: boolean, message: string, members: { any }?, crewName: string? }
-type Crew = { name: string, leader: number, members: { [string]: string } }
+type Crew = { name: string, leader: number, members: { [string]: string }, paddock: string? }
 
 local SocialService = {}
 
@@ -779,6 +779,30 @@ local function roster(player: Player): Result
 		return a.name < b.name
 	end)
 	return { ok = true, message = "", members = list, crewName = crew.name }
+end
+
+-- Dipakai DragService (paddock klub): (id kru, nama kru, ketua?, nama paddock tersimpan) atau nil bila tanpa kru.
+function SocialService.crewInfo(player: Player): (string?, string?, boolean, string?)
+	local s = social(player)
+	local crew = if s and s.crew ~= "" then crews[s.crew] else nil
+	if s == nil or crew == nil then
+		return nil, nil, false, nil
+	end
+	return s.crew, crew.name, crew.leader == player.UserId, crew.paddock
+end
+
+-- Simpan nama paddock klub (sudah disaring pemanggil). Hanya ketua.
+function SocialService.setPaddock(player: Player, name: string): boolean
+	local s = social(player)
+	local crew = if s and s.crew ~= "" then crews[s.crew] else nil
+	if s == nil or crew == nil or crew.leader ~= player.UserId then
+		return false
+	end
+	local ok, latest = updateCrew(s.crew, function(c: Crew): Crew?
+		c.paddock = name
+		return c
+	end)
+	return ok and latest ~= nil
 end
 
 local ACTIONS: { [string]: (Player, any) -> Result } = {

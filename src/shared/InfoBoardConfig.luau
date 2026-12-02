@@ -123,6 +123,11 @@ InfoBoardConfig.ENTRIES = {
 		featured = true,
 	},
 	{
+		dest = "arenaDrag",
+		desc = "Balap drag 2 jalur, paddock klub, warung kopi, dan Panggung Konser. Tempat nongkrong!",
+		featured = true,
+	},
+	{
 		dest = "masjid",
 		desc = "Adzan, sholat berjamaah, dan tausiah tiap waktu sholat.",
 		featured = true,

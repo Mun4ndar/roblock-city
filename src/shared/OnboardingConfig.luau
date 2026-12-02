@@ -72,6 +72,13 @@ OnboardingConfig.TELEPORT_COOLDOWN = 20 -- detik antar teleport cepat
 
 OnboardingConfig.SPOTS = {
 	{
+		id = "arenaDrag",
+		icon = "🏁",
+		name = "Arena Drag Race",
+		note = "Balap 2 jalur, paddock klub, dan tongkrongan",
+		position = Vector3.new(-120, 1, 962),
+	},
+	{
 		id = "pasarMalam",
 		icon = "🏮",
 		name = "Pasar Malam",

@@ -11,6 +11,7 @@ local ORDER = {
 	"VehicleUiController",
 	"VehicleSoundController",
 	"VehicleModController",
+	"DragController",
 	"BeaconController",
 	"VehicleEffectsController",
 	"JobController",
