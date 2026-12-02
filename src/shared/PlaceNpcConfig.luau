@@ -36,7 +36,8 @@ export type Spot = {
 }
 
 export type Group = {
-	folder: string, -- jalur dari Workspace.Map, mis. "InteriorGedung.menaraBiru"
+	folder: string, -- jalur dari Workspace.Map, mis. "InteriorGedung.menaraBiru" (boleh kosong bila origin diisi)
+	origin: Vector3?, -- titik acuan di dunia (permukaan lantai) bila ruangan tidak punya part "Lantai"
 	radius: number,
 	spots: { Spot },
 }
@@ -520,16 +521,12 @@ local GROUPS: { Group } = {
 				"petugasPos",
 				{ seat = { part = "Kursi", near = V(-12.5, -11) }, typing = true, face = "S" }
 			),
-			spot(
-				"Bu Yuni",
-				"petugasPos",
-				{
-					woman = true,
-					seat = { part = "Kursi", near = V(12.5, -11) },
-					typing = true,
-					face = "S",
-				}
-			),
+			spot("Bu Yuni", "petugasPos", {
+				woman = true,
+				seat = { part = "Kursi", near = V(12.5, -11) },
+				typing = true,
+				face = "S",
+			}),
 			spot("Pak Hasan", "pengantre", { at = V(-3, 1.5), face = "N" }),
 		},
 	},
@@ -677,16 +674,12 @@ table.insert(GROUPS, {
 			"pengunjungMakan",
 			{ woman = true, seat = { part = "Cushion", near = V(21.6, 8) }, face = "S" }
 		),
-		spot(
-			"Lala",
-			"anak",
-			{
-				child = true,
-				woman = true,
-				seat = { part = "Cushion", near = V(1.6, -4) },
-				face = "S",
-			}
-		),
+		spot("Lala", "anak", {
+			child = true,
+			woman = true,
+			seat = { part = "Cushion", near = V(1.6, -4) },
+			face = "S",
+		}),
 	},
 })
 table.insert(GROUPS, {
@@ -711,6 +704,17 @@ table.insert(GROUPS, {
 			face = "S",
 		}),
 		spot("Mas Arif", "petugasDamkar", { at = V(5.5, -2.6), face = "E" }),
+	},
+})
+
+-- Montir halaman Bengkel Modifikasi (menggantikan NPC mekanik lama di kanopi): berdiri DI LUAR kanopi,
+-- jauh dari mobil yang dimodifikasi (VehicleConfig.MOD_POSITION) dan jalur kamera modifikasi.
+table.insert(GROUPS, {
+	folder = "",
+	origin = Vector3.new(160, 1, 297),
+	radius = 90,
+	spots = {
+		spot("Bang Joni", "montir", { at = V(0, 0), face = "E" }),
 	},
 })
 

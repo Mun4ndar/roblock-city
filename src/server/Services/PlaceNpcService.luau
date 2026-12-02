@@ -106,7 +106,7 @@ local function floorOrigin(folder: Instance): Vector3?
 	return nil
 end
 
-local function groundY(x: number, z: number, y0: number, folder: Instance?): number
+local function groundY(x: number, z: number, y0: number): number
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	local ignore: { Instance } = {}
@@ -164,11 +164,11 @@ end
 
 local function resolveFolder(group: Config.Group): { RuntimeSpot }
 	local result: { RuntimeSpot } = {}
-	local folder = mapPath(group.folder)
+	local folder = if group.folder == "" then Workspace else mapPath(group.folder)
 	if folder == nil then
 		return result
 	end
-	local origin = floorOrigin(folder)
+	local origin = group.origin or floorOrigin(folder)
 	if origin == nil then
 		return result
 	end
@@ -199,7 +199,7 @@ local function resolveFolder(group: Config.Group): { RuntimeSpot }
 			end
 		elseif spot.at then
 			local x, z = origin.X + spot.at.X, origin.Z + spot.at.Y
-			position = Vector3.new(x, groundY(x, z, origin.Y, folder), z)
+			position = Vector3.new(x, groundY(x, z, origin.Y), z)
 			direction = directionOf(spot, position, origin)
 		end
 		if position then
@@ -264,7 +264,7 @@ local function resolveKompleks(): { RuntimeSpot }
 		local look = marker.CFrame.LookVector
 		local flat = Vector3.new(look.X, 0, look.Z)
 		local direction = if flat.Magnitude > 0.1 then flat.Unit else DIRECTIONS.S
-		local ground = groundY(marker.Position.X, marker.Position.Z, marker.Position.Y - 0.2, nil)
+		local ground = groundY(marker.Position.X, marker.Position.Z, marker.Position.Y - 0.2)
 		table.insert(result, {
 			name = name,
 			role = role,
@@ -796,7 +796,10 @@ local function tickCluster(cluster: Cluster)
 	end
 end
 
-local function folderCenter(path: string): Vector3?
+local function folderCenter(path: string, origin: Vector3?): Vector3?
+	if origin then
+		return origin
+	end
 	local folder = mapPath(path)
 	return if folder then floorOrigin(folder) else nil
 end
@@ -823,7 +826,7 @@ function PlaceNpcService.init()
 		table.insert(clusters, {
 			id = group.folder,
 			center = function()
-				local c = folderCenter(group.folder)
+				local c = folderCenter(group.folder, group.origin)
 				return if c then c + Vector3.new(0, 4, 0) else nil
 			end,
 			radius = group.radius,
