@@ -332,7 +332,11 @@ return function()
 	local stripeColor = if stripe then stripe.Color else teal
 	-- garis dinding timur lama hanya tersisa di belakang apotek
 	for _, part in hospital:GetChildren() do
-		if part.Name == "GarisDinding" and part:IsA("BasePart") and math.abs(part.Position.X - 67.85) < 0.1 then
+		if
+			part.Name == "GarisDinding"
+			and part:IsA("BasePart")
+			and math.abs(part.Position.X - 67.85) < 0.1
+		then
 			part.Size = Vector3.new(0.2, 1.2, 22)
 			part.Position = Vector3.new(67.85, 2004.5, 187)
 		end
