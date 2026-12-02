@@ -550,6 +550,64 @@ end
 
 -- ---------------------------------------------------------------- teluk kantor dinas
 
+-- Kendaraan dinas yang terparkir di teluk bisa langsung dikemudikan petugas yang sedang bertugas:
+-- pajangan diganti kendaraan asli milik pemain itu di teluknya, lalu pemain didudukkan di kursi sopir.
+-- Tiap kendaraan satu pemain, jadi dua petugas bisa memakai dua truk sekaligus.
+local function takeParked(player: Player, def: VehicleDef, bay: BasePart)
+	local data = DataService.getData(player)
+	if data == nil or data.jobs.current ~= def.job then
+		local job = JobConfig.get(def.job)
+		local jobName = if job then job.name else "petugas"
+		EconomyService.notify(
+			player,
+			`{def.name} untuk {jobName}. Pilih pekerjaannya dulu di menu Pekerjaan.`
+		)
+		return
+	end
+	local root, humanoid = getRoot(player)
+	if root == nil or humanoid == nil or (root.Position - bay.Position).Magnitude > 30 then
+		return
+	end
+	local res = spawnVehicle(player, def.id, true)
+	if not res.ok then
+		EconomyService.notify(player, res.message)
+		return
+	end
+	local model = spawned[player]
+	local seat = if model then model:FindFirstChild("DriveSeat") else nil
+	if seat and seat:IsA("VehicleSeat") and seat.Occupant == nil then
+		seat:Sit(humanoid)
+	end
+end
+
+local function parkedPrompt(model: Model, def: VehicleDef, bay: BasePart)
+	local anchor = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
+	if anchor == nil then
+		return
+	end
+	-- tombol di dekat kabin (depan truk), bukan di tengah sasis yang jauh di dalam garasi
+	local point = Instance.new("Attachment")
+	point.Name = "TitikKemudi"
+	point.Parent = anchor
+	point.WorldPosition = bay.Position
+		+ bay.CFrame.LookVector * math.max(0, def.body.length / 2 - 4)
+		+ Vector3.new(0, 3, 0)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "KemudikanParkir"
+	prompt.ActionText = "Kemudikan"
+	prompt.ObjectText = def.name
+	prompt.HoldDuration = 0.2
+	prompt.MaxActivationDistance = 12
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = point
+	prompt.Triggered:Connect(function(player: Player)
+		local ok, err = pcall(takeParked, player, def, bay)
+		if not ok then
+			warn("[Vehicle] takeParked error: " .. tostring(err))
+		end
+	end)
+end
+
 local function buildParkedService()
 	local holder = Instance.new("Folder")
 	holder.Name = "KendaraanParkir"
@@ -570,6 +628,7 @@ local function buildParkedService()
 		)
 		model.Parent = holder
 		parked[def.id] = { model = model, holder = holder }
+		parkedPrompt(model, def, bay)
 	end
 end
 
