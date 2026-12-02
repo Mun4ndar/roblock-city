@@ -130,51 +130,44 @@ local function buildSpoiler(model: Model, base: CFrame, mount: any, id: string)
 	clone.Parent = model
 end
 
+-- Lampu biled: lensa proyektor + cincin menyala, ditempel tipis di muka lampu depan (titik pasang = permukaan lampu).
 local function buildLights(model: Model, base: CFrame, mount: any, item: ModConfig.Item)
 	local d = item.data :: any
 	local ring: Color3 = d.ring
+	local lens = Color3.fromRGB(235, 242, 255)
 	for _, sx in { -1, 1 } do
-		local at = base * CFrame.new(mount.head.X * sx, mount.head.Y, mount.head.Z - 0.42)
-		newPart(
-			model,
-			"BiledHousing",
-			Vector3.new(1.8, 0.62, 0.12),
-			at,
-			DARK,
-			Enum.Material.SmoothPlastic
-		)
-		local front = at * CFrame.new(0, 0, -0.1)
+		local front = base * CFrame.new(mount.head.X * sx, mount.head.Y, mount.head.Z - 0.08)
 		if d.kind == "twin" then
-			for _, ox in { -0.42, 0.42 } do
+			for _, ox in { -0.36, 0.36 } do
 				zCylinder(
 					model,
 					"BiledRing",
-					0.56,
+					0.5,
 					0.06,
-					front * CFrame.new(ox, 0, 0.04),
+					front * CFrame.new(ox, 0, 0.03),
 					ring,
 					Enum.Material.Neon
 				)
 				zCylinder(
 					model,
 					"BiledLens",
-					0.4,
+					0.36,
 					0.1,
 					front * CFrame.new(ox, 0, -0.02),
-					Color3.fromRGB(235, 242, 255),
+					lens,
 					Enum.Material.Glass
 				)
 			end
 		elseif d.kind == "quad" then
-			for _, ox in { -0.4, 0.4 } do
-				for _, oy in { -0.1, 0.12 } do
+			for _, ox in { -0.34, 0.34 } do
+				for _, oy in { -0.14, 0.14 } do
 					zCylinder(
 						model,
 						"BiledLens",
-						0.3,
+						0.24,
 						0.1,
 						front * CFrame.new(ox, oy, -0.02),
-						Color3.fromRGB(240, 245, 255),
+						lens,
 						Enum.Material.Glass
 					)
 				end
@@ -182,8 +175,8 @@ local function buildLights(model: Model, base: CFrame, mount: any, item: ModConf
 			newPart(
 				model,
 				"BiledBar",
-				Vector3.new(1.6, 0.07, 0.07),
-				front * CFrame.new(0, 0.27, -0.02),
+				Vector3.new(1.2, 0.06, 0.06),
+				front * CFrame.new(0, 0.32, 0),
 				ring,
 				Enum.Material.Neon
 			)
@@ -191,19 +184,19 @@ local function buildLights(model: Model, base: CFrame, mount: any, item: ModConf
 			zCylinder(
 				model,
 				"BiledRing",
-				0.74,
+				0.66,
 				0.06,
-				front * CFrame.new(0, 0, 0.04),
+				front * CFrame.new(0, 0, 0.03),
 				ring,
 				Enum.Material.Neon
 			)
 			zCylinder(
 				model,
 				"BiledLens",
-				0.54,
+				0.48,
 				0.1,
 				front * CFrame.new(0, 0, -0.02),
-				Color3.fromRGB(235, 242, 255),
+				lens,
 				Enum.Material.Glass
 			)
 		end

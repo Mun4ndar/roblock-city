@@ -515,6 +515,9 @@ def proses(key):
         bpy.context.scene.collection.objects.link(pelat)
         merged["trim"] = _join([merged["trim"], pelat], "G_trim")
     dropped["zona"] = zona
+    if "body" in merged:  # lambang sewarna bodi di tengah gril (bagian lepas kecil)
+        dropped["lambang_bodi"] = _drop_small_center(merged["body"], half_w=0.9, max_size=2.2, y_front=-L / 2,
+                                                     band=2.2, zmin=0.3 * hc)
     if "chrome" in merged:  # tulisan tipe di pintu belakang (bukan di tengah)
         dropped["badge"] = _drop_small_center(merged["chrome"], half_w=99, max_size=1.7, y_rear=L / 2, band=1.0, zmin=height * 0.3)
     if R.get("isi_gelap"):  # jendela terbuka pada model asli: balok gelap menutup pandangan ke dalam kabin
