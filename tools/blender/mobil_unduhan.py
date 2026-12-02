@@ -174,7 +174,7 @@ ATURAN = {
                   anggaran=dict(body=12000, trim=5000, chrome=2200, glass=4200, head=900, tail=800, tire=700, rim=2600), isi_gelap=True,
                   koreksi={4: "body", 6: "drop", 13: "trim", 17: "drop", 18: "drop", 23: "drop", 25: "drop",
                            26: "drop", 27: "drop", 43: "drop", 45: "drop", 22: "chrome", 37: "drop", 44: "drop", 14: "drop", 12: "trim", 15: "drop"}),
-    "serfi": dict(velg_buatan=True, isi_gelap=0.72, anggaran=dict(body=12000, trim=7000, chrome=2500, glass=3600, head=900, tail=900, tire=700, rim=2600), depan="-y", panjang=17.0, warna=(0.92, 0.92, 0.94), roda_bahan=[12],
+    "serfi": dict(velg_buatan=True, kaca_utuh=True, isi_gelap=0.72, anggaran=dict(body=12000, trim=7000, chrome=2500, glass=3600, head=900, tail=900, tire=700, rim=2600), depan="-y", panjang=17.0, warna=(0.92, 0.92, 0.94), roda_bahan=[12],
                   koreksi={4: "chrome", 7: "drop", 8: "tail", 13: "tail", 9: "chrome", 11: "head", 15: "drop",
                            19: "drop", 12: "trim+tire"}),
     "innofa": dict(velg_buatan=True, depan="-y", panjang=17.5, warna=(0.2, 0.2, 0.22), roda_bahan=[9, 10],
@@ -613,6 +613,8 @@ def proses(key):
         if ob is None:
             continue
         for front in (True, False):
+            if role == "glass" and R.get("kaca_utuh"):
+                continue  # jangan melubangi kaca (lambang tidak menempel di kaca pada mobil ini)
             if front:
                 pick = lambda c: abs(c.x) < zx and c.y < -L / 2 + zdy and zd[0] * hc < c.z < zd[1] * hc
             else:
