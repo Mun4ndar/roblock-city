@@ -283,9 +283,9 @@ def tire_obj(name, r, w, slick):
     return ob
 
 
-def rim_obj(name, r, w, spokes, style="mesh", deep=0.0, pair=0.0):
+def rim_obj(name, r, w, spokes, style="mesh", deep=0.0, pair=0.0, lr=0.6):
     """Velg simetris dua sisi. style: mesh (jari lebar), star (jari ramping), disc (cakram dengan lubang)."""
-    lx, lr = 0.5, 0.6
+    lx = 0.5
     bm = bmesh.new()
     for sx in (-1, 1):
         lip = [(sx * (lx + 0.015), 0.5), (sx * (lx + 0.015), lr + 0.02), (sx * (lx - 0.04), lr + 0.035),
