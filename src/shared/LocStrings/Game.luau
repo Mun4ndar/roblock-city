@@ -1,5 +1,5 @@
 --!strict
--- LocStrings.Game: isi permainan (pekerjaan + tugas, misi, kendaraan, barang toko, makanan, hewan, event).
+-- LocStrings.Game: isi permainan (pekerjaan + tugas, misi, kendaraan, barang toko, makanan, event).
 -- Format sama dengan LocStrings.Ui. Fitur baru: tambahkan nama/deskripsi barangnya di sini.
 
 local exact: { [string]: string } = {
@@ -232,22 +232,6 @@ local exact: { [string]: string } = {
 	["Dingin dan berkilau."] = "Cold and sparkling.",
 	["Kulit Lava"] = "Lava Skin",
 	["Panas membara!"] = "Blazing hot!",
-
-	-- ===== Hewan =====
-	["Kucing Oren"] = "Orange Cat",
-	["Anjing Cokelat"] = "Brown Dog",
-	["Kelinci Putih"] = "White Rabbit",
-	["Rubah Merah"] = "Red Fox",
-	["Panda Kecil"] = "Little Panda",
-	["Purrr~ ♥"] = "Purrr~ ♥",
-	["Guk guk! ♥"] = "Woof woof! ♥",
-	["Yeay!"] = "Yay!",
-	["Yip!"] = "Yip!",
-	["Zzz ♥"] = "Zzz ♥",
-	["Peluk aku! ♥"] = "Hug me! ♥",
-	["Hehe!"] = "Hehe!",
-	["Yip yip! ♥"] = "Yip yip! ♥",
-	["Hehe ♥"] = "Hehe ♥",
 
 	-- ===== Tanaman =====
 	["Padi"] = "Rice",

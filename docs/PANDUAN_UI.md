@@ -16,7 +16,7 @@ Aturan ini merangkum hasil audit UI (28 Nov 2026). Tampilan tombol yang sudah ad
 
 ## Zona layar
 - Kiri atas: chat Roblox. Kiri tengah (42% tinggi): tombol menu (Kendaraan, Pekerjaan, Rumah).
-- Kanan atas: uang, Hadiah Harian, misi. Kanan tengah: HP, GPS, Radio, Hewan.
+- Kanan atas: uang, Hadiah Harian, misi. Kanan tengah: HP, GPS, Radio.
 - Kanan bawah: tombol lompat Roblox di HP. Minimap otomatis bergeser ke kirinya (MinimapController.place).
 - Tengah bawah: toast (HudController.toast).
 

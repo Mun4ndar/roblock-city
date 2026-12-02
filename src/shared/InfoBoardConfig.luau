@@ -78,7 +78,12 @@ InfoBoardConfig.ENTRIES = {
 		cell = 23,
 		enter = true,
 	},
-	{ dest = "mall", desc = "Toko hewan, toko baju, dan kafe.", cell = 12, enter = true },
+	{
+		dest = "mall",
+		desc = "Toko baju, toko buku, toko mainan, dan kafe.",
+		cell = 12,
+		enter = true,
+	},
 	{
 		dest = "resort",
 		desc = "Hotel resort: check-in, restoran, kolam.",
