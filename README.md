@@ -77,9 +77,6 @@ Urutan load ada di `ORDER` pada `init.server.luau` / `init.client.luau`; tambahk
 - **ShopService**: pembelian Robux (Developer Product koin + Game Pass VIP) dengan `ProcessReceipt` yang mencatat
   ID pembelian di `receipts` supaya koin tidak diberikan dua kali. **Belum aktif**: semua ID di
   `src/shared/ShopConfig.luau` masih 0; cara mengaktifkannya tertulis di berkas itu. Belum ada tampilan toko.
-- **PetService**: hewan peliharaan. Beli di Toko Hewan (depan ROBLOCK Mall), satu hewan mengikuti pemilik
-  (AlignPosition, tanpa tabrakan), beri makan supaya senang. Daftar hewan di `src/shared/PetConfig.luau`
-  (**menambah hewan = menambah entri di `PETS`**). Tersimpan di `pets`; panelnya `PetController`.
 - **FashionService**: Toko Baju (depan ROBLOCK Mall). Setelan = topi + jaket yang dirakit UniformService dan
   tampil saat pemain tidak sedang bekerja. Daftar setelan di `src/shared/FashionConfig.luau` (`OUTFITS`).
   Tersimpan di `fashion`; panelnya `FashionController`.

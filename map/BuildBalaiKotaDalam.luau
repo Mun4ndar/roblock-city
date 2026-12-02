@@ -145,7 +145,7 @@ local BOARDS: { [string]: { any } } = {
 			"Ambil hadiah harian dan misi",
 			"Beli kendaraan di Dealer",
 			"Isi bensin di SPBU",
-			"Beli rumah dan hewan peliharaan",
+			"Beli rumah di Perumahan",
 		},
 	},
 	aturan = {
