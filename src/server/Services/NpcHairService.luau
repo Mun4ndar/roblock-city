@@ -4,7 +4,7 @@
 	bola/balok Part. Semua layanan NPC tetap membuat rambut Part seperti biasa; layanan ini menggantinya:
 	  * Part rambut (Rambut, Poni, Sanggul, RambutPanjang, RambutBelakang, Kuncir, Kepang, Jambul, atau "Hiasan"
 	    non-silinder yang dilas ke kepala) dihapus, lalu satu Accessory rambut dipasang lewat Humanoid:AddAccessory.
-	  * NPC bertopi/helm/peci/kerudung dibiarkan (rambut tertutup tutup kepala).
+	  * NPC bertopi/helm/peci/kerudung: rambut Part dihapus saja, tutup kepalanya tetap.
 	  * Pilihan rambut tetap per nama NPC (hash), daftar pria/wanita di HAIR_MEN / HAIR_WOMEN.
 	Templat aksesori diambil sekali per id lewat Players:CreateHumanoidModelFromDescription (HairAccessory),
 	disimpan di ServerStorage.RambutNpc. Model dengan atribut "RambutAsli" sudah diproses; "TanpaRambutAsli" = lewati.
@@ -179,7 +179,11 @@ local function consider(model: Instance)
 		return
 	end
 	if hasCover(model) then
+		-- bertopi/helm/kerudung: rambut Part (bola/balok) cukup dihapus, tutup kepala tetap
 		model:SetAttribute("RambutAsli", false)
+		for _, part in hairParts do
+			part:Destroy()
+		end
 		return
 	end
 	local woman = isWoman(model)
