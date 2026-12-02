@@ -39,6 +39,14 @@ local HAIR_NAMES: { [string]: boolean } = {
 	Kepang = true,
 	Jambul = true,
 }
+-- topi balok (kotak) yang ikut dibuang dan diganti rambut asli
+local BOX_CAPS: { [string]: boolean } = {
+	Topi = true,
+	LidahTopi = true,
+	TopiLidah = true,
+	TopiPutih = true,
+	TopiPita = true,
+}
 local WOMAN_PARTS = { "Sanggul", "RambutPanjang", "RambutBelakang", "Kuncir", "Kepang" }
 local COVER_WORDS =
 	{ "Topi", "Kasket", "Helm", "Peci", "Caping", "Kerudung", "Hijab", "Jilbab", "Mukena" }
@@ -108,9 +116,13 @@ local function weldedToHead(part: BasePart, head: BasePart): boolean
 	return false
 end
 
+local function isBoxCap(part: BasePart): boolean
+	return BOX_CAPS[part.Name] == true and part:IsA("Part") and part.Shape == Enum.PartType.Block
+end
+
 local function hasCover(model: Model): boolean
 	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") then
+		if d:IsA("BasePart") and not isBoxCap(d) then
 			for _, word in COVER_WORDS do
 				if string.find(d.Name, word, 1, true) then
 					return true
@@ -170,7 +182,7 @@ local function consider(model: Instance)
 				and d:IsA("Part")
 				and d.Shape ~= Enum.PartType.Cylinder
 				and d.Position.Y > head.Position.Y - 0.2
-			if (named or decoration) and weldedToHead(d, head) then
+			if (named or decoration or isBoxCap(d)) and weldedToHead(d, head) then
 				table.insert(hairParts, d)
 			end
 		end
