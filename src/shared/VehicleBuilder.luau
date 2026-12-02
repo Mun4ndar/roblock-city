@@ -624,6 +624,7 @@ function VehicleBuilder.build(def: VehicleDef, options: BuildOptions?): Model
 				piece:IsA("MeshPart")
 				and not piece:GetAttribute("ShellRef")
 				and not piece:FindFirstAncestor("Wheel")
+				and not piece:FindFirstAncestor("WheelRear")
 			then
 				local clone = piece:Clone()
 				clone.CFrame = target * shellBody.CFrame:ToObjectSpace(piece.CFrame)
@@ -658,12 +659,16 @@ function VehicleBuilder.build(def: VehicleDef, options: BuildOptions?): Model
 
 		-- Roda mesh (opsional): templat punya model "Wheel" berisi satu roda kiri + part acuan "WheelRef".
 		local wheelSource = shellSource:FindFirstChild("Wheel")
+		-- Opsional: model "WheelRear" = roda khusus poros belakang (mis. ban slick mobil drag).
+		local wheelRearSource = shellSource:FindFirstChild("WheelRear")
 		local wheelRef = if wheelSource then wheelSource:FindFirstChild("WheelRef") else nil
 		if wheelSource and wheelRef and wheelRef:IsA("BasePart") then
 			for _, wheel in wheelFolder:GetChildren() do
 				if not wheel:IsA("BasePart") then
 					continue
 				end
+				local wheelSource = if wheelRearSource and wheel.Position.Z > 0 then wheelRearSource else wheelSource
+				local wheelRef = wheelSource:FindFirstChild("WheelRef") :: BasePart
 				wheel.Transparency = 1
 				for _, child in wheel:GetChildren() do
 					if child:IsA("BasePart") then
