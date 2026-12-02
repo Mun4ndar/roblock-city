@@ -15,6 +15,7 @@ local UserInputService = game:GetService("UserInputService")
 local PromptTidyController = {}
 
 local TOUCH_LIFT = 110 -- piksel prompt digeser naik di HP
+local HOTBAR_CLEAR = 150 -- piksel dari bawah layar yang dipakai hotbar + tinggi setengah tombol prompt
 
 local REAPPEAR_DISTANCE = 6
 local NEIGHBOUR_RADIUS = 10 -- stud: prompt sejenis sedekat ini ikut disembunyikan
@@ -125,6 +126,38 @@ function PromptTidyController.start()
 			if prompt.UIOffset.Y == 0 then
 				prompt.UIOffset = Vector2.new(0, -TOUCH_LIFT)
 			end
+			-- Benda yang rendah di layar (kursi mobil, barang di lantai) membuat tombolnya tetap jatuh di
+			-- atas hotbar, sehingga ketukan malah memakai barang. Selama tombol tampil, naikkan sampai
+			-- seluruh tombol berada di atas hotbar.
+			local parent = prompt.Parent
+			local camera = Workspace.CurrentCamera
+			if camera == nil or parent == nil then
+				return
+			end
+			task.spawn(function()
+				local shown = true
+				local hiddenConn = prompt.PromptHidden:Once(function()
+					shown = false
+				end)
+				while shown and prompt.Parent == parent do
+					local position: Vector3? = nil
+					if parent:IsA("BasePart") then
+						position = parent.Position
+					elseif parent:IsA("Attachment") then
+						position = parent.WorldPosition
+					end
+					if position then
+						local screen = camera:WorldToViewportPoint(position)
+						local limit = camera.ViewportSize.Y - HOTBAR_CLEAR
+						local lift = math.max(TOUCH_LIFT, screen.Y - limit)
+						if math.abs(prompt.UIOffset.Y + lift) > 4 then
+							prompt.UIOffset = Vector2.new(0, -lift)
+						end
+					end
+					task.wait(0.1)
+				end
+				hiddenConn:Disconnect()
+			end)
 		end)
 	end
 

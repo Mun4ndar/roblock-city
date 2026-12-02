@@ -336,9 +336,9 @@ M.TINTS = {
 	{
 		id = "0",
 		name = "Asli",
-		desc = "Kaca bening bawaan.",
+		desc = "Kaca gelap bawaan.",
 		price = 0,
-		data = { color = Color3.fromRGB(66, 92, 116) },
+		data = { color = Color3.fromRGB(10, 11, 14) },
 	},
 	{
 		id = "1",
