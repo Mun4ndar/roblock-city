@@ -888,7 +888,8 @@ return function()
 			li += 1
 			streetLight("Lampu" .. li, Vector3.new(x, WALK_TOP, -(HALF + 2)), math.pi, lights)
 		end
-		for _, x in { -170, -80, 62, 170 } do
+		-- x=36 (bukan 62): tiang di 62 menghalangi jalur keluar garasi Damkar
+		for _, x in { -170, -80, 36, 170 } do
 			li += 1
 			streetLight("Lampu" .. li, Vector3.new(x, WALK_TOP, HALF + 2), 0, lights)
 		end
@@ -935,7 +936,7 @@ return function()
 		P({
 			Name = "Hidran",
 			Size = Vector3.new(1.2, 2.5, 1.2),
-			Position = Vector3.new(68, WALK_TOP + 1.25, 20),
+			Position = Vector3.new(71, WALK_TOP + 1.25, 20), -- di luar jalur keluar Mobil Pemadam
 			Color = Color3.fromRGB(220, 50, 40),
 			Material = Enum.Material.Metal,
 			Parent = misc,
