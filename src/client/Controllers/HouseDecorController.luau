@@ -254,7 +254,7 @@ local function clearSelection()
 	end
 end
 
-local function select(id: string, uid: number?, x: number, z: number, r: number)
+local function selectPiece(id: string, uid: number?, x: number, z: number, r: number)
 	destroyGhost()
 	setHidden(hiddenModel, false)
 	hiddenModel = nil
@@ -376,7 +376,7 @@ local function pick(position: Vector2)
 	end
 	for _, piece in placedList() do
 		if piece.u == uid then
-			select(id, uid, piece.x / 2, piece.z / 2, piece.r)
+			selectPiece(id, uid, piece.x / 2, piece.z / 2, piece.r)
 			return
 		end
 	end
@@ -502,12 +502,12 @@ local function buildCards()
 			card.Parent = cardScroll
 			card.Activated:Connect(function()
 				if availableOf(def.id) > 0 then
-					select(def.id, nil, 0, 0, 0)
+					selectPiece(def.id, nil, 0, 0, 0)
 				elseif pendingBuy == def.id and pendingUntil > os.clock() then
 					pendingBuy = ""
 					local res = call("buy", def.id)
 					if res and res.ok then
-						select(def.id, nil, 0, 0, 0)
+						selectPiece(def.id, nil, 0, 0, 0)
 					else
 						refresh()
 					end

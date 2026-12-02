@@ -92,6 +92,7 @@ export type TaskView = {
 	pay: number,
 	index: number, -- langkah yang sedang aktif (1..#steps)
 	steps: { TaskStepView },
+	bonus: boolean?, -- tugas bonus: bayaran x BONUS_TASK_MULT
 }
 
 export type JobStats = { tasks: number, earned: number }
@@ -113,6 +114,14 @@ JobConfig.TELEPORT_SLACK = 40 -- stud
 JobConfig.EARN_WINDOW = 300 -- detik
 JobConfig.MAX_EARN_PER_WINDOW = 3000 -- batas gaji per jendela waktu (pengaman)
 JobConfig.NEXT_TASK_DELAY = 1.5 -- detik sebelum tugas berikutnya muncul
+
+-- Kerja beruntun: tugas yang selesai tidak lama setelah tugas sebelumnya memberi bonus bertingkat.
+JobConfig.STREAK_WINDOW = 180 -- detik antar tugas selesai agar beruntun tetap jalan
+JobConfig.STREAK_STEP = 0.1 -- +10% gaji per tugas beruntun
+JobConfig.STREAK_MAX = 5 -- bonus beruntun paling besar 5 x 10% = +50%
+-- Tugas bonus acak supaya kerja tidak monoton: bayaran lebih besar dari biasanya.
+JobConfig.BONUS_TASK_CHANCE = 0.15
+JobConfig.BONUS_TASK_MULT = 1.5
 
 -- Naik level berdasarkan jumlah tugas selesai di pekerjaan itu.
 -- LEVELS[n] = jumlah tugas minimal untuk level n.

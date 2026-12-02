@@ -53,6 +53,7 @@ local ORDER = {
 	"NpcService",
 	"SportsService",
 	"ConcertService",
+	"DragService",
 	"BeachLifeService",
 	"CafeService",
 	"CampService",

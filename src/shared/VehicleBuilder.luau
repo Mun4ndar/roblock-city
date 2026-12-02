@@ -508,17 +508,17 @@ function VehicleBuilder.build(def: VehicleDef, options: BuildOptions?): Model
 			local lastZ = b.seatEndZ or (back - 2.2)
 			for index = 3, def.seats do
 				local k = index - 3
-				local left = k % 2 == 1
+				local odd = k % 2 == 1
 				local z: number
 				local x: number
 				local yaw = 0
 				if b.bench then
 					z = frontZ + 3.2 + (k // 2) * spacing
-					x = (if left then 1 else -1) * (W / 2 - 1.6)
-					yaw = if left then math.pi / 2 else -math.pi / 2
+					x = (if odd then 1 else -1) * (W / 2 - 1.6)
+					yaw = if odd then math.pi / 2 else -math.pi / 2
 				else
 					z = frontZ + spacing * (k // 2 + 1)
-					x = if left then -rowX else rowX
+					x = if odd then -rowX else rowX
 				end
 				if z > lastZ then
 					break
@@ -605,7 +605,6 @@ function VehicleBuilder.build(def: VehicleDef, options: BuildOptions?): Model
 		-- semua part bodi kotak disembunyikan (kursi tetap berfungsi) dan warna aslinya dipertahankan,
 		-- hanya part beratribut Paint yang ikut warna cat mobil.
 		local preserve = shellSource:GetAttribute("Preserve") == true
-		-- Lampu sirene (Beacon) tetap tampak dan berkedip walau bodi kotak disembunyikan.
 		for _, old in model:GetDescendants() do
 			local hide = if preserve
 				then not old:IsDescendantOf(wheelFolder) and old.Name ~= "Beacon"
@@ -624,6 +623,7 @@ function VehicleBuilder.build(def: VehicleDef, options: BuildOptions?): Model
 				piece:IsA("MeshPart")
 				and not piece:GetAttribute("ShellRef")
 				and not piece:FindFirstAncestor("Wheel")
+				and not piece:FindFirstAncestor("WheelRear")
 			then
 				local clone = piece:Clone()
 				clone.CFrame = target * shellBody.CFrame:ToObjectSpace(piece.CFrame)
@@ -632,7 +632,7 @@ function VehicleBuilder.build(def: VehicleDef, options: BuildOptions?): Model
 				clone.CanCollide = false
 				clone.CanTouch = false
 				clone.CanQuery = false
-				clone.DoubleSided = not preserve
+				clone.DoubleSided = (not preserve) or piece.DoubleSided
 				clone.CustomPhysicalProperties = BODY_PHYSICS
 				clone.CollisionGroup = VehicleBuilder.GROUP_BODY
 				if preserve then
@@ -658,12 +658,18 @@ function VehicleBuilder.build(def: VehicleDef, options: BuildOptions?): Model
 
 		-- Roda mesh (opsional): templat punya model "Wheel" berisi satu roda kiri + part acuan "WheelRef".
 		local wheelSource = shellSource:FindFirstChild("Wheel")
+		-- Opsional: model "WheelRear" = roda khusus poros belakang (mis. ban slick mobil drag).
+		local wheelRearSource = shellSource:FindFirstChild("WheelRear")
 		local wheelRef = if wheelSource then wheelSource:FindFirstChild("WheelRef") else nil
 		if wheelSource and wheelRef and wheelRef:IsA("BasePart") then
 			for _, wheel in wheelFolder:GetChildren() do
 				if not wheel:IsA("BasePart") then
 					continue
 				end
+				local source = if wheelRearSource and wheel.Position.Z > 0
+					then wheelRearSource
+					else wheelSource
+				local ref = source:FindFirstChild("WheelRef") :: BasePart
 				wheel.Transparency = 1
 				for _, child in wheel:GetChildren() do
 					if child:IsA("BasePart") then
@@ -681,16 +687,16 @@ function VehicleBuilder.build(def: VehicleDef, options: BuildOptions?): Model
 				-- Roda kanan = roda kiri diputar setengah lingkaran.
 				-- Atribut OuterPlusX: sisi luar roda templat menghadap +X (hasil impor FBX tercermin),
 				-- jadi roda kiri yang diputar, bukan roda kanan.
-				local flipSide = if wheelSource:GetAttribute("OuterPlusX") == true
+				local flipSide = if source:GetAttribute("OuterPlusX") == true
 					then wheel.Position.X < 0
 					else wheel.Position.X > 0
 				local side = if flipSide then CFrame.Angles(0, math.pi, 0) else CFrame.new()
-				for _, piece in wheelSource:GetChildren() do
+				for _, piece in source:GetChildren() do
 					if piece:IsA("MeshPart") then
 						local clone = piece:Clone()
 						clone.CFrame = CFrame.new(wheelAt)
 							* side
-							* wheelRef.CFrame:ToObjectSpace(piece.CFrame)
+							* ref.CFrame:ToObjectSpace(piece.CFrame)
 						clone.Anchored = static
 						clone.Massless = true
 						clone.CanCollide = false

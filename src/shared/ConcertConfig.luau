@@ -20,10 +20,10 @@ local rgb = Color3.fromRGB
 local ConcertConfig = {}
 
 -- ---------------------------------------------------------------- lokasi
--- Titik asal panggung di dunia (timur plaza Taman Kota, menghadap barat ke plaza) dan putaran Y.
+-- Titik asal panggung di dunia (ujung barat pelataran Arena Drag, menghadap timur ke paddock) dan putaran Y.
 -- Koordinat Blender (x, y, z) -> dunia: frame() * Vector3.new(x, z, -y).
-ConcertConfig.ORIGIN = Vector3.new(842, 0, 55)
-ConcertConfig.YAW = math.pi / 2
+ConcertConfig.ORIGIN = Vector3.new(-372, 0.4, 947)
+ConcertConfig.YAW = -math.pi / 2
 
 function ConcertConfig.frame(): CFrame
 	return CFrame.new(ConcertConfig.ORIGIN) * CFrame.Angles(0, ConcertConfig.YAW, 0)
@@ -34,7 +34,7 @@ function ConcertConfig.world(x: number, y: number, z: number): Vector3
 	return ConcertConfig.frame() * Vector3.new(x, z, -y)
 end
 
-ConcertConfig.CENTER = Vector3.new(842 - 10, 0, 55) -- pusat area panggung + penonton (untuk jarak)
+ConcertConfig.CENTER = Vector3.new(-372 + 10, 0, 947) -- pusat area panggung + penonton (untuk jarak)
 
 -- ---------------------------------------------------------------- jadwal
 -- Konser jalan malam hari (jam permainan, Lighting.ClockTime) dari SHOW_FROM sampai SHOW_TO (lewat tengah malam).

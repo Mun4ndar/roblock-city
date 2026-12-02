@@ -54,6 +54,7 @@ local HORIZONTAL = Vector3.new(1, 0, 1)
 local taskRemote: RemoteEvent
 local active: { [Player]: ActiveTask } = {}
 local earnings: { [Player]: { Earning } } = {}
+local streaks: { [Player]: { count: number, at: number } } = {} -- kerja beruntun (JobConfig.STREAK_*)
 local clinicMode: { [Player]: boolean } = {} -- dokter sedang praktik di klinik rumah sakit (tanpa tugas keliling)
 local tracks: { [Player]: Track } = {}
 local lastCall: { [Player]: number } = {}
@@ -280,6 +281,10 @@ local function buildTask(player: Player, def: JobDef, origin: Vector3): ActiveTa
 	local pay = (template.basePay + template.payPerStud * travel)
 		* JobConfig.payMultiplier(level)
 		* groupBonus(player)
+	local bonus = math.random() < JobConfig.BONUS_TASK_CHANCE
+	if bonus then
+		pay *= JobConfig.BONUS_TASK_MULT
+	end
 	nextTaskId += 1
 	return {
 		view = {
@@ -287,6 +292,7 @@ local function buildTask(player: Player, def: JobDef, origin: Vector3): ActiveTa
 			jobId = def.id,
 			title = template.title,
 			pay = math.max(1, math.floor(pay + 0.5)),
+			bonus = bonus,
 			index = 1,
 			steps = steps,
 		},
@@ -310,6 +316,13 @@ local function assignTask(player: Player)
 		local root = getRoot(player)
 		local origin = if root then root.Position else FALLBACK_ORIGIN
 		active[player] = buildTask(player, def, origin)
+		local built = active[player]
+		if built and built.view.bonus then
+			EconomyService.notify(
+				player,
+				"⚡ Tugas bonus! Bayaran tugas ini lebih besar dari biasanya."
+			)
+		end
 	end
 	sendTask(player)
 end
@@ -351,7 +364,17 @@ local function payTask(player: Player, task_: ActiveTask): JobResult
 	if data == nil or def == nil then
 		return result(false, "Data kamu masih dimuat...")
 	end
-	local pay = task_.view.pay
+	local now = os.clock()
+	local streak = streaks[player]
+	local count = if streak and now - streak.at <= JobConfig.STREAK_WINDOW
+		then streak.count + 1
+		else 1
+	local streakBonus = 0
+	if count > 1 then
+		local steps = math.min(count - 1, JobConfig.STREAK_MAX)
+		streakBonus = math.floor(task_.view.pay * JobConfig.STREAK_STEP * steps + 0.5)
+	end
+	local pay = task_.view.pay + streakBonus
 	if recentEarnings(player) + pay > JobConfig.MAX_EARN_PER_WINDOW then
 		warn(`[Job] {player.Name} melewati batas gaji per jendela waktu`)
 		return result(false, "Kamu sudah bekerja keras! Istirahat sebentar, lalu coba lagi ya.")
@@ -368,6 +391,13 @@ local function payTask(player: Player, task_: ActiveTask): JobResult
 	progress.tasks += 1
 	progress.earned += pay
 	completedEvent:Fire(player, def.id, pay)
+	streaks[player] = { count = count, at = now }
+	if streakBonus > 0 then
+		EconomyService.notify(
+			player,
+			`🔥 Kerja beruntun x{count}! Bonus +{Format.money(streakBonus)}`
+		)
+	end
 	local levelAfter = JobConfig.levelFor(progress.tasks)
 	publish(player)
 
@@ -658,6 +688,7 @@ function JobService.start()
 	Players.PlayerRemoving:Connect(function(player: Player)
 		active[player] = nil
 		earnings[player] = nil
+		streaks[player] = nil
 		tracks[player] = nil
 		lastCall[player] = nil
 		lastSelect[player] = nil

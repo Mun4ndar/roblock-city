@@ -20,9 +20,11 @@ local Format = require(Shared:WaitForChild("Format"))
 local VehicleConfig = require(Shared:WaitForChild("VehicleConfig"))
 local VehicleBuilder = require(Shared:WaitForChild("VehicleBuilder"))
 local JobConfig = require(Shared:WaitForChild("JobConfig"))
+local ModConfig = require(Shared:WaitForChild("VehicleModConfig"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local EconomyService = require(script.Parent:WaitForChild("EconomyService"))
+local VehicleModService = require(script.Parent:WaitForChild("VehicleModService"))
 
 type VehicleResult = Types.VehicleResult
 type VehicleDef = VehicleConfig.VehicleDef
@@ -80,7 +82,24 @@ local function publishOwned(player: Player)
 	player:SetAttribute(VehicleConfig.ATTR_OWNED, table.concat(ids, ","))
 	local mods = {}
 	for id, owned in data.vehicles do
-		mods[id] = { paint = owned.paint or 0, rim = owned.rim or 0 }
+		local entry: { [string]: any } = { paint = owned.paint or 0, rim = owned.rim or 0 }
+		local o = owned :: any
+		for _, f in { "rs", "sp", "li", "rg", "en", "ti", "ex" } do
+			if o[f] ~= nil then
+				entry[f] = o[f]
+			end
+		end
+		local un = {}
+		if o.un then
+			for k in o.un do
+				table.insert(un, k)
+			end
+			table.sort(un)
+		end
+		if #un > 0 then
+			entry.un = un
+		end
+		mods[id] = entry
 	end
 	player:SetAttribute(VehicleConfig.ATTR_MODS, game:GetService("HttpService"):JSONEncode(mods))
 end
@@ -341,80 +360,9 @@ local function findSpawnCFrame(root: BasePart, def: VehicleDef): (CFrame?, strin
 end
 
 -- Warnai mobil menurut modifikasi tersimpan (part beratribut Paint = "body" / "rim").
+-- Tampilan modifikasi (cat, velg, sayap, lampu, kaca film, knalpot) dibangun VehicleModService.
 local function applyMods(model: Model, def: VehicleDef, owned: Types.OwnedVehicle)
-	local paint = if owned.paint then VehicleConfig.PAINTS[owned.paint] else nil
-	local rim = if owned.rim then VehicleConfig.RIMS[owned.rim] else nil
-	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") then
-			local role = d:GetAttribute("Paint")
-			if role == "body" then
-				VehicleBuilder.tint(d, paint or def.color)
-			elseif role == "rim" and rim then
-				d.Color = rim
-			end
-		end
-	end
-end
-
--- Modifikasi mobil yang sedang dikeluarkan. choice = "paint:3" atau "rim:2" (0 = asli, gratis).
-local function modVehicle(player: Player, choice: any): VehicleResult
-	local model = spawned[player]
-	local data = DataService.getData(player)
-	if data == nil or model == nil or model.Parent == nil then
-		return result(false, "Keluarkan dulu mobilmu, lalu bawa ke Bengkel.")
-	end
-	local def = VehicleConfig.get(model:GetAttribute(VehicleConfig.ATTR_VEHICLE_ID))
-	local owned = if def then data.vehicles[def.id] else nil
-	if def == nil or owned == nil then
-		return result(false, "Mobil dinas tidak bisa dimodifikasi.")
-	end
-	if
-		(model:GetPivot().Position - VehicleConfig.MOD_POSITION).Magnitude
-		> VehicleConfig.MOD_RANGE
-	then
-		return result(false, "Bawa mobilmu ke Halaman Bengkel dulu ya.")
-	end
-	local kind: string?, text: string? = nil, nil
-	if type(choice) == "string" then
-		kind, text = choice:match("^(%a+):(%d+)$")
-	end
-	local index = tonumber(text)
-	local list = if kind == "paint"
-		then VehicleConfig.PAINTS
-		elseif kind == "rim" then VehicleConfig.RIMS
-		else nil
-	if list == nil or index == nil or index > #list then
-		return result(false, "Pilihan modifikasi tidak dikenal.")
-	end
-	local current = if kind == "paint" then owned.paint or 0 else owned.rim or 0
-	if current == index then
-		return result(true, "Itu sudah terpasang.")
-	end
-	local price = if kind == "paint" then VehicleConfig.PAINT_PRICE else VehicleConfig.RIM_PRICE
-	if
-		index ~= 0 and not EconomyService.trySpend(player, price, "vehicle:mod:" .. tostring(kind))
-	then
-		return result(false, "Uangmu belum cukup. Harganya " .. Format.money(price) .. ".")
-	end
-	if kind == "paint" then
-		owned.paint = if index == 0 then nil else index
-	else
-		owned.rim = if index == 0 then nil else index
-	end
-	if kind == "rim" and index == 0 then
-		-- velg asli: paling mudah dengan mengeluarkan ulang mobilnya nanti; sementara pakai warna bawaan
-		for _, d in model:GetDescendants() do
-			if d:IsA("BasePart") and d:GetAttribute("Paint") == "rim" then
-				d.Color = Color3.fromRGB(200, 204, 212)
-			end
-		end
-	end
-	applyMods(model, def, owned)
-	publishOwned(player)
-	if index == 0 then
-		return result(true, "Tampilan asli dikembalikan.")
-	end
-	return result(true, if kind == "paint" then "Cat baru terpasang!" else "Velg baru terpasang!")
+	VehicleModService.apply(model, def, owned)
 end
 
 local function spawnVehicle(player: Player, vehicleId: any, skipCooldown: boolean?): VehicleResult
@@ -441,7 +389,16 @@ local function spawnVehicle(player: Player, vehicleId: any, skipCooldown: boolea
 		return result(false, "Tunggu sampai karaktermu muncul ya.")
 	end
 	if humanoid.SeatPart ~= nil then
-		return result(false, "Turun dulu dari kursi sebelum mengeluarkan mobil.")
+		-- Pemain masih duduk (mis. di motor): turunkan otomatis supaya kendaraan dinas tetap keluar
+		-- saat pekerjaan dimulai, bukan gagal diam-diam.
+		humanoid.Sit = false
+		local waited = 0
+		while humanoid.SeatPart ~= nil and waited < 1 do
+			waited += task.wait(0.05)
+		end
+		if humanoid.SeatPart ~= nil then
+			return result(false, "Turun dulu dari kursi sebelum mengeluarkan mobil.")
+		end
 	end
 	-- Ruang dalam gedung ada jauh di atas peta (lihat map/BuildInteriors): tidak ada kendaraan di sana.
 	if root.Position.Y > 1000 then
@@ -698,7 +655,12 @@ local function watchSpeeds()
 				continue
 			end
 			local velocity = chassis.AssemblyLinearVelocity * Vector3.new(1, 0, 1)
-			if velocity.Magnitude > def.maxSpeed * VehicleConfig.SPEED_TOLERANCE then
+			if
+				velocity.Magnitude
+				> def.maxSpeed
+					* ModConfig.engineTier(model:GetAttribute(ModConfig.ATTR_ENGINE)).speed
+					* VehicleConfig.SPEED_TOLERANCE
+			then
 				local strikes = (speedStrikes[player] or 0) + 1
 				speedStrikes[player] = strikes
 				if strikes >= 4 then
@@ -755,7 +717,26 @@ function VehicleService.init()
 
 	Net.func(Net.Names.VehicleBuy).OnServerInvoke = wrap("Buy", buyVehicle)
 	Net.func(Net.Names.VehicleSpawn).OnServerInvoke = wrap("Spawn", spawnVehicle)
-	Net.func(Net.Names.VehicleMod).OnServerInvoke = wrap("Mod", modVehicle)
+	VehicleModService.init(function(p: Player): Model?
+		return spawned[p]
+	end, publishOwned)
+	Net.func(Net.Names.VehicleMod).OnServerInvoke = wrap(
+		"Mod",
+		function(player: Player, choice: any): VehicleResult
+			return VehicleModService.handle(player, choice) :: any
+		end
+	)
+	Net.func(Net.Names.VehicleModPreview).OnServerInvoke = function(
+		player: Player,
+		choice: any
+	): any
+		local ok, res = pcall(VehicleModService.preview, player, choice)
+		if ok then
+			return res
+		end
+		warn("[Vehicle] ModPreview error: " .. tostring(res))
+		return { ok = false, message = "" }
+	end
 
 	-- titik bengkel modifikasi: tombol "Modifikasi mobil" di Halaman Bengkel
 	local shop = Instance.new("Part")
