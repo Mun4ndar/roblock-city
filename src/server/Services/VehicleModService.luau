@@ -342,7 +342,9 @@ function VehicleModService.apply(model: Model, def: VehicleConfig.VehicleDef, ow
 			if role == "body" then
 				VehicleBuilder.tint(d, paint or def.color)
 			elseif role == "rim" then
-				d.Color = rim or Color3.fromRGB(200, 204, 212)
+				d.Color = rim
+					or (d:GetAttribute("RimDefault") :: Color3?)
+					or Color3.fromRGB(200, 204, 212)
 			end
 		end
 	end

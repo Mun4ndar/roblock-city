@@ -142,6 +142,11 @@ local exact: { [string]: string } = {
 	["SUV besar versi drag: ban slick lebar, sayap di atap, dan wheelie bar. Gagah dan kencang!"] = "Big drag-spec SUV: wide slicks, a roof wing and a wheelie bar. Tough and fast!",
 	["Sedan Turbo"] = "Turbo Sedan",
 	["Sedan turbo bersayap besar, paling kencang di Kota ROBLOCK. Jagoan drag dan reli."] = "Big-winged turbo sedan, the fastest in ROBLOCK City. A drag and rally champion.",
+	["Hatchback RS lincah untuk arena drag. Pasang velg, sayap, dan mesin di Bengkel!"] = "A nimble RS hatchback for the drag strip. Fit rims, wings and engines at the Workshop!",
+	["Hatchback tiga pintu legendaris arena drag. Ceper, ringan, dan galak."] = "The legendary three-door hatchback of the drag strip. Low, light and fierce.",
+	["SUV besar dan gagah. Tangguh di jalan desa, garang di lintasan drag."] = "A big, tough SUV. Strong on country roads, fierce on the drag strip.",
+	["Sedan turbo bersayap, paling kencang di Kota ROBLOCK. Jagoan drag dan reli."] = "Winged turbo sedan, the fastest in ROBLOCK City. A drag and rally champion.",
+	["Sedan reli legendaris dengan sayap besar. Lincah di tikungan, kencang di jalan lurus."] = "A legendary rally sedan with a big wing. Agile in corners, fast on straights.",
 	["MPV Keluarga"] = "Family MPV",
 	["MPV lega dengan gril krom besar. Muat enam orang untuk jalan-jalan bareng keluarga."] = "Roomy MPV with a big chrome grille. Seats six for family trips.",
 }

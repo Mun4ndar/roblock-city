@@ -508,17 +508,17 @@ function VehicleBuilder.build(def: VehicleDef, options: BuildOptions?): Model
 			local lastZ = b.seatEndZ or (back - 2.2)
 			for index = 3, def.seats do
 				local k = index - 3
-				local left = k % 2 == 1
+				local odd = k % 2 == 1
 				local z: number
 				local x: number
 				local yaw = 0
 				if b.bench then
 					z = frontZ + 3.2 + (k // 2) * spacing
-					x = (if left then 1 else -1) * (W / 2 - 1.6)
-					yaw = if left then math.pi / 2 else -math.pi / 2
+					x = (if odd then 1 else -1) * (W / 2 - 1.6)
+					yaw = if odd then math.pi / 2 else -math.pi / 2
 				else
 					z = frontZ + spacing * (k // 2 + 1)
-					x = if left then -rowX else rowX
+					x = if odd then -rowX else rowX
 				end
 				if z > lastZ then
 					break
@@ -605,7 +605,6 @@ function VehicleBuilder.build(def: VehicleDef, options: BuildOptions?): Model
 		-- semua part bodi kotak disembunyikan (kursi tetap berfungsi) dan warna aslinya dipertahankan,
 		-- hanya part beratribut Paint yang ikut warna cat mobil.
 		local preserve = shellSource:GetAttribute("Preserve") == true
-		-- Lampu sirene (Beacon) tetap tampak dan berkedip walau bodi kotak disembunyikan.
 		for _, old in model:GetDescendants() do
 			local hide = if preserve
 				then not old:IsDescendantOf(wheelFolder) and old.Name ~= "Beacon"
@@ -633,7 +632,7 @@ function VehicleBuilder.build(def: VehicleDef, options: BuildOptions?): Model
 				clone.CanCollide = false
 				clone.CanTouch = false
 				clone.CanQuery = false
-				clone.DoubleSided = not preserve
+				clone.DoubleSided = (not preserve) or piece.DoubleSided
 				clone.CustomPhysicalProperties = BODY_PHYSICS
 				clone.CollisionGroup = VehicleBuilder.GROUP_BODY
 				if preserve then
