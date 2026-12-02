@@ -848,8 +848,8 @@ JobConfig.LIST = {
 				id = "tanam",
 				title = "Tanam bibit",
 				weight = 3,
-				basePay = 35,
-				payPerStud = 0.06,
+				basePay = 75,
+				payPerStud = 0.08,
 				steps = {
 					{
 						place = "tokoBibit",
@@ -870,8 +870,8 @@ JobConfig.LIST = {
 				id = "siram",
 				title = "Siram tanaman",
 				weight = 2,
-				basePay = 32,
-				payPerStud = 0.06,
+				basePay = 70,
+				payPerStud = 0.08,
 				steps = {
 					{
 						place = "tokoBibit",
@@ -892,8 +892,8 @@ JobConfig.LIST = {
 				id = "panen",
 				title = "Panen dan antar ke gudang",
 				weight = 3,
-				basePay = 45,
-				payPerStud = 0.06,
+				basePay = 95,
+				payPerStud = 0.08,
 				steps = {
 					{
 						pool = "ladang",
@@ -1030,8 +1030,8 @@ JobConfig.LIST = {
 				id = "penumpang",
 				title = "Antar penumpang",
 				weight = 3,
-				basePay = 30,
-				payPerStud = 0.07,
+				basePay = 55,
+				payPerStud = 0.09,
 				steps = {
 					{
 						pool = "halte",
@@ -1056,8 +1056,8 @@ JobConfig.LIST = {
 				id = "makanan",
 				title = "Antar pesanan makanan",
 				weight = 3,
-				basePay = 28,
-				payPerStud = 0.07,
+				basePay = 52,
+				payPerStud = 0.09,
 				steps = {
 					{
 						pool = "restoran",
