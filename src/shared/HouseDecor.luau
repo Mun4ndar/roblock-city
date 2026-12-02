@@ -457,7 +457,7 @@ local function overlap(
 	return math.abs(ax - bx) < ahx + bhx - 0.02 and math.abs(az - bz) < ahz + bhz - 0.02
 end
 
-function HouseDecor.wallOf(z: number, x: number, r: number): number
+function HouseDecor.wallOf(_z: number, _x: number, r: number): number
 	if r == 0 then
 		return 1
 	elseif r == 2 then
