@@ -474,6 +474,20 @@ end
 
 function OnboardingController.start()
 	PhoneController.addApp("🚀", "Teleport", OnboardingController.openTeleport)
+	-- Tombol cepat 🚀 di atas tombol HP: langsung membuka menu Teleport tanpa membuka HP dulu.
+	PhoneController.addQuickButton(
+		"OpenTeleport",
+		"🚀",
+		Color3.fromRGB(255, 150, 60),
+		Color3.fromRGB(255, 84, 130),
+		function()
+			if teleportPanel.Visible then
+				teleportPanel.Visible = false
+			else
+				OnboardingController.openTeleport()
+			end
+		end
+	)
 
 	player:GetAttributeChangedSignal(OnboardingConfig.ATTR):Connect(onView)
 	onView()
