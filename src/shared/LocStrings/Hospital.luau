@@ -28,6 +28,19 @@ local exact: { [string]: string } = {
 	["ANTREAN PASIEN"] = "PATIENT QUEUE",
 	["Apoteker"] = "Pharmacist",
 	["Sembuh!"] = "Healed!",
+	-- Ruang Dokter dan panduan dokter (map/TataUlangRumahSakit, KlinikController, ClinicService.guideFor)
+	["RUANG DOKTER"] = "DOCTOR'S ROOM",
+	["🩺 PANDUAN DOKTER"] = "🩺 DOCTOR GUIDE",
+	["🩺 Panduan Dokter"] = "🩺 Doctor Guide",
+	["Siap, Dok!"] = "Ready, Doc!",
+	["Duduk di Meja Dokter, tekan Panggil pasien (R)"] = "Sit at the Doctor's Desk, press Call patient (R)",
+	["Pasien demam? Bawa dulu ke ranjang (E)"] = "Patient has a fever? Take them to a bed first (E)",
+	["Periksa pasien (E), lalu ketuk mini-game"] = "Examine the patient (E), then tap the mini-game",
+	["Apoteker mengantar obat ke Meja Dokter: ambil obatnya"] = "The pharmacist brings medicine to the Doctor's Desk: pick it up",
+	["Berikan obat ke pasien. Makin cepat, makin banyak bintang!"] = "Give the medicine to the patient. The faster, the more stars!",
+	["Di Meja Dokter, tekan Panggil pasien (R)"] = "At the Doctor's Desk, press Call patient (R)",
+	["Tunggu pasien mendaftar di meja Pendaftaran"] = "Wait for patients to register at the Registration desk",
+	["Praktik di rumah sakit: layani pasien dari Meja Dokter"] = "Working at the hospital: serve patients from the Doctor's Desk",
 	-- Status kerja (JobUiController)
 	["Berhenti kerja"] = "Quit job",
 	["Kamu berhenti kerja. Silakan berkeliling bebas!"] = "You quit your job. Feel free to roam around!",
@@ -51,6 +64,33 @@ local patterns: { { string } } = {
 	{ "Kamu sudah sembuh! {} Terima kasih, dokter {}.", "You are healed! {} Thank you, Dr. {}." },
 	{ "{} → Ranjang", "{} → Bed" },
 	{ "🟢 Sedang bekerja: {} · Lv {}", "🟢 Working as: {} · Lv {}" },
+	{ "Langkah {}/5: {}", "Step {}/5: {}" },
+	{ "1. {}", "1. {}" },
+	{ "2. {}", "2. {}" },
+	{ "3. {}", "3. {}" },
+	{ "4. {}", "4. {}" },
+	{ "5. {}", "5. {}" },
+	{
+		"Berikan obat ke {} ({}): dekati pasien, tekan E",
+		"Give the medicine to {} ({}): go near the patient, press E",
+	},
+	{
+		"Obat untuk {} sudah di Meja Dokter: ambil (E)",
+		"Medicine for {} is at the Doctor's Desk: pick it up (E)",
+	},
+	{
+		"{} demam: bawa ke ranjang dulu (E di pasien)",
+		"{} has a fever: take them to a bed first (E on the patient)",
+	},
+	{ "Periksa {}: {} (E), lalu ketuk mini-game", "Examine {}: {} (E), then tap the mini-game" },
+	{
+		"Apoteker sedang mengantar obat {} ke Meja Dokter",
+		"The pharmacist is bringing {}'s medicine to the Doctor's Desk",
+	},
+	{
+		"{} sedang menuju kursi periksa di depan Meja Dokter",
+		"{} is walking to the exam chair at the Doctor's Desk",
+	},
 }
 
 return { exact = exact, patterns = patterns }

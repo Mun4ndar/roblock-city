@@ -2,16 +2,18 @@
 --[[
 	ClinicService: klinik di dalam Rumah Sakit (Workspace.Map.Interiors.RumahSakit, y = 2000).
 
-	Petugas tetap (NPC R15): Petugas Registrasi di meja pendaftaran dan Apoteker di apotek.
+	Petugas tetap (NPC R6 klasik, seragam lewat NpcOutfitService, wajah senyum klasik): Petugas Registrasi di meja
+	pendaftaran dan Apoteker di apotek (ruang tunggu, sisi timur). Pasien NPC juga R6 dengan baju santai.
+	Ruang Dokter ada di sayap timur (map/TataUlangRumahSakit.luau): Meja Dokter, kursi periksa, 3 ranjang tindakan.
 	Pasien (NPC atau pemain) mendaftar, dapat nomor antrean (papan antrean di dinding), lalu duduk.
 	Tiga jenis keluhan, semuanya ringan dan ramah anak (tanpa darah):
 	  demam      : Panggil ke ranjang -> Ukur suhu -> Periksa stetoskop -> obat
 	  batuk pilek: Periksa stetoskop -> sirup
 	  luka kecil : Bersihkan luka -> plester
-	Setelah langkah periksa selesai, Apoteker NPC membawa obatnya sendiri ke Meja Dokter (dekat
-	ranjang tindakan); dokter cukup mengambilnya di meja itu lalu memberikannya ke pasien, jadi tidak
-	bolak-balik ke apotek. Gaji lewat JobService.payExternal; bintang 1-3 menurut kecepatan
-	(bonus gaji). Semua keputusan di server.
+	Setelah langkah periksa selesai, Apoteker NPC berjalan dari apotek ke Ruang Dokter (~35 stud) membawa obatnya
+	ke Meja Dokter; dokter mengambilnya di meja itu lalu memberikannya ke pasien, jadi tidak bolak-balik ke apotek.
+	Panduan langkah dokter: atribut Player "KlinikTugas" (teks langkah sekarang, "n/5 ...") dibaca client.
+	Gaji lewat JobService.payExternal; bintang 1-3 menurut kecepatan (bonus gaji). Semua keputusan di server.
 
 	Hook untuk misi harian: ClinicService.PatientCured (dokter, jenisPasien, bintang, keluhan) dan
 	atribut Player "KlinikSembuh" (jumlah pasien sembuh).
@@ -26,29 +28,46 @@ local JobService = require(script.Parent:WaitForChild("JobService"))
 local HttpService = game:GetService("HttpService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Net = require(Shared:WaitForChild("Net"))
+local UniformClothing = require(Shared:WaitForChild("UniformClothing"))
 
 local ClinicService = {}
 local curedEvent = Instance.new("BindableEvent")
 ClinicService.PatientCured = curedEvent.Event
 
 -- ---------------------------------------------------------------- pengaturan
-local CENTER = Vector3.new(40, 2000, 176)
-local HALF_X, HALF_Z = 30, 24
+local CENTER = Vector3.new(61, 2000, 176) -- ruang tunggu (x 12..68) + Ruang Dokter (x 74..110)
+local HALF_X, HALF_Z = 50, 24
 local DOOR_INSIDE = Vector3.new(40, 2003.5, 195.5)
 local DOOR_OUT = Vector3.new(40, 2003.5, 199.5)
 
 local REG_NPC_HOME = Vector3.new(40, 2003.5, 158.4) -- petugas registrasi, di balik meja
 local REG_FRONT = Vector3.new(40, 2003.5, 166.8) -- pasien berdiri di depan meja
 local REGISTER_POINT = Vector3.new(40, 2003.2, 166.2) -- tombol daftar untuk pemain
-local PHARMACIST_HOME = Vector3.new(64.2, 2003.5, 174.4)
-local DESK_POINT = Vector3.new(58, 2003.4, 173.2) -- Meja Dokter (dekat ranjang tindakan)
-local DESK_DELIVER = Vector3.new(61.2, 2003.5, 174.6)
+local PHARMACIST_HOME = Vector3.new(64.5, 2003.5, 171.2) -- ujung utara meja apotek
+local PHARMACIST_FACING = Vector3.new(-1, 0, 0) -- menghadap ruang tunggu
+local DESK_POINT = Vector3.new(92, 2003.4, 179.2) -- Meja Dokter di Ruang Dokter (sayap timur)
+local DESK_DELIVER = Vector3.new(96.6, 2003.5, 181) -- di samping kanan kursi dokter
 local BOARD_POSITION = Vector3.new(20.5, 2008.2, 154.3)
-local DOCTOR_SEAT = Vector3.new(58, 2001.55, 175.2) -- kursi dokter di belakang Meja Dokter
-local DESK_CHAIR = Vector3.new(58.9, 2001.55, 170.5) -- kursi periksa pasien, menghadap dokter
-local DESK_APPROACH = Vector3.new(58.9, 2003.5, 168.2)
-local CALL_POINT = Vector3.new(56.4, 2003.4, 173.2) -- tombol panggil nomor antrean
+local DOCTOR_SEAT = Vector3.new(92, 2001.55, 181.2) -- kursi dokter di belakang Meja Dokter
+local DESK_CHAIR = Vector3.new(92.9, 2001.55, 176.5) -- kursi periksa pasien, menghadap dokter
+local DESK_APPROACH = Vector3.new(92.9, 2003.5, 174.2)
+local CALL_POINT = Vector3.new(90.4, 2003.4, 179.2) -- tombol panggil nomor antrean
 local BED_LIE_HEIGHT = 2002.75 -- tinggi pusat badan pasien yang berbaring
+local BED_LIE_Z = 162.6 -- ranjang Ruang Dokter berpusat di z 162 (kepala di utara)
+local BED_FOOT_Z = 167.6 -- titik berdiri di ujung kaki ranjang
+-- jalur jalan NPC: dari ruang tunggu lewat bukaan dinding (x 68..74, z 154..176) ke Ruang Dokter
+local GATE_WEST = Vector3.new(62, 2003.5, 168)
+local GATE_EAST = Vector3.new(77, 2003.5, 170)
+local PHARMACIST_ROUTE = { -- apotek -> Meja Dokter, memutar di utara meja supaya tidak menabrak
+	Vector3.new(74, 2003.5, 172),
+	Vector3.new(98, 2003.5, 173.5),
+	DESK_DELIVER,
+}
+local ANIM_WALK = "rbxassetid://180426354" -- animasi klasik R6
+local ANIM_IDLE = "rbxassetid://180435571"
+local CLASSIC_FACE = "rbxasset://textures/face.png"
+local PATIENT_CLOTHES =
+	{ "kaos_garis", "batik_kawung", "batik_mega", "jersey_garuda", "baju_koko", "seragam_sd" }
 
 local MAX_NPC = 4
 local SPAWN_GAP = 14
@@ -171,7 +190,11 @@ local HAIRS =
 
 local CHAIR_X = { 20.6, 25 }
 local CHAIR_Z = { 164, 169, 174, 179, 184 }
-local BEDS = { Vector3.new(55, 2002.7, 166), Vector3.new(64.5, 2002.7, 166) }
+local BEDS = {
+	Vector3.new(80, 2002.7, 162),
+	Vector3.new(92, 2002.7, 162),
+	Vector3.new(104, 2002.7, 162),
+}
 
 -- ---------------------------------------------------------------- keadaan
 type Patient = {
@@ -385,55 +408,100 @@ local function walkTo(model: Model, target: Vector3, timeout: number)
 	end
 end
 
--- ---------------------------------------------------------------- NPC
--- wajah ramah (mata, pipi, mulut tersenyum) digambar sebagai SurfaceGui di sisi depan kepala
-local function addFace(head: BasePart)
-	local gui = Instance.new("SurfaceGui")
-	gui.Name = "Wajah"
-	gui.Face = Enum.NormalId.Front
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
-	gui.CanvasSize = Vector2.new(200, 200)
-	gui.LightInfluence = 0
-	gui.Parent = head
-	local ink = Color3.fromRGB(35, 30, 32)
-	local function dot(
-		x: number,
-		y: number,
-		w: number,
-		h: number,
-		color: Color3,
-		transparency: number?
-	)
-		local f = Instance.new("Frame")
-		f.AnchorPoint = Vector2.new(0.5, 0.5)
-		f.Position = UDim2.fromOffset(x, y)
-		f.Size = UDim2.fromOffset(w, h)
-		f.BackgroundColor3 = color
-		f.BackgroundTransparency = transparency or 0
-		f.BorderSizePixel = 0
-		local c = Instance.new("UICorner")
-		c.CornerRadius = UDim.new(0.5, 0)
-		c.Parent = f
-		f.Parent = gui
-	end
-	dot(68, 84, 26, 38, ink) -- mata
-	dot(132, 84, 26, 38, ink)
-	dot(73, 76, 9, 12, Color3.new(1, 1, 1)) -- kilau mata
-	dot(137, 76, 9, 12, Color3.new(1, 1, 1))
-	dot(44, 124, 30, 18, Color3.fromRGB(255, 130, 140), 0.55) -- pipi
-	dot(156, 124, 30, 18, Color3.fromRGB(255, 130, 140), 0.55)
-	for index = 0, 6 do -- mulut senyum melengkung
-		local t = (index - 3) / 3
-		dot(100 + t * 38, 152 - t * t * 22, 15, 13, ink) -- ujung mulut lebih tinggi dari tengah = senyum
+-- jalan melewati beberapa titik berurutan
+local function walkPath(model: Model, points: { Vector3 }, timeout: number)
+	for _, point in points do
+		if model.Parent == nil then
+			return
+		end
+		walkTo(model, point, timeout)
 	end
 end
 
+-- rute ke target: lewat bukaan dinding bila berpindah antara ruang tunggu dan Ruang Dokter
+local function routeTo(model: Model, target: Vector3, timeout: number)
+	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if root == nil then
+		return
+	end
+	local fromWest = root.Position.X < 70
+	local toWest = target.X < 70
+	if fromWest and not toWest then
+		walkPath(model, { GATE_WEST, GATE_EAST, target }, timeout)
+	elseif toWest and not fromWest then
+		walkPath(model, { GATE_EAST, GATE_WEST, target }, timeout)
+	else
+		walkTo(model, target, timeout)
+	end
+end
+
+-- ---------------------------------------------------------------- NPC
+-- animasi jalan/diam klasik R6 dari server (tersalin ke semua client)
+local function animate(model: Model)
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	if humanoid == nil then
+		return
+	end
+	local animator = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator")
+	animator.Parent = humanoid
+	local function load(id: string): AnimationTrack?
+		local animation = Instance.new("Animation")
+		animation.AnimationId = id
+		local ok, track = pcall(function()
+			return animator:LoadAnimation(animation)
+		end)
+		if not ok or track == nil then
+			return nil
+		end
+		track.Looped = true
+		return track
+	end
+	local walk = load(ANIM_WALK)
+	local idle = load(ANIM_IDLE)
+	if idle then
+		idle:Play(0)
+	end
+	local moving = false
+	humanoid.Running:Connect(function(speed: number)
+		local now = speed > 0.5
+		if now == moving or walk == nil then
+			return
+		end
+		moving = now
+		if now then
+			walk:Play(0.15)
+		else
+			walk:Stop(0.2)
+		end
+	end)
+end
+
+local function dress(model: Model, key: string)
+	local clothing = UniformClothing[key]
+	if clothing == nil then
+		return
+	end
+	local shirt = Instance.new("Shirt")
+	shirt.Name = "SeragamBaju"
+	shirt.ShirtTemplate = clothing.shirt
+	shirt.Parent = model
+	local pants = Instance.new("Pants")
+	pants.Name = "SeragamCelana"
+	pants.PantsTemplate = clothing.pants
+	pants.Parent = model
+	model:SetAttribute("Seragam", key) -- NpcOutfitService tidak menimpa
+end
+
+-- NPC R6 klasik dengan wajah senyum klasik. PrimaryPart = HumanoidRootPart (rig R6 bawaan memakai Head,
+-- sehingga PivotTo menaruh kepala di tinggi badan). Pakaian: clothing (kunci UniformClothing) atau lewat
+-- nama model di NpcOutfitService (Apoteker = dokter, PetugasRegistrasi = pramuka).
 local function buildNpc(
 	name: string,
 	shirt: Color3?,
 	pants: Color3?,
 	hair: Color3?,
-	sleeves: Color3?
+	sleeves: Color3?,
+	clothing: string?
 ): Model?
 	local description = Instance.new("HumanoidDescription")
 	local skin = pick(SKINS)
@@ -446,7 +514,7 @@ local function buildNpc(
 	description.LeftLegColor = pantsColor
 	description.RightLegColor = pantsColor
 	local ok, model = pcall(function()
-		return Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
+		return Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R6)
 	end)
 	if not ok or model == nil then
 		return nil
@@ -454,12 +522,24 @@ local function buildNpc(
 	model.Name = name
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
 	local head = model:FindFirstChild("Head") :: BasePart?
-	if humanoid == nil or head == nil then
+	local rootPart = model:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if humanoid == nil or head == nil or rootPart == nil then
 		model:Destroy()
 		return nil
 	end
+	model.PrimaryPart = rootPart
+	for _, child in model:GetChildren() do
+		if
+			child:IsA("LuaSourceContainer")
+			or child:IsA("Shirt")
+			or child:IsA("Pants")
+			or child:IsA("Accessory")
+		then
+			child:Destroy()
+		end
+	end
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
-	humanoid.WalkSpeed = 9
+	humanoid.WalkSpeed = 10
 	local hairPart = Instance.new("Part")
 	hairPart.Name = "Rambut"
 	hairPart.Size = Vector3.new(1.3, 0.55, 1.3)
@@ -469,49 +549,25 @@ local function buildNpc(
 	hairPart.Massless = true
 	hairPart.Parent = model
 	hairPart.CFrame = head.CFrame * CFrame.new(0, 0.62, 0)
-	addFace(head)
+	for _, d in head:GetChildren() do
+		if d:IsA("Decal") then
+			d:Destroy()
+		end
+	end
+	local face = Instance.new("Decal")
+	face.Name = "face"
+	face.Texture = CLASSIC_FACE
+	face.Face = Enum.NormalId.Front
+	face.Parent = head
 	local weld = Instance.new("WeldConstraint")
 	weld.Part0 = head
 	weld.Part1 = hairPart
 	weld.Parent = hairPart
-	return model
-end
-
--- jas putih apoteker: ekor jas di pinggul + lencana palang hijau di dada
-local function addCoat(model: Model)
-	local function attach(part: Part, anchorName: string, offset: CFrame)
-		local anchor = model:FindFirstChild(anchorName) :: BasePart?
-		if anchor == nil then
-			part:Destroy()
-			return
-		end
-		part.Anchored = false
-		part.CanCollide = false
-		part.Massless = true
-		part.Material = Enum.Material.SmoothPlastic
-		part.CFrame = anchor.CFrame * offset
-		part.Parent = model
-		local weld = Instance.new("WeldConstraint")
-		weld.Part0 = anchor
-		weld.Part1 = part
-		weld.Parent = part
+	if clothing then
+		dress(model, clothing)
 	end
-	local tail = Instance.new("Part")
-	tail.Name = "EkorJas"
-	tail.Size = Vector3.new(2.15, 1.5, 1.15)
-	tail.Color = Color3.fromRGB(245, 247, 250)
-	attach(tail, "LowerTorso", CFrame.new(0, -0.55, 0))
-	local green = Color3.fromRGB(40, 180, 160)
-	local bar1 = Instance.new("Part")
-	bar1.Name = "LencanaA"
-	bar1.Size = Vector3.new(0.7, 0.2, 0.1)
-	bar1.Color = green
-	attach(bar1, "UpperTorso", CFrame.new(0.55, 0.4, -0.55))
-	local bar2 = Instance.new("Part")
-	bar2.Name = "LencanaB"
-	bar2.Size = Vector3.new(0.2, 0.7, 0.1)
-	bar2.Color = green
-	attach(bar2, "UpperTorso", CFrame.new(0.55, 0.4, -0.55))
+	animate(model)
+	return model
 end
 
 local function placeStaff(model: Model, home: Vector3, tag: string)
@@ -584,7 +640,8 @@ local function attachToHand(character: Model?, prop: BasePart): boolean
 	if hand == nil or not hand:IsA("BasePart") then
 		return false
 	end
-	prop.CFrame = hand.CFrame * CFrame.new(0, -0.5, -0.7)
+	local below = if hand.Name == "Right Arm" then -1.1 else -0.5 -- R6: ujung lengan 1 stud di bawah pusat
+	prop.CFrame = hand.CFrame * CFrame.new(0, below, -0.7)
 	prop.Parent = character
 	local weld = Instance.new("WeldConstraint")
 	weld.Part0 = hand
@@ -716,7 +773,7 @@ local function standUp(patient: Patient)
 	local root = if char then char:FindFirstChild("HumanoidRootPart") :: BasePart? else nil
 	local humanoid = if char then char:FindFirstChildOfClass("Humanoid") else nil
 	if char and root and humanoid then
-		char:PivotTo(CFrame.new(patient.seat.Position.X + 3.8, 2003.6, 170.8))
+		char:PivotTo(CFrame.new(patient.seat.Position.X + 3.8, 2003.6, BED_FOOT_Z))
 		root.Anchored = false
 		humanoid.PlatformStand = false
 	end
@@ -760,7 +817,7 @@ local function sitNpc(patient: Patient, via: Vector3?)
 	if via then
 		walkTo(model, via, 10)
 	end
-	walkTo(model, Vector3.new(seatPosition.X + 1.5, seatPosition.Y + 1, seatPosition.Z), 10)
+	routeTo(model, Vector3.new(seatPosition.X + 1.5, seatPosition.Y + 1, seatPosition.Z), 10)
 	if model.Parent == nil or patient.seat.Parent == nil then
 		return
 	end
@@ -784,7 +841,7 @@ local function npcLeave(patient: Patient)
 		humanoid.Sit = false
 		humanoid.Jump = true
 		task.wait(0.5)
-		walkTo(model, Vector3.new(40, DOOR_INSIDE.Y, DOOR_INSIDE.Z - 8), 10)
+		routeTo(model, Vector3.new(40, DOOR_INSIDE.Y, DOOR_INSIDE.Z - 8), 12)
 		walkTo(model, DOOR_OUT, 8)
 		model:Destroy()
 	end)
@@ -858,7 +915,7 @@ local function spawnNpc()
 		return
 	end
 	local name = pick(NAMES)
-	local model = buildNpc("Pasien_" .. name)
+	local model = buildNpc("Pasien_" .. name, nil, nil, nil, nil, pick(PATIENT_CLOTHES))
 	if model == nil then
 		return
 	end
@@ -965,7 +1022,7 @@ local function lieDown(patient: Patient, bed: Seat)
 	humanoid.PlatformStand = true
 	root.Anchored = true -- jangkarkan dulu, baru pindahkan (supaya posisi baru ikut terkirim ke client)
 	char:PivotTo(
-		CFrame.new(bed.Position.X, BED_LIE_HEIGHT, 166.6)
+		CFrame.new(bed.Position.X, BED_LIE_HEIGHT, BED_LIE_Z)
 			* CFrame.Angles(0, math.pi, 0)
 			* CFrame.Angles(math.pi / 2, 0, 0)
 	)
@@ -1014,7 +1071,7 @@ local function moveToBed(patient: Patient, bed: Seat)
 				humanoid.Sit = false
 			end
 			task.spawn(function()
-				walkTo(model, Vector3.new(bed.Position.X, bed.Position.Y + 1, 170.8), 12)
+				routeTo(model, Vector3.new(bed.Position.X, bed.Position.Y + 1, BED_FOOT_Z), 12)
 				if model.Parent and bed.Parent and patient.seat == bed then
 					lieDown(patient, bed)
 				end
@@ -1267,7 +1324,7 @@ local function runPharmacist()
 		local prop = makeProp(item)
 		local carrying = attachToHand(model, prop)
 		say(model, `Obat untuk {patient.name}, segera!`, 4)
-		walkTo(model, DESK_DELIVER, 14)
+		walkPath(model, PHARMACIST_ROUTE, 12)
 		if carrying then
 			prop:Destroy()
 		end
@@ -1280,10 +1337,10 @@ local function runPharmacist()
 			table.insert(deskItems, { patient = patient, prop = onDesk })
 			say(model, "Obat sudah di Meja Dokter ya!", 5)
 		end
-		walkTo(model, PHARMACIST_HOME, 14)
+		walkPath(model, { PHARMACIST_ROUTE[2], PHARMACIST_ROUTE[1], PHARMACIST_HOME }, 12)
 		local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if root then
-			model:PivotTo(CFrame.lookAt(root.Position, root.Position + Vector3.new(0, 0, -1)))
+			model:PivotTo(CFrame.lookAt(root.Position, root.Position + PHARMACIST_FACING))
 		end
 	end
 end
@@ -1502,7 +1559,7 @@ local function onCallPrompt(doctor: Player)
 			humanoid.Sit = false
 			humanoid.Jump = true
 			task.wait(0.4)
-			walkTo(model, DESK_APPROACH, 12)
+			routeTo(model, DESK_APPROACH, 12)
 			if model.Parent and desk.Parent and patient.seat == desk then
 				pcall(function()
 					desk:Sit(humanoid)
@@ -1524,6 +1581,63 @@ local function onCallPrompt(doctor: Player)
 			patient.player,
 			`Antreanmu {patient.ticket} dipanggil! Duduk di kursi periksa dekat meja dokter ya.`
 		)
+	end
+end
+
+-- ---------------------------------------------------------------- panduan dokter
+-- Langkah kerja dokter yang sedang berlaku (1..5) + teks singkatnya; client menampilkannya (KlinikController,
+-- JobUiController). Urutan sama dengan papan PANDUAN DOKTER di Ruang Dokter.
+local function guideFor(doctor: Player): (number, string)
+	local carrying = hasMedicine[doctor]
+	if carrying then
+		return 5, `Berikan obat ke {carrying.name} ({carrying.ticket}): dekati pasien, tekan E`
+	end
+	local first = deskItems[1]
+	if first then
+		return 4, `Obat untuk {first.patient.name} sudah di Meja Dokter: ambil (E)`
+	end
+	local waitingMedicine: Patient? = nil
+	local walking: Patient? = nil
+	local queued = false
+	for _, patient in patients do
+		if patient.stage == "diMeja" or patient.stage == "diRanjang" then
+			local t = typeOf(patient)
+			if t.bed and not patient.onBed then
+				return 2, `{patient.name} demam: bawa ke ranjang dulu (E di pasien)`
+			end
+			if patient.called or patient.onBed or patient.step > 0 then
+				local index = math.min(patient.step + 1, #t.steps)
+				return 3, `Periksa {patient.name}: {t.steps[index]} (E), lalu ketuk mini-game`
+			end
+		elseif patient.stage == "tungguObat" then
+			waitingMedicine = patient
+		elseif patient.stage == "dipanggil" then
+			walking = patient
+		elseif patient.stage == "menunggu" and patient.ticket ~= "" then
+			queued = true
+		end
+	end
+	if waitingMedicine then
+		return 4, `Apoteker sedang mengantar obat {waitingMedicine.name} ke Meja Dokter`
+	end
+	if walking then
+		return 1, `{walking.name} sedang menuju kursi periksa di depan Meja Dokter`
+	end
+	if queued then
+		return 1, "Di Meja Dokter, tekan Panggil pasien (R)"
+	end
+	return 1, "Tunggu pasien mendaftar di meja Pendaftaran"
+end
+
+local function updateGuide(doctors: { Player })
+	for _, doctor in doctors do
+		local step, text = guideFor(doctor)
+		if doctor:GetAttribute("KlinikTugas") ~= text then
+			doctor:SetAttribute("KlinikTugas", text)
+		end
+		if doctor:GetAttribute("KlinikLangkah") ~= step then
+			doctor:SetAttribute("KlinikLangkah", step)
+		end
 	end
 end
 
@@ -1634,6 +1748,8 @@ local function tick()
 			if member.Parent ~= nil then
 				member:SetAttribute("SedangKlinik", nil)
 				member:SetAttribute("KlinikDuduk", nil)
+				member:SetAttribute("KlinikTugas", nil)
+				member:SetAttribute("KlinikLangkah", nil)
 				JobService.setClinicMode(member, false)
 			end
 		end
@@ -1661,6 +1777,7 @@ local function tick()
 		end
 	end
 	updateDuty(doctors, now)
+	updateGuide(doctors)
 	updateCallPrompt()
 	for _, patient in patients do
 		updatePrompt(patient)
@@ -1847,7 +1964,9 @@ function ClinicService.start()
 		"PetugasRegistrasi",
 		Color3.fromRGB(40, 180, 160),
 		Color3.fromRGB(50, 60, 90),
-		Color3.fromRGB(50, 35, 25)
+		Color3.fromRGB(50, 35, 25),
+		nil,
+		"seragam_pramuka"
 	)
 	if regNpc then
 		placeStaff(regNpc, REG_NPC_HOME, "Petugas Registrasi")
@@ -1857,12 +1976,12 @@ function ClinicService.start()
 		Color3.fromRGB(245, 247, 250),
 		Color3.fromRGB(60, 80, 110),
 		Color3.fromRGB(35, 30, 28),
-		Color3.fromRGB(245, 247, 250)
+		Color3.fromRGB(245, 247, 250),
+		"dokter"
 	)
 	if pharmacist then
-		addCoat(pharmacist)
 		placeStaff(pharmacist, PHARMACIST_HOME, "Apoteker")
-		pharmacist:PivotTo(CFrame.lookAt(PHARMACIST_HOME, PHARMACIST_HOME + Vector3.new(0, 0, -1)))
+		pharmacist:PivotTo(CFrame.lookAt(PHARMACIST_HOME, PHARMACIST_HOME + PHARMACIST_FACING))
 	end
 
 	Players.PlayerRemoving:Connect(function(player)
