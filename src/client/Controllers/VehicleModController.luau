@@ -11,6 +11,7 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -75,6 +76,46 @@ local savedWalk = 16
 local savedJump = 50
 
 local previewToken = 0
+
+-- Selama menu terbuka, karakter pemain dan tiang/lift bengkel di sekitar mobil disembunyikan DI LAYAR PEMAIN INI
+-- saja supaya kamera orbit tidak terhalang (pemain lain tetap melihat semuanya).
+local HIDE_NAMES =
+	{ TiangLift = true, KpLiftBlue = true, KpRubber = true, Tiang = true, KpPost = true }
+local hidden: { BasePart } = {}
+
+local function setObstaclesHidden(hide: boolean)
+	if not hide then
+		for _, p in hidden do
+			if p.Parent then
+				p.LocalTransparencyModifier = 0
+			end
+		end
+		table.clear(hidden)
+		return
+	end
+	local function add(p: Instance)
+		if p:IsA("BasePart") then
+			p.LocalTransparencyModifier = 1
+			table.insert(hidden, p)
+		end
+	end
+	local character = player.Character
+	if character then
+		for _, d in character:GetDescendants() do
+			add(d)
+		end
+	end
+	local map = Workspace:FindFirstChild("Map")
+	local blender = if map then map:FindFirstChild("BangunanBlender") else nil
+	local canopy = if blender then blender:FindFirstChild("KanopiBengkel") else nil
+	if canopy then
+		for _, d in canopy:GetDescendants() do
+			if HIDE_NAMES[d.Name] then
+				add(d)
+			end
+		end
+	end
+end
 
 local function corner(parent: GuiObject, radius: number)
 	local c = Instance.new("UICorner")
@@ -149,9 +190,9 @@ end
 -- ---------------------------------------------------------------- kamera
 
 local FOCUS = {
-	side = { yaw = 125, pitch = 12, dist = 27, height = 3 },
-	front = { yaw = 200, pitch = 10, dist = 21, height = 3 },
-	rear = { yaw = 20, pitch = 12, dist = 21, height = 4 },
+	side = { yaw = 125, pitch = 12, dist = 21, height = 3 },
+	front = { yaw = 200, pitch = 10, dist = 17, height = 3 },
+	rear = { yaw = 20, pitch = 12, dist = 17, height = 4 },
 	wheel = { yaw = 70, pitch = 4, dist = 11, height = 1.5 },
 	under = { yaw = 150, pitch = 3, dist = 23, height = 0.5 },
 }
@@ -218,6 +259,9 @@ local function updateCamera(dt: number)
 	if player.Character then
 		table.insert(ignore, player.Character)
 	end
+	for _, p in hidden do
+		table.insert(ignore, p)
+	end
 	params.FilterDescendantsInstances = ignore
 	local dir = position - center
 	local hit = Workspace:Raycast(center, dir, params)
@@ -225,6 +269,7 @@ local function updateCamera(dt: number)
 		position = center + dir.Unit * math.max(4, (hit.Position - center).Magnitude - 1)
 	end
 	camera.CFrame = CFrame.lookAt(position, center)
+		* CFrame.new(-(position - center).Magnitude * 0.16, 0, 0)
 end
 
 -- ---------------------------------------------------------------- UI isi
@@ -413,7 +458,7 @@ function refresh()
 		local item = items[itemIndex]
 		if item then
 			descLabel.Text = item.desc
-			local _, _, equipped = itemStatus(item, entry, cat.id)
+			local status, _, equipped = itemStatus(item, entry, cat.id)
 			if cat.id == "engine" then
 				local d = item.data
 				statBar(statsFrame, 0, "KECEPATAN", (d.speed - 1) / 0.3 + 0.08)
@@ -599,6 +644,7 @@ function VehicleModController.close()
 		end
 	end
 	lockControls(false)
+	setObstaclesHidden(false)
 	if activePrompt then
 		activePrompt.Enabled = true
 		activePrompt = nil
@@ -636,12 +682,14 @@ function VehicleModController.open(prompt: ProximityPrompt?)
 	end
 	gui.Enabled = true
 	lockControls(true)
+	setObstaclesHidden(true)
 	local camera = Workspace.CurrentCamera
 	savedCamType = camera.CameraType
 	camera.CameraType = Enum.CameraType.Scriptable
 	local center = vehicle:GetPivot().Position + Vector3.new(0, 2.5, 0)
 	camFocus = center
 	cam.tx, cam.ty, cam.tz = center.X, center.Y, center.Z
+	local start = camera.CFrame.Position - center
 	setFocus("side")
 	renderConn = RunService.RenderStepped:Connect(updateCamera)
 	ContextActionService:BindActionAtPriority(
