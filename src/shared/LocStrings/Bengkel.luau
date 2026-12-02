@@ -136,12 +136,12 @@ local exact: { [string]: string } = {
 	-- mobil
 	["Mobil Drag"] = "Drag Car",
 	["Hatchback RS versi drag: ban slick lebar, sayap besar, dan wheelie bar. Cepat sekali saat start!"] = "Drag version of an RS hatchback: wide slicks, a big wing and a wheelie bar. Very quick off the line!",
-	["Mobil Drift"] = "Drift Car",
-	["Coupe ringan untuk melintir di tikungan. Sayap belakang dan knalpot kembar."] = "Light coupe built to slide through corners. Rear wing and twin exhaust.",
+	["Hatchback Drag"] = "Drag Hatchback",
+	["Hatchback tiga pintu legendaris arena drag. Ban slick, sayap GT, dan wheelie bar."] = "The legendary three-door hatchback of the drag strip. Slicks, GT wing and wheelie bar.",
 	["SUV Drag"] = "Drag SUV",
 	["SUV besar versi drag: ban slick lebar, sayap di atap, dan wheelie bar. Gagah dan kencang!"] = "Big drag-spec SUV: wide slicks, a roof wing and a wheelie bar. Tough and fast!",
-	["Supercar Balap"] = "Race Supercar",
-	["Rendah, lebar, dan paling kencang di Kota ROBLOCK. Sayap besar dan knalpot ganda."] = "Low, wide and the fastest in ROBLOCK City. Big wing and dual exhaust.",
+	["Sedan Turbo"] = "Turbo Sedan",
+	["Sedan turbo bersayap besar, paling kencang di Kota ROBLOCK. Jagoan drag dan reli."] = "Big-winged turbo sedan, the fastest in ROBLOCK City. A drag and rally champion.",
 	["MPV Keluarga"] = "Family MPV",
 	["MPV lega dengan gril krom besar. Muat enam orang untuk jalan-jalan bareng keluarga."] = "Roomy MPV with a big chrome grille. Seats six for family trips.",
 }

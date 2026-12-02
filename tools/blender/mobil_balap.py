@@ -43,6 +43,14 @@ SPECS = {
                   deck=[(0, 2.0), (0.12, 2.45), (0.4, 3.1), (0.8, 3.3), (1, 3.2)],
                   ta=0.4, tra=0.52, trb=0.64, tb=0.76, noseW=0.62, tailW=0.72, lipF=0.45, lipR=0.4,
                   wf=1.4, wr=1.7, spokesF=10, spokesR=10, slick=False),
+    "estilo": dict(L=15.0, W=6.3, wb=9.5, r=1.2, track=2.5, zb=0.7, roof=4.85,
+                   deck=[(0, 2.3), (0.08, 2.6), (0.36, 3.3), (0.9, 3.75), (1, 3.65)],
+                   ta=0.36, tra=0.5, trb=0.74, tb=0.93, noseW=0.74, tailW=0.8, lipF=0.45, lipR=0.4,
+                   wf=0.9, wr=1.5, spokesF=5, spokesR=6, slick=True),
+    "lanser": dict(L=16.8, W=6.6, wb=9.7, r=1.25, track=2.6, zb=0.75, roof=5.3,
+                   deck=[(0, 2.5), (0.08, 2.85), (0.33, 3.5), (0.82, 3.85), (1, 3.75)],
+                   ta=0.33, tra=0.47, trb=0.68, tb=0.82, noseW=0.74, tailW=0.8, lipF=0.5, lipR=0.45,
+                   wf=1.3, wr=1.5, spokesF=6, spokesR=6, slick=False),
     "pajera": dict(L=17.6, W=6.75, wb=10.3, r=1.5, track=2.6, zb=1.15, roof=6.45,
                    deck=[(0, 3.4), (0.07, 3.85), (0.27, 4.5), (0.88, 4.7), (1, 4.6)],
                    ta=0.28, tra=0.38, trb=0.88, tb=0.985, noseW=0.86, tailW=0.9, lipF=0.5, lipR=0.45,
@@ -544,7 +552,40 @@ def kit_innofa(s, ns, objs):
     ns["grille"].append(rod("exh", (half * 0.5, y_rear - 0.9, s["zb"] + 0.4), (half * 0.5, y_rear + 0.25, s["zb"] + 0.38), 0.2, 10))
 
 
-KITS = {"jaz": kit_jaz, "drift": kit_drift, "rally": kit_rally, "super": kit_super, "pajera": kit_pajera, "innofa": kit_innofa}
+def kit_estilo(s, ns, objs):
+    L, W, half = s["L"], s["W"], s["W"] / 2
+    y_rear = L / 2
+    zdt = s["deck"][-1][1]
+    zr = s["roof"]
+    for sx in (-1, 1):
+        ns["spoiler"].append(box("up", (sx * 1.9, y_rear - 0.5, zdt + 0.55), (0.18, 0.9, 1.1), 0.04))
+        ns["spoiler"].append(box("ep", (sx * 2.8, y_rear - 0.3, zdt + 1.15), (0.08, 1.1, 0.6), 0.02))
+        ns["extra"].append(rod("wb1", (sx * 1.25, y_rear - 3.4, s["zb"] + 0.4), (sx * 1.25, y_rear + 3.0, 0.75), 0.11))
+        ns["extra"].append(cylinder_x("wbw", (sx * 1.25, y_rear + 3.0, 0.5), 0.5, 0.45, 16, bevel=0.08))
+    ns["spoiler"].append(box("wing", (0, y_rear - 0.3, zdt + 1.2), (5.4, 1.1, 0.12), 0.04))
+    ns["extra"].append(rod("wbx", (-1.25, y_rear + 2.95, 0.82), (1.25, y_rear + 2.95, 0.82), 0.09))
+    zc = interp(s["deck"], 0.2)
+    ns["trim"].append(box("vent", (0, y_of(s, 0.2), zc + 0.08), (2.4, 1.6, 0.12), 0.04))
+    ns["grille"].append(rod("exh", (half * 0.4, y_rear - 0.9, s["zb"] + 0.4), (half * 0.4, y_rear + 0.3, s["zb"] + 0.36), 0.26, 12))
+
+
+def kit_lanser(s, ns, objs):
+    L, W, half = s["L"], s["W"], s["W"] / 2
+    y_rear, y_front = L / 2, -L / 2
+    zdt = s["deck"][-1][1]
+    for sx in (-1, 1):
+        ns["spoiler"].append(box("up", (sx * 2.1, y_rear - 0.9, zdt + 0.75), (0.5, 0.9, 1.5), 0.06))
+    ns["spoiler"].append(box("wing", (0, y_rear - 0.9, zdt + 1.5), (6.0, 1.3, 0.18), 0.06))
+    zc = interp(s["deck"], 0.18)
+    ns["trim"].append(box("vent", (0, y_of(s, 0.2), zc + 0.1), (2.8, 1.4, 0.14), 0.04))
+    ns["trim"].append(box("ic", (0, y_front + 0.1, s["zb"] + 0.95), (W * 0.6, 0.5, 0.9), 0.1))
+    ns["grille"].append(box("icb", (0, y_front - 0.05, s["zb"] + 0.95), (W * 0.5, 0.3, 0.5), 0.05))
+    ns["grille"].append(rod("exh", (half * 0.5, y_rear - 0.9, s["zb"] + 0.45), (half * 0.5, y_rear + 0.35, s["zb"] + 0.42), 0.32, 12))
+    for sx in (-1, 1):
+        ns["extra"].append(box("flap", (sx * (s["track"] + 0.1), s["wb"] / 2 + s["r"] + 0.3, 0.8), (0.9, 0.06, 0.9), 0.01))
+
+
+KITS = {"jaz": kit_jaz, "drift": kit_drift, "rally": kit_rally, "super": kit_super, "pajera": kit_pajera, "innofa": kit_innofa, "estilo": kit_estilo, "lanser": kit_lanser}
 
 
 def export_car(key):
