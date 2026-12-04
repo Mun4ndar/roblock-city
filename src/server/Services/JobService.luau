@@ -217,10 +217,18 @@ local function pickFromPool(
 	return inRange[random:NextInteger(1, count)].id
 end
 
--- Pengali gaji anggota grup Roblox (atribut diisi ProgressService); 1 kalau bukan anggota.
+-- Pemilik VIP mendapat gaji kerja +10%.
+local VIP_PAY_BONUS = 1.1
+
+-- Pengali gaji: bonus anggota grup Roblox (atribut diisi ProgressService; 1 kalau bukan
+-- anggota) dikalikan bonus VIP.
 local function groupBonus(player: Player): number
 	local value = player:GetAttribute("GroupBonus")
-	return if type(value) == "number" then value else 1
+	local bonus = if type(value) == "number" then value else 1
+	if player:GetAttribute("VIP") == true then
+		bonus *= VIP_PAY_BONUS
+	end
+	return bonus
 end
 
 local function buildTask(player: Player, def: JobDef, origin: Vector3): ActiveTask?
