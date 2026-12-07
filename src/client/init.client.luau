@@ -36,6 +36,7 @@ local ORDER = {
 	"StoreController",
 	"ConsumeAnimController",
 	"PlaneController",
+	"AirlineController",
 	"JetSkiController",
 	"MinimapController",
 	"MapUiController",

@@ -520,7 +520,7 @@ local function selectJob(player: Player, jobId: any): JobResult
 		if def.id == PlaneConfig.JOB then
 			return result(
 				true,
-				`Kamu sekarang {def.name}! Ambil pesawat di papan Pilot di landasan bandara.`
+				`Kamu sekarang {def.name}! Ambil pesawat di papan Pilot di Lapangan Terbang Desa.`
 			)
 		end
 		return result(true, `Kamu sekarang {def.name}! Ikuti penanda kuning.`)

@@ -104,10 +104,12 @@ add("pasarTani", "Pasar Tani", "desa", "🌽", -660, 105, true)
 add("tokoBibit", "Toko Bibit", "desa", "🌱", -746, 88, true)
 add("ladang", "Perkebunan Besar (Ladang)", "desa", "🥬", -757, 178, true, 70)
 add("perkemahan", "Perkemahan", "desa", "⛺", -865, -420, true, 50)
+add("lapanganDesa", "Lapangan Terbang Desa", "desa", "🛩️", -1404, 375, true, 50)
 
 -- ---------------------------------------------------------------- Bandara
 add("terminalBandara", "Terminal Bandara", "bandara", "🛫", -975, 400, true, 50)
 add("landasan", "Landasan Pacu", "bandara", "✈️", -1010, 844, true, 80)
+add("pesawatMaskapai", "Pesawat AWAN AIR (Gerbang 2)", "bandara", "🛫", -1040, 545, true, 40)
 
 DestinationConfig.LIST = LIST
 

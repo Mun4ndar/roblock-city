@@ -24,6 +24,7 @@ local ORDER = {
 	"HotelStaffService",
 	"ResortHotelService",
 	"ClinicService",
+	"AirlineService",
 	"HouseService",
 	"HouseDecorService",
 	"SocialService",
