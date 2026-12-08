@@ -24,6 +24,7 @@ export type PartSpec = {
 	collide: boolean?, -- default true
 	light: boolean?, -- lampu yang menyala saat malam
 	bounce: number?, -- kecepatan pantul (trampolin)
+	transparency: number?, -- default 0 (air kolam)
 }
 
 export type ItemDef = {
@@ -44,6 +45,7 @@ export type HouseView = {
 	paint: { [string]: number },
 	items: { [string]: string },
 	pos: { number }, -- x, y, z depan pintu
+	level: number, -- tingkat upgrade halaman belakang (0 = belum)
 }
 
 -- ---------------------------------------------------------------- aturan
@@ -425,6 +427,367 @@ HouseConfig.ITEMS = {
 	},
 } :: { ItemDef }
 
+-- ---------------------------------------------------------------- upgrade rumah
+
+-- Upgrade bertahap halaman belakang: tiap tingkat menambah bagian baru di atas tingkat sebelumnya.
+-- Semuanya dari Part (bukan mesh) supaya tidak pernah tembus pandang dari sudut mana pun.
+-- Koordinat relatif pusat rumah di tanah; belakang rumah = +Z (dinding belakang di z = 7.5,
+-- hiasan slot "Belakang" sampai z = 16). Pohon, bangku, dan semak peta di dalam ZONA
+-- disimpan sementara selama halaman belakang terpasang (lihat HouseService).
+export type Upgrade = {
+	level: number,
+	id: string,
+	name: string,
+	icon: string,
+	price: number,
+	description: string,
+	parts: { PartSpec },
+}
+
+HouseConfig.UPGRADE_ZONE = { minX = -13.5, maxX = 13.5, minZ = 8, maxZ = 38.5 }
+
+local HEDGE = rgb(72, 140, 70)
+local SOIL = rgb(110, 76, 52)
+local STONE = rgb(238, 236, 230)
+local DARK = rgb(52, 54, 60)
+local WARM = rgb(255, 222, 160)
+local PLANKS = Enum.Material.WoodPlanks
+
+local function flowers(): { PartSpec }
+	local colors = { rgb(245, 120, 170), rgb(255, 210, 70), rgb(250, 250, 250), rgb(170, 120, 230) }
+	local list: { PartSpec } = {}
+	for side = -1, 1, 2 do
+		for k = 0, 9 do
+			table.insert(list, {
+				size = Vector3.new(0.9, 0.9, 0.9),
+				offset = CFrame.new(side * 10.8, 0.95, 10.8 + k * 2.6),
+				color = colors[(k + (if side > 0 then 2 else 0)) % #colors + 1],
+				shape = BALL,
+				collide = false,
+			})
+		end
+	end
+	return list
+end
+
+local function join(...: { PartSpec }): { PartSpec }
+	local all: { PartSpec } = {}
+	for _, list in { ... } do
+		table.move(list, 1, #list, #all + 1, all)
+	end
+	return all
+end
+
+local function lounger(x: number): { PartSpec }
+	return {
+		{ size = Vector3.new(1.8, 0.7, 3.4), offset = CFrame.new(x, 0.35, 30), color = DARK },
+		{
+			size = Vector3.new(2.2, 0.35, 4.2),
+			offset = CFrame.new(x, 0.88, 30),
+			color = rgb(240, 130, 80),
+		},
+		{
+			size = Vector3.new(2.2, 0.3, 2.2),
+			offset = CFrame.new(x, 1.75, 32.7) * CFrame.Angles(-math.rad(40), 0, 0),
+			color = rgb(240, 130, 80),
+		},
+	}
+end
+
+local function gazeboRoof(): { PartSpec }
+	local list: { PartSpec } = {}
+	local steps = { { 7.4, 7 }, { 5.6, 5.2 }, { 3.6, 3.2 }, { 1.6, 1.2 } }
+	for index, s in steps do
+		table.insert(list, {
+			size = Vector3.new(s[1], 0.45, s[2]),
+			offset = CFrame.new(6.6, 5.6 + (index - 1) * 0.45, 32.2),
+			color = rgb(160, 72, 52),
+		})
+	end
+	-- lampu untai di tepi atap
+	for index, p in
+		{ { -3.5, -3.3 }, { 0, -3.3 }, { 3.5, -3.3 }, { -3.5, 3.3 }, { 0, 3.3 }, { 3.5, 3.3 } }
+	do
+		table.insert(list, {
+			size = Vector3.new(0.4, 0.4, 0.4),
+			offset = CFrame.new(6.6 + p[1], 5.2, 32.2 + p[2]),
+			color = WARM,
+			material = Enum.Material.Neon,
+			shape = BALL,
+			collide = false,
+			light = index == 2 or index == 5,
+		})
+	end
+	return list
+end
+
+HouseConfig.UPGRADES = {
+	{
+		level = 1,
+		id = "taman",
+		name = "Taman Belakang",
+		icon = "🌷",
+		price = 1500,
+		description = "Pagar tanaman, bunga, lampu taman, pohon, dan bangku.",
+		parts = join({
+			-- pagar tanaman menyambung ke sudut belakang rumah (dinding belakang di z = 7.5)
+			{
+				size = Vector3.new(1.2, 2.4, 29.2),
+				offset = CFrame.new(-12.4, 1.2, 23.4),
+				color = HEDGE,
+				material = Enum.Material.Grass,
+			},
+			{
+				size = Vector3.new(1.2, 2.4, 29.2),
+				offset = CFrame.new(12.4, 1.2, 23.4),
+				color = HEDGE,
+				material = Enum.Material.Grass,
+			},
+			{
+				size = Vector3.new(26, 2.4, 1.2),
+				offset = CFrame.new(0, 1.2, 37.4),
+				color = HEDGE,
+				material = Enum.Material.Grass,
+			},
+			{
+				size = Vector3.new(1.8, 0.5, 27),
+				offset = CFrame.new(-10.8, 0.25, 23),
+				color = SOIL,
+				material = Enum.Material.Ground,
+			},
+			{
+				size = Vector3.new(1.8, 0.5, 27),
+				offset = CFrame.new(10.8, 0.25, 23),
+				color = SOIL,
+				material = Enum.Material.Ground,
+			},
+			{
+				size = Vector3.new(0.35, 3.2, 0.35),
+				offset = CFrame.new(-9.2, 1.6, 15),
+				color = DARK,
+			},
+			{
+				size = Vector3.new(0.35, 3.2, 0.35),
+				offset = CFrame.new(9.2, 1.6, 15),
+				color = DARK,
+			},
+			{
+				size = Vector3.new(0.9, 0.9, 0.9),
+				offset = CFrame.new(-9.2, 3.5, 15),
+				color = WARM,
+				material = Enum.Material.Neon,
+				shape = BALL,
+				collide = false,
+				light = true,
+			},
+			{
+				size = Vector3.new(0.9, 0.9, 0.9),
+				offset = CFrame.new(9.2, 3.5, 15),
+				color = WARM,
+				material = Enum.Material.Neon,
+				shape = BALL,
+				collide = false,
+				light = true,
+			},
+			{
+				size = Vector3.new(4, 0.9, 0.9),
+				offset = up(-9.3, 2, 34.6),
+				color = rgb(110, 76, 50),
+				shape = CYL,
+			},
+			{
+				size = Vector3.new(3.2, 3.2, 3.2),
+				offset = CFrame.new(-9.3, 4.9, 34.6),
+				color = rgb(80, 160, 80),
+				shape = BALL,
+				collide = false,
+			},
+			{
+				size = Vector3.new(2.4, 2.4, 2.4),
+				offset = CFrame.new(-8.2, 4.3, 33.8),
+				color = rgb(96, 172, 84),
+				shape = BALL,
+				collide = false,
+			},
+			{
+				size = Vector3.new(2.2, 2.2, 2.2),
+				offset = CFrame.new(-10.2, 5.7, 35.2),
+				color = rgb(70, 150, 76),
+				shape = BALL,
+				collide = false,
+			},
+			{
+				size = Vector3.new(4.6, 0.3, 1.4),
+				offset = CFrame.new(0, 1.2, 35.4),
+				color = WOOD,
+				material = PLANKS,
+			},
+			{
+				size = Vector3.new(4.6, 1.2, 0.25),
+				offset = CFrame.new(0, 2, 36.05),
+				color = WOOD,
+				material = PLANKS,
+			},
+			{
+				size = Vector3.new(0.3, 1.05, 1.2),
+				offset = CFrame.new(-2, 0.53, 35.4),
+				color = DARK,
+			},
+			{
+				size = Vector3.new(0.3, 1.05, 1.2),
+				offset = CFrame.new(2, 0.53, 35.4),
+				color = DARK,
+			},
+		}, flowers()),
+	},
+	{
+		level = 2,
+		id = "kolam_renang",
+		name = "Kolam Renang",
+		icon = "🏊",
+		price = 4000,
+		description = "Kolam renang berpinggir batu, dua kursi santai, dan payung.",
+		parts = join({
+			{
+				size = Vector3.new(14, 0.1, 7),
+				offset = CFrame.new(0, 0.06, 22.5),
+				color = rgb(60, 150, 210),
+			},
+			{
+				size = Vector3.new(14, 0.6, 7),
+				offset = CFrame.new(0, 0.42, 22.5),
+				color = rgb(90, 190, 240),
+				material = Enum.Material.Glass,
+				transparency = 0.35,
+				collide = false,
+			},
+			{
+				size = Vector3.new(16, 0.8, 1),
+				offset = CFrame.new(0, 0.4, 18.5),
+				color = STONE,
+				material = Enum.Material.Concrete,
+			},
+			{
+				size = Vector3.new(16, 0.8, 1),
+				offset = CFrame.new(0, 0.4, 26.5),
+				color = STONE,
+				material = Enum.Material.Concrete,
+			},
+			{
+				size = Vector3.new(1, 0.8, 7),
+				offset = CFrame.new(-7.5, 0.4, 22.5),
+				color = STONE,
+				material = Enum.Material.Concrete,
+			},
+			{
+				size = Vector3.new(1, 0.8, 7),
+				offset = CFrame.new(7.5, 0.4, 22.5),
+				color = STONE,
+				material = Enum.Material.Concrete,
+			},
+			{
+				size = Vector3.new(5.8, 0.25, 0.25),
+				offset = up(-9, 2.9, 30.3),
+				color = rgb(240, 240, 240),
+				shape = CYL,
+			},
+			{
+				size = Vector3.new(0.3, 5, 5),
+				offset = up(-9, 5.8, 30.3),
+				color = rgb(235, 80, 80),
+				shape = CYL,
+				collide = false,
+			},
+			{
+				size = Vector3.new(0.5, 0.5, 0.5),
+				offset = CFrame.new(-9, 6.05, 30.3),
+				color = rgb(250, 250, 250),
+				shape = BALL,
+				collide = false,
+			},
+		}, lounger(-5.5), lounger(-2.6)),
+	},
+	{
+		level = 3,
+		id = "gazebo",
+		name = "Gazebo & BBQ",
+		icon = "🍖",
+		price = 7500,
+		description = "Gazebo kayu berlampu untai, meja bundar, dan panggangan BBQ.",
+		parts = join({
+			{
+				size = Vector3.new(6.4, 0.4, 6),
+				offset = CFrame.new(6.6, 0.2, 32.2),
+				color = WOOD,
+				material = PLANKS,
+			},
+			{
+				size = Vector3.new(0.45, 5.2, 0.45),
+				offset = CFrame.new(3.7, 3, 29.5),
+				color = WOOD,
+			},
+			{
+				size = Vector3.new(0.45, 5.2, 0.45),
+				offset = CFrame.new(9.5, 3, 29.5),
+				color = WOOD,
+			},
+			{
+				size = Vector3.new(0.45, 5.2, 0.45),
+				offset = CFrame.new(3.7, 3, 34.9),
+				color = WOOD,
+			},
+			{
+				size = Vector3.new(0.45, 5.2, 0.45),
+				offset = CFrame.new(9.5, 3, 34.9),
+				color = WOOD,
+			},
+			{
+				size = Vector3.new(0.25, 2.6, 2.6),
+				offset = up(6.6, 1.9, 32.2),
+				color = WOOD,
+				material = PLANKS,
+				shape = CYL,
+			},
+			{
+				size = Vector3.new(1.4, 0.35, 0.35),
+				offset = up(6.6, 1.1, 32.2),
+				color = DARK,
+				shape = CYL,
+			},
+			{
+				size = Vector3.new(1, 1, 1),
+				offset = up(4.8, 0.9, 32.2),
+				color = rgb(200, 150, 100),
+				shape = CYL,
+			},
+			{
+				size = Vector3.new(1, 1, 1),
+				offset = up(8.4, 0.9, 32.2),
+				color = rgb(200, 150, 100),
+				shape = CYL,
+			},
+			{
+				size = Vector3.new(0.4, 1.1, 0.4),
+				offset = CFrame.new(1.3, 0.55, 30.4),
+				color = DARK,
+			},
+			{
+				size = Vector3.new(1.6, 0.9, 1),
+				offset = CFrame.new(1.3, 1.55, 30.4),
+				color = rgb(40, 40, 46),
+			},
+			{
+				size = Vector3.new(1.4, 0.1, 0.8),
+				offset = CFrame.new(1.3, 2.05, 30.4),
+				color = rgb(255, 120, 40),
+				material = Enum.Material.Neon,
+				collide = false,
+				light = true,
+			},
+		}, gazeboRoof()),
+	},
+} :: { Upgrade }
+
 -- ---------------------------------------------------------------- isi rumah
 
 -- Ruang dalam dibangun setinggi ini (stud) tepat di atas rumah; pemain masuk lewat pintu.
@@ -659,6 +1022,21 @@ end
 
 function HouseConfig.tier(id: string): Tier?
 	return tierById[id]
+end
+
+function HouseConfig.upgrade(level: number): Upgrade?
+	return HouseConfig.UPGRADES[level]
+end
+
+-- Uang yang kembali dari upgrade saat rumah dijual (bagian SELL_REFUND dari semua tingkat yang dibeli).
+function HouseConfig.upgradeRefund(level: number): number
+	local total = 0
+	for _, upgrade in HouseConfig.UPGRADES do
+		if upgrade.level <= level then
+			total += upgrade.price
+		end
+	end
+	return math.floor(total * HouseConfig.SELL_REFUND)
 end
 
 function HouseConfig.item(id: string): ItemDef?

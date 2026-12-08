@@ -38,7 +38,7 @@ local COLORS = {
 }
 
 local EMPTY_VIEW: HouseView =
-	{ id = 0, live = 0, tier = "", paint = {}, items = {}, pos = { 0, 0, 0 } }
+	{ id = 0, live = 0, tier = "", paint = {}, items = {}, pos = { 0, 0, 0 }, level = 0 }
 
 local gui: ScreenGui
 local panel: Frame
@@ -51,6 +51,7 @@ local busy = false
 local viewing: Model? = nil -- rumah yang sedang dilihat lewat pintunya
 local selectedSlot = 1
 local confirmUntil = 0 -- konfirmasi beli/jual (klik dua kali)
+local upgradeConfirmUntil = 0 -- konfirmasi upgrade rumah (klik dua kali)
 local refresh: () -> ()
 
 -- ---------------------------------------------------------------- util
@@ -105,6 +106,7 @@ local function getView(): HouseView
 			return HttpService:JSONDecode(raw)
 		end)
 		if ok and type(value) == "table" and type(value.id) == "number" then
+			value.level = if type(value.level) == "number" then value.level else 0
 			value.paint = if type(value.paint) == "table" then value.paint else {}
 			value.items = if type(value.items) == "table" then value.items else {}
 			return value
@@ -303,6 +305,95 @@ local function buildManage(view: HouseView)
 		end
 	end
 
+	-- Upgrade halaman belakang: bertahap, hanya tingkat berikutnya yang bisa dibangun.
+	local level = view.level or 0
+	label({
+		Size = UDim2.fromScale(1, 1),
+		Font = Enum.Font.FredokaOne,
+		TextSize = 18,
+		Text = `Upgrade rumah (tingkat {level}/{#HouseConfig.UPGRADES})`,
+	}).Parent =
+		row(24, 6)
+	for index, upgrade in HouseConfig.UPGRADES do
+		local r = row(58, 6 + index)
+		r.BackgroundTransparency = 0
+		r.BackgroundColor3 = COLORS.card
+		corner(r, 10)
+		label({
+			Position = UDim2.fromOffset(12, 4),
+			Size = UDim2.new(1, -150, 0, 22),
+			Font = Enum.Font.FredokaOne,
+			TextSize = 17,
+			Text = upgrade.icon .. " " .. upgrade.name,
+		}).Parent =
+			r
+		label({
+			Position = UDim2.fromOffset(12, 26),
+			Size = UDim2.new(1, -150, 0, 28),
+			TextColor3 = COLORS.subtle,
+			TextSize = 12,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			Text = upgrade.description,
+		}).Parent =
+			r
+		if upgrade.level <= level then
+			label({
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -12, 0.5, 0),
+				Size = UDim2.fromOffset(130, 24),
+				Font = Enum.Font.FredokaOne,
+				TextSize = 16,
+				TextXAlignment = Enum.TextXAlignment.Right,
+				TextColor3 = COLORS.accent,
+				Text = "✔ Terpasang",
+			}).Parent =
+				r
+		elseif upgrade.level == level + 1 then
+			local money = player:GetAttribute("Money")
+			local affordable = type(money) == "number" and money >= upgrade.price
+			local confirming = upgradeConfirmUntil > os.clock()
+			local build = button({
+				Name = "Upgrade",
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -8, 0.5, 0),
+				Size = UDim2.fromOffset(134, 42),
+				TextSize = 16,
+				Text = if confirming
+					then "Yakin bangun?"
+					else "Bangun " .. Format.money(upgrade.price),
+				TextColor3 = COLORS.text,
+				BackgroundColor3 = if affordable or confirming then COLORS.buy else COLORS.locked,
+			})
+			build.Parent = r
+			build.Activated:Connect(function()
+				if upgradeConfirmUntil > os.clock() then
+					upgradeConfirmUntil = 0
+					call(Net.Names.HouseUpgrade)
+				else
+					upgradeConfirmUntil = os.clock() + 4
+					refresh()
+					task.delay(4.1, function()
+						if panel.Visible then
+							refresh()
+						end
+					end)
+				end
+			end)
+		else
+			label({
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -12, 0.5, 0),
+				Size = UDim2.fromOffset(130, 24),
+				Font = Enum.Font.FredokaOne,
+				TextSize = 15,
+				TextXAlignment = Enum.TextXAlignment.Right,
+				TextColor3 = COLORS.subtle,
+				Text = "🔒 " .. Format.money(upgrade.price),
+			}).Parent =
+				r
+		end
+	end
+
 	label({
 		Size = UDim2.fromScale(1, 1),
 		Font = Enum.Font.FredokaOne,
@@ -372,6 +463,7 @@ local function buildManage(view: HouseView)
 		end
 	end)
 	local confirming = confirmUntil > os.clock()
+	local sellTotal = HouseConfig.sellPrice(view.tier) + HouseConfig.upgradeRefund(level)
 	local sell = button({
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
@@ -381,8 +473,8 @@ local function buildManage(view: HouseView)
 		TextColor3 = if confirming then Color3.new(1, 1, 1) else COLORS.text,
 		Text = if confirming
 			then "Yakin jual?"
-			elseif HouseConfig.sellPrice(view.tier) <= 0 then "Lepas rumah"
-			else "Jual rumah (" .. Format.money(HouseConfig.sellPrice(view.tier)) .. ")",
+			elseif sellTotal <= 0 then "Lepas rumah"
+			else "Jual rumah (" .. Format.money(sellTotal) .. ")",
 	})
 	sell.Parent = footer
 	sell.Activated:Connect(function()

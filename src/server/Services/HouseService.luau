@@ -36,6 +36,8 @@ type House = {
 	items: { [number]: Model },
 	interior: Model?,
 	sign: BillboardGui?,
+	upgrade: Model?, -- halaman belakang hasil upgrade (HouseConfig.UPGRADES)
+	hidden: { { inst: Instance, parent: Instance } }, -- hiasan peta yang disimpan selama upgrade terpasang
 }
 
 local HouseService = {}
@@ -50,6 +52,9 @@ local byPlayer: { [Player]: House } = {}
 local lastCall: { [Player]: number } = {}
 local lastHome: { [Player]: number } = {}
 local itemFolder: Folder
+local storedFolder: Folder -- tempat sementara hiasan peta yang tertutup halaman belakang
+-- Hiasan peta yang boleh disimpan saat halaman belakang terpasang: { inst, pos } (dihitung sekali).
+local sceneryCache: { { inst: Instance, pos: Vector3 } }? = nil
 
 -- Terpicu (pemilik, model ruang dalam, CFrame tengah lantai) setiap ruang dalam selesai dibangun;
 -- HouseDecorService memasang perabot pemilik ke dalamnya.
@@ -101,6 +106,9 @@ local function sanitize(data: Types.PlayerData): HouseData
 	if type(hd.items) ~= "table" then
 		hd.items = {}
 	end
+	if not isInteger(hd.level, 0, #HouseConfig.UPGRADES) then
+		hd.level = 0
+	end
 	return hd
 end
 
@@ -119,6 +127,7 @@ local function publish(player: Player)
 		paint = hd.paint,
 		items = hd.items,
 		pos = { math.round(pos.X), math.round(pos.Y), math.round(pos.Z) },
+		level = hd.level or 0,
 	}
 	player:SetAttribute(HouseConfig.ATTR_PLAYER, HttpService:JSONEncode(view))
 end
@@ -145,6 +154,7 @@ local function buildParts(
 		part.CFrame = origin * spec.offset
 		part.Color = spec.color
 		part.Material = spec.material or Enum.Material.SmoothPlastic
+		part.Transparency = spec.transparency or 0
 		part.TopSurface = Enum.SurfaceType.Smooth
 		part.BottomSurface = Enum.SurfaceType.Smooth
 		if spec.light then
@@ -252,6 +262,102 @@ local function applyPaint(house: House, hd: HouseData?)
 	end
 end
 
+-- Pohon, bangku, semak, dan bunga peta di sekitar rumah (kandidat yang disimpan saat upgrade).
+local function scenery(): { { inst: Instance, pos: Vector3 } }
+	if sceneryCache then
+		return sceneryCache
+	end
+	local list: { { inst: Instance, pos: Vector3 } } = {}
+	local function add(inst: Instance)
+		if inst:IsA("Model") then
+			local cf, _ = inst:GetBoundingBox()
+			table.insert(list, { inst = inst, pos = cf.Position })
+		elseif inst:IsA("BasePart") then
+			table.insert(list, { inst = inst, pos = inst.Position })
+		end
+	end
+	local map = Workspace:FindFirstChild("Map")
+	if map then
+		local yard = map:FindFirstChild("HalamanHiasan")
+		if yard then
+			for _, group in yard:GetChildren() do
+				for _, child in group:GetChildren() do
+					add(child)
+				end
+			end
+		end
+		local sceneryFolder = map:FindFirstChild("Scenery")
+		local perumahan = if sceneryFolder then sceneryFolder:FindFirstChild("Perumahan") else nil
+		if perumahan then
+			for _, inst in perumahan:GetDescendants() do
+				if
+					(inst:IsA("Model") or inst:IsA("BasePart"))
+					and inst.Parent
+					and inst.Parent:IsA("Folder")
+				then
+					add(inst)
+				end
+			end
+		end
+		for _, inst in map:GetDescendants() do
+			if inst.Name == "PohonRindang" and inst:IsA("Model") then
+				add(inst)
+			end
+		end
+	end
+	sceneryCache = list
+	return list
+end
+
+local function restoreScenery(house: House)
+	for _, entry in house.hidden do
+		if entry.inst.Parent == storedFolder then
+			entry.inst.Parent = entry.parent
+		end
+	end
+	table.clear(house.hidden)
+end
+
+local function hideScenery(house: House)
+	local zone = HouseConfig.UPGRADE_ZONE
+	for _, entry in scenery() do
+		local inst = entry.inst
+		local parent = inst.Parent
+		if parent and parent ~= storedFolder then
+			local p = house.base:PointToObjectSpace(entry.pos)
+			if p.X > zone.minX and p.X < zone.maxX and p.Z > zone.minZ and p.Z < zone.maxZ then
+				table.insert(house.hidden, { inst = inst, parent = parent })
+				inst.Parent = storedFolder
+			end
+		end
+	end
+end
+
+-- Halaman belakang sesuai tingkat upgrade (nil/0 = kosong, peta kembali seperti semula).
+local function applyUpgrade(house: House, hd: HouseData?)
+	if house.upgrade then
+		house.upgrade:Destroy()
+		house.upgrade = nil
+	end
+	local level = if hd then hd.level or 0 else 0
+	if level <= 0 then
+		restoreScenery(house)
+		return
+	end
+	if #house.hidden == 0 then
+		hideScenery(house)
+	end
+	local model = Instance.new("Model")
+	model.Name = `HalamanBelakang_{house.id}`
+	for _, upgrade in HouseConfig.UPGRADES do
+		if upgrade.level <= level then
+			buildParts(model, house.base, upgrade.parts, upgrade.id, false)
+		end
+	end
+	model.Parent = itemFolder
+	house.upgrade = model
+end
+
 local function applyItems(house: House, hd: HouseData?)
 	for slotIndex in HouseConfig.YARD_SLOTS do
 		clearItem(house, slotIndex)
@@ -300,6 +406,7 @@ local function claim(player: Player, house: House, hd: HouseData)
 	house.model:SetAttribute(HouseConfig.ATTR_OWNER_NAME, player.DisplayName)
 	applyPaint(house, hd)
 	applyItems(house, hd)
+	applyUpgrade(house, hd)
 	buildInterior(house)
 	setSign(house, player)
 end
@@ -315,6 +422,7 @@ local function release(player: Player)
 	house.model:SetAttribute(HouseConfig.ATTR_OWNER_NAME, "")
 	applyPaint(house, nil)
 	applyItems(house, nil)
+	applyUpgrade(house, nil)
 	clearInterior(house)
 	setSign(house, nil)
 end
@@ -438,6 +546,7 @@ local function sell(player: Player): HouseResult
 		return result(false, "Kamu belum punya rumah.")
 	end
 	local refund = HouseConfig.sellPrice(data.house.tier)
+		+ HouseConfig.upgradeRefund(data.house.level or 0)
 	release(player)
 	data.house = emptyHouse()
 	if refund > 0 then
@@ -534,7 +643,46 @@ local function goHome(player: Player): HouseResult
 	return result(true, "Selamat datang di rumah!")
 end
 
+-- Beli tingkat upgrade berikutnya (berurutan: taman dulu, lalu kolam, lalu gazebo).
+local function buyUpgrade(player: Player): HouseResult
+	local data = DataService.getData(player)
+	local house = byPlayer[player]
+	if data == nil or data.house.id == 0 or house == nil then
+		return result(false, "Kamu belum punya rumah.")
+	end
+	local hd = data.house
+	local nextUpgrade = HouseConfig.upgrade((hd.level or 0) + 1)
+	if nextUpgrade == nil then
+		return result(false, "Rumahmu sudah di tingkat tertinggi.")
+	end
+	if
+		not EconomyService.trySpend(player, nextUpgrade.price, "house:upgrade:" .. nextUpgrade.id)
+	then
+		return result(
+			false,
+			"Uangmu belum cukup. Harganya " .. Format.money(nextUpgrade.price) .. "."
+		)
+	end
+	hd.level = nextUpgrade.level
+	applyUpgrade(house, hd)
+	publish(player)
+	return result(true, nextUpgrade.name .. " sudah jadi! Lihat di belakang rumahmu.")
+end
+
 -- ---------------------------------------------------------------- API server
+
+-- Studio saja (DebugService "rumahlevel"): pasang tingkat upgrade tanpa membayar, untuk uji.
+function HouseService.debugSetLevel(player: Player, level: number): boolean
+	local data = DataService.getData(player)
+	local house = byPlayer[player]
+	if data == nil or house == nil or not isInteger(level, 0, #HouseConfig.UPGRADES) then
+		return false
+	end
+	data.house.level = level
+	applyUpgrade(house, data.house)
+	publish(player)
+	return true
+end
 
 -- Rumah yang ditempati pemain di server ini (untuk sistem lain, mis. misi).
 -- Pemilik rumah bernomor `id` di server ini, atau nil.
@@ -594,6 +742,8 @@ local function registerHouse(model: Model)
 		items = {},
 		interior = nil,
 		sign = nil,
+		upgrade = nil,
+		hidden = {},
 	}
 	-- Shell* = part rumah modern dari map/StyleHouses.luau (part lama tetap ada tapi disembunyikan).
 	local slotByName = {
@@ -651,6 +801,9 @@ function HouseService.init()
 	itemFolder = Instance.new("Folder")
 	itemFolder.Name = "HiasanRumah"
 	itemFolder.Parent = Workspace
+	storedFolder = Instance.new("Folder")
+	storedFolder.Name = "HiasanPetaTersimpan"
+	storedFolder.Parent = game:GetService("ServerStorage")
 
 	local map = Workspace:FindFirstChild("Map")
 	local zone = if map then map:FindFirstChild("Neighborhoods") else nil
@@ -670,6 +823,7 @@ function HouseService.init()
 	bind(Net.Names.HousePaint, paint)
 	bind(Net.Names.HouseItem, setItem)
 	bind(Net.Names.HouseGoHome, goHome)
+	bind(Net.Names.HouseUpgrade, buyUpgrade)
 end
 
 function HouseService.start()
