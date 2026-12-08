@@ -671,11 +671,59 @@ local function corner(inst: Instance, r: number)
 	c.Parent = inst
 end
 
+-- Tata letak dihitung ulang sesuai ukuran layar. Di HP (layar pendek) semua panel dikecilkan dan
+-- ditaruh di ruang kosong: info di kiri atas (di bawah tombol Roblox, kiri kartu pekerjaan),
+-- subtitle di bawah tombol "Berhenti kerja", panel pilot di bawah tengah (kiri peta mini).
+local subtitleLimit: UITextSizeConstraint
+local function layoutUi()
+	if screen == nil then
+		return
+	end
+	local cam = Workspace.CurrentCamera
+	local vs = if cam then cam.ViewportSize else Vector2.new(1280, 720)
+	local compact = vs.Y < 520
+	if compact then
+		infoLabel.AnchorPoint = Vector2.new(0, 0)
+		infoLabel.Position = UDim2.fromOffset(40, 62)
+		infoLabel.Size = UDim2.fromOffset(math.min(230, vs.X * 0.3), 20)
+		subtitle.AnchorPoint = Vector2.new(0.5, 0)
+		subtitle.Position = UDim2.new(0.5, 0, 0, 130)
+		subtitle.Size = UDim2.new(0.46, 0, 0, 32)
+		subtitleLimit.MaxTextSize = 13
+		pilotPanel.AnchorPoint = Vector2.new(1, 1)
+		pilotPanel.Position = UDim2.new(1, -300, 1, -8)
+		pilotPanel.Size = UDim2.fromOffset(200, 90)
+		pilotStatus.Size = UDim2.new(1, -12, 0, 16)
+		pilotStatus.Position = UDim2.fromOffset(6, 3)
+		pilotButton.Size = UDim2.new(1, -12, 0, 40)
+		pilotButton.Position = UDim2.fromOffset(6, 22)
+		pilotHint.Size = UDim2.new(1, -12, 0, 24)
+		pilotHint.Position = UDim2.fromOffset(6, 64)
+	else
+		infoLabel.AnchorPoint = Vector2.new(0, 0)
+		infoLabel.Position = UDim2.fromOffset(60, 110)
+		infoLabel.Size = UDim2.fromOffset(340, 26)
+		subtitle.AnchorPoint = Vector2.new(0.5, 1)
+		subtitle.Position = UDim2.new(0.5, 0, 1, -150)
+		subtitle.Size = UDim2.new(0.5, 0, 0, 46)
+		subtitleLimit.MaxTextSize = 18
+		pilotPanel.AnchorPoint = Vector2.new(1, 1)
+		pilotPanel.Position = UDim2.new(1, -16, 1, -230)
+		pilotPanel.Size = UDim2.fromOffset(240, 132)
+		pilotStatus.Size = UDim2.new(1, -16, 0, 22)
+		pilotStatus.Position = UDim2.fromOffset(8, 5)
+		pilotButton.Size = UDim2.new(1, -16, 0, 58)
+		pilotButton.Position = UDim2.fromOffset(8, 30)
+		pilotHint.Size = UDim2.new(1, -16, 0, 34)
+		pilotHint.Position = UDim2.fromOffset(8, 92)
+	end
+end
+
 local function buildUi()
 	screen = Instance.new("ScreenGui")
 	screen.Name = "MaskapaiUi"
 	screen.ResetOnSpawn = false
-	screen.IgnoreGuiInset = false
+	screen.IgnoreGuiInset = true
 	screen.Parent = player:WaitForChild("PlayerGui")
 
 	infoLabel = Instance.new("TextLabel")
@@ -712,9 +760,9 @@ local function buildUi()
 	subtitle.Visible = false
 	subtitle.Parent = screen
 	corner(subtitle, 10)
-	local sc = Instance.new("UITextSizeConstraint")
-	sc.MaxTextSize = 20
-	sc.Parent = subtitle
+	subtitleLimit = Instance.new("UITextSizeConstraint")
+	subtitleLimit.MaxTextSize = 18
+	subtitleLimit.Parent = subtitle
 
 	pilotPanel = Instance.new("Frame")
 	pilotPanel.Name = "PanelPilot"
@@ -757,6 +805,12 @@ local function buildUi()
 	pilotHint.TextScaled = true
 	pilotHint.TextWrapped = true
 	pilotHint.Parent = pilotPanel
+
+	layoutUi()
+	local camV = Workspace.CurrentCamera
+	if camV then
+		camV:GetPropertyChangedSignal("ViewportSize"):Connect(layoutUi)
+	end
 
 	pilotButton.Activated:Connect(function()
 		local key = pilotButton:GetAttribute("Aksi")
@@ -1039,6 +1093,52 @@ local function seatedAsCaptain(): boolean
 		and seat:IsDescendantOf(model)
 end
 
+-- Kamera kokpit: duduk di kursi kapten/kopilot -> sudut pandang orang pertama dengan pandangan lebih
+-- lebar, supaya kamera tidak terjebak di belakang kepala pilot dan kokpit tidak terasa sempit.
+local COCKPIT_FOV = 85
+local cockpitCam = false
+local savedFov: number? = nil
+local savedMinZoom: number? = nil
+
+local function seatedInCockpit(): boolean
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local seat = humanoid and humanoid.SeatPart
+	return seat ~= nil
+		and (seat.Name == "KursiKapten" or seat.Name == "KursiKopilot")
+		and model ~= nil
+		and seat:IsDescendantOf(model)
+end
+
+local function setCockpitCam(now: boolean)
+	if now == cockpitCam then
+		return
+	end
+	cockpitCam = now
+	local cam = Workspace.CurrentCamera
+	if now then
+		savedFov = if cam then cam.FieldOfView else nil
+		savedMinZoom = player.CameraMinZoomDistance
+		player.CameraMode = Enum.CameraMode.LockFirstPerson
+		if cam then
+			cam.FieldOfView = COCKPIT_FOV
+		end
+	else
+		player.CameraMode = Enum.CameraMode.Classic
+		if cam and savedFov then
+			cam.FieldOfView = savedFov
+		end
+		-- dorong kamera keluar dari kepala, lalu kembalikan batas zoom semula
+		local minZoom = savedMinZoom or 0.5
+		player.CameraMinZoomDistance = math.min(6, player.CameraMaxZoomDistance)
+		task.delay(0.2, function()
+			player.CameraMinZoomDistance = minZoom
+		end)
+		savedFov = nil
+		savedMinZoom = nil
+	end
+end
+
 local function onSpeech()
 	if model == nil then
 		return
@@ -1239,6 +1339,7 @@ function AirlineController.start()
 			bindModel(nil)
 		end
 		setInside(isInside())
+		setCockpitCam(inside and seatedInCockpit())
 		local phase = if model then model:GetAttribute("Phase") else nil
 		local inFlight = phase ~= nil and phase ~= "parkir" and phase ~= "persiapan"
 		setFlying(inside and inFlight)
