@@ -3,7 +3,8 @@
 	ROBLOCK CITY: bandara besar modern (dibuat di Blender: tools/bangun_pesawat.py, tools/bangun_terminal.py).
 
 	Aset yang diunggah (Model, satu MeshPart per bahan) dipasang di ServerStorage.AsetBandara:
-	  TerminalMentah 124361055586138 (TmFloor, TmGlass, TmWhite, TmFrame, TmCounter, TmDark, TmLight, TmRoof)
+	  TerminalMentah 86787191804754 (TmFloor, TmGlass, TmWhite, TmFrame, TmCounter, TmDark, TmLight, TmRoof; kaca
+	    berlubang untuk pintu depan + 2 pintu gerbang; versi lama 124361055586138 padat)
 	  PesawatPenumpangMentah 97741812415503 (PlWhite, PlLivery, PlDark, PlGray, PlTire)
 	  GarbarataMentah 88066069925230 (BrWhite, BrGlass, BrGray, BrYellow, BrDark)
 	  MenaraMentah 140239327509449 (TwWhite, TwRed, TwGlass, TwDark)
@@ -213,7 +214,7 @@ return function(): number
 	local solid = Instance.new("Folder")
 	solid.Name = "Tabrakan"
 	solid.Parent = terminal
-	box(solid, "Badan", CFrame.new(TERMINAL_X, BASE_Y + 12, TERMINAL_Z), V3(364, 24, 78), nil, nil, true)
+	-- dinding, tiang, meja dan pintu kaca geser terminal yang bisa dimasuki: map/BuildTerminalDalam.luau (jalankan sesudah ini)
 	box(solid, "Teras", CFrame.new(TERMINAL_X, BASE_Y + 0.7, TERMINAL_Z - 6), V3(376, 1.4, 112), nil, nil, true)
 	local sign = box(terminal, "PapanNama", CFrame.new(TERMINAL_X, BASE_Y + 20.5, TERMINAL_Z - 59.4), V3(200, 4, 0.2), rgb(36, 92, 168), nil, false)
 	label(sign, "BANDARA INTERNASIONAL ROBLOCK", Enum.NormalId.Front, Color3.new(1, 1, 1), 24)

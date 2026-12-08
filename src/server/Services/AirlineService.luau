@@ -56,6 +56,7 @@ local AirlineService = {}
 local ANIM_WALK = "rbxassetid://180426354" -- animasi klasik R6
 local ANIM_IDLE = "rbxassetid://180435571"
 local ANIM_SIT = "rbxassetid://178130996"
+local ANIM_WAVE = "rbxassetid://128777973"
 local CLASSIC_FACE = "rbxasset://textures/face.png"
 local PASSENGER_CLOTHES = {
 	"kaos_garis",
@@ -273,9 +274,11 @@ local function say(npc: Model?, text: string, seconds: number)
 	if gui == nil then
 		local g = Instance.new("BillboardGui")
 		g.Name = "Gelembung"
-		g.Size = UDim2.fromOffset(190, 28)
-		g.StudsOffsetWorldSpace = Vector3.new(0, 2.6, 0)
-		g.MaxDistance = 24
+		-- ukuran dalam stud: mengecil saat jauh, tidak tampak besar dari balik dinding/kaca
+		g.Size = UDim2.fromScale(4.4, 0.75)
+		g.StudsOffsetWorldSpace = Vector3.new(0, 2.1, 0)
+		g.MaxDistance = 22
+		g.AlwaysOnTop = false
 		g.Adornee = head
 		local label = Instance.new("TextLabel")
 		label.Size = UDim2.fromScale(1, 1)
@@ -285,7 +288,7 @@ local function say(npc: Model?, text: string, seconds: number)
 		label.TextScaled = true
 		label.TextColor3 = Color3.fromRGB(20, 90, 100)
 		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, 12)
+		corner.CornerRadius = UDim.new(0.3, 0)
 		corner.Parent = label
 		label.Parent = g
 		g.Parent = head
@@ -1089,6 +1092,78 @@ local function addStairPrompts()
 end
 
 -- Pintu kokpit: terbuka sendiri bila ada pemain di dekatnya, tertutup lagi setelah semua menjauh.
+-- semua NPC pesawat (penumpang, kopilot) menyapa pemain yang lewat: menoleh sedikit, melambai, gelembung
+local HELLO = {
+	"Halo, Kak! 👋",
+	"Hai! Mau terbang juga? ✈️",
+	"Selamat datang! 😊",
+	"Asyik, liburan! 🌴",
+	"Semoga perjalanannya lancar ya!",
+}
+local helloAt: { [Model]: number } = {}
+local waveTracks: { [Model]: AnimationTrack } = {}
+local function greeterLoop()
+	while model ~= nil and model.Parent ~= nil do
+		local roots: { BasePart } = {}
+		for _, player in Players:GetPlayers() do
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root then
+				table.insert(roots, root)
+			end
+		end
+		if #roots > 0 then
+			local now = os.clock()
+			for _, npc in model:GetDescendants() do
+				if
+					not npc:IsA("Model")
+					or npc:GetAttribute("NpcMaskapai") ~= true
+					or npc.Name == "Pramugari"
+				then
+					continue
+				end
+				local head = npc:FindFirstChild("Head") :: BasePart?
+				if head == nil or now - (helloAt[npc] or 0) < 20 then
+					continue
+				end
+				for _, root in roots do
+					if (root.Position - head.Position).Magnitude < 7 then
+						helloAt[npc] = now + rng:NextNumber(0, 6)
+						say(npc, pick(HELLO), 3)
+						local track = waveTracks[npc]
+						if track == nil then
+							local humanoid = npc:FindFirstChildOfClass("Humanoid")
+							local animator = humanoid and humanoid:FindFirstChildOfClass("Animator")
+							if animator then
+								local animation = Instance.new("Animation")
+								animation.AnimationId = ANIM_WAVE
+								local ok, loaded = pcall(function()
+									return animator:LoadAnimation(animation)
+								end)
+								if ok and loaded then
+									loaded.Priority = Enum.AnimationPriority.Action2
+									loaded.Looped = false
+									waveTracks[npc] = loaded
+									track = loaded
+									npc.Destroying:Connect(function()
+										waveTracks[npc] = nil
+										helloAt[npc] = nil
+									end)
+								end
+							end
+						end
+						if track then
+							track:Play(0.2)
+						end
+						break
+					end
+				end
+			end
+		end
+		task.wait(1)
+	end
+end
+
 local function cockpitDoorLoop()
 	local cockpit = model and model:FindFirstChild("Kokpit")
 	local doorPart = cockpit and cockpit:FindFirstChild("PintuKokpit") :: BasePart?
@@ -1200,6 +1275,7 @@ function AirlineService.start()
 		task.spawn(cockpitDoorLoop)
 		spawnNpcs()
 		task.spawn(boardingLoop)
+		task.spawn(greeterLoop)
 
 		-- kopilot berangkat sendiri bila ada penumpang pemain menunggu tanpa pilot
 		local waitingSince: number? = nil

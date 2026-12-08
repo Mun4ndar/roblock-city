@@ -13,12 +13,20 @@ M.box("TmFloor", 0, 6, 0.6, 376, 112, 1.2)  # lantai + teras depan (y -50..62)
 
 bays = 46
 bw = 2 * HW / bays
+# bukaan pintu kaca geser (daun pintunya part Roblox, lihat map/BuildTerminalDalam.luau):
+# depan = 2 bay tengah (x -7.65..7.65); belakang = 2 bay di x +-68.87 (lebar 15.3) (simetris: impor FBX bisa mencerminkan model)
+OPEN_BAYS = {1: (22, 23), -1: (13, 14, 31, 32)}
+OPEN_POSTS = {1: (23,), -1: (14, 32)}
 for side in (1, -1):
     yy = side * 38.0
     for b in range(bays):
+        if b in OPEN_BAYS[side]:
+            continue
         cx = -HW + bw * (b + 0.5)
         M.box("TmGlass", cx, yy, 1.2 + (GL_T - 1.2) / 2, bw - 0.5, 0.3, GL_T - 1.2)
     for b in range(bays + 1):
+        if b in OPEN_POSTS[side]:
+            continue
         M.box("TmWhite", -HW + bw * b, yy, 1.2 + (GL_T - 1.2) / 2, 0.55, 1.0, GL_T - 1.2)
     # pita biru di bawah atap dan pelat bawah kaca
     M.box("TmFrame", 0, yy, 22.5, 2 * HW + 4, 1.4, 1.0)
