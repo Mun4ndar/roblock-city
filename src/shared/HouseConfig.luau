@@ -445,6 +445,9 @@ export type Upgrade = {
 	-- Air sungguhan (Terrain Water, bisa berenang): kotak relatif ke rumah. Tanah di bawahnya disimpan
 	-- dulu lalu dikembalikan saat upgrade dilepas (HouseService).
 	water: { offset: CFrame, size: Vector3, clear: { offset: CFrame, size: Vector3 } }?,
+	-- true = rumah jadi dua lantai (HouseConfig.STORY_VARIANT) + kamar atas lewat pintu tangga di dalam rumah
+	story: boolean?,
+	done: string?, -- pesan setelah dibeli (bawaan: "<nama> sudah jadi! Lihat di belakang rumahmu.")
 }
 
 HouseConfig.UPGRADE_ZONE = { minX = -13.5, maxX = 13.5, minZ = 8, maxZ = 38.5 }
@@ -855,6 +858,17 @@ HouseConfig.UPGRADES = {
 			},
 		}, gazeboRoof()),
 	},
+	{
+		level = 4,
+		id = "lantai_dua",
+		name = "Lantai Dua",
+		icon = "🏠",
+		price = 12000,
+		description = "Rumah satu lantai jadi dua lantai, plus kamar santai di atas lewat pintu tangga di dalam rumah.",
+		parts = {},
+		story = true,
+		done = "Lantai Dua sudah jadi! Naik lewat pintu tangga di dalam rumahmu.",
+	},
 } :: { Upgrade }
 
 -- ---------------------------------------------------------------- isi rumah
@@ -1130,5 +1144,207 @@ function HouseConfig.sellPrice(tierId: string): number
 	local tier = tierById[tierId]
 	return if tier then math.floor(tier.price * HouseConfig.SELL_REFUND) else 0
 end
+
+-- ---------------------------------------------------------------- lantai dua (upgrade tingkat 4)
+
+-- Templat rumah satu lantai -> versi dua lantainya (ServerStorage.AsetRumah, dari tools/blender/rumah_kit.py
+-- bangun("i2") dst). Tipe yang sudah dua lantai tidak perlu varian; tipe tanpa varian hanya dapat kamar atas.
+HouseConfig.STORY_VARIANT = {
+	rumah_i = "rumah_i2",
+	rumah_j = "rumah_j2",
+	rumah_k = "rumah_k2",
+	rumah_l = "rumah_l2",
+} :: { [string]: string }
+
+-- Kamar atas dibangun setinggi ini di atas ruang dalam (kulit ruangannya sama dengan INTERIOR 1..SHELL_COUNT).
+HouseConfig.UPPER_LIFT = 40
+-- Pintu tangga di dinding selatan, di ruang bawah dan kamar atas (relatif ke tengah lantai, menghadap ke dalam).
+HouseConfig.STAIR_DOOR = CFrame.new(-10, 3.7, 10.8)
+
+local SOFA2 = rgb(96, 120, 170)
+local SHELF = rgb(130, 90, 58)
+
+-- Perabot kamar santai di lantai atas (koordinat seperti INTERIOR: ruang x -13..13, z -11..11).
+HouseConfig.UPPER_ROOM = {
+	{
+		size = Vector3.new(12, 0.12, 9),
+		offset = CFrame.new(1, 0.06, 0),
+		color = rgb(120, 160, 200),
+		collide = false,
+	},
+	-- TV di dinding timur + meja TV
+	{
+		size = Vector3.new(0.3, 4.2, 7),
+		offset = CFrame.new(12.75, 4.6, 0),
+		color = rgb(20, 20, 24),
+	},
+	{
+		size = Vector3.new(0.12, 3.6, 6.4),
+		offset = CFrame.new(12.55, 4.6, 0),
+		color = rgb(40, 70, 120),
+		material = Enum.Material.Glass,
+		collide = false,
+	},
+	{
+		size = Vector3.new(1.8, 2, 7),
+		offset = CFrame.new(12, 1, 0),
+		color = SHELF,
+		material = Enum.Material.Wood,
+	},
+	-- sofa menghadap TV
+	{
+		size = Vector3.new(3, 1.8, 8),
+		offset = CFrame.new(2.5, 0.9, 0),
+		color = SOFA2,
+		material = Enum.Material.Fabric,
+	},
+	{
+		size = Vector3.new(0.9, 3.2, 8),
+		offset = CFrame.new(1.05, 1.6, 0),
+		color = SOFA2,
+		material = Enum.Material.Fabric,
+	},
+	{
+		size = Vector3.new(3, 2.4, 0.8),
+		offset = CFrame.new(2.5, 1.2, -4.4),
+		color = SOFA2,
+		material = Enum.Material.Fabric,
+	},
+	{
+		size = Vector3.new(3, 2.4, 0.8),
+		offset = CFrame.new(2.5, 1.2, 4.4),
+		color = SOFA2,
+		material = Enum.Material.Fabric,
+	},
+	{
+		size = Vector3.new(1.6, 1.2, 1.6),
+		offset = CFrame.new(2.4, 2.4, -2),
+		color = rgb(240, 200, 90),
+		material = Enum.Material.Fabric,
+	},
+	{
+		size = Vector3.new(1.6, 1.2, 1.6),
+		offset = CFrame.new(2.4, 2.4, 2),
+		color = rgb(240, 130, 110),
+		material = Enum.Material.Fabric,
+	},
+	-- meja kopi
+	{
+		size = Vector3.new(2.6, 0.3, 4),
+		offset = CFrame.new(7, 1.45, 0),
+		color = SHELF,
+		material = Enum.Material.Wood,
+	},
+	{ size = Vector3.new(1.8, 1.3, 3), offset = CFrame.new(7, 0.65, 0), color = rgb(70, 52, 42) },
+	-- bean bag di depan jendela utara
+	{
+		size = Vector3.new(2.8, 2.8, 2.8),
+		offset = CFrame.new(-4, 1.1, -7),
+		color = rgb(240, 150, 60),
+		shape = BALL,
+		material = Enum.Material.Fabric,
+	},
+	{
+		size = Vector3.new(2.8, 2.8, 2.8),
+		offset = CFrame.new(-0.6, 1.1, -7.6),
+		color = rgb(110, 190, 120),
+		shape = BALL,
+		material = Enum.Material.Fabric,
+	},
+	-- rak buku di dinding barat
+	{
+		size = Vector3.new(1.4, 8, 6),
+		offset = CFrame.new(-12.3, 4, -5),
+		color = SHELF,
+		material = Enum.Material.Wood,
+	},
+	{
+		size = Vector3.new(0.7, 1.3, 5.4),
+		offset = CFrame.new(-11.75, 1.6, -5),
+		color = rgb(190, 70, 60),
+		collide = false,
+	},
+	{
+		size = Vector3.new(0.7, 1.4, 5.2),
+		offset = CFrame.new(-11.75, 3.7, -5),
+		color = rgb(70, 120, 180),
+		collide = false,
+	},
+	{
+		size = Vector3.new(0.7, 1.2, 5.4),
+		offset = CFrame.new(-11.75, 5.8, -5),
+		color = rgb(230, 190, 80),
+		collide = false,
+	},
+	-- lukisan di dinding barat
+	{
+		size = Vector3.new(0.2, 3, 4.4),
+		offset = CFrame.new(-12.9, 6, 4),
+		color = rgb(250, 246, 236),
+		collide = false,
+	},
+	{
+		size = Vector3.new(0.12, 2.4, 3.8),
+		offset = CFrame.new(-12.8, 6, 4),
+		color = rgb(80, 150, 170),
+		collide = false,
+	},
+	-- meja belajar + kursi + lampu meja di pojok tenggara
+	{
+		size = Vector3.new(5, 0.3, 2.2),
+		offset = CFrame.new(9.5, 2.6, 9.6),
+		color = SHELF,
+		material = Enum.Material.Wood,
+	},
+	{
+		size = Vector3.new(0.4, 2.45, 2),
+		offset = CFrame.new(7.3, 1.22, 9.6),
+		color = rgb(70, 52, 42),
+	},
+	{
+		size = Vector3.new(0.4, 2.45, 2),
+		offset = CFrame.new(11.7, 1.22, 9.6),
+		color = rgb(70, 52, 42),
+	},
+	{
+		size = Vector3.new(1.6, 1.6, 1.6),
+		offset = CFrame.new(9.5, 0.8, 7.6),
+		color = rgb(60, 60, 66),
+	},
+	{
+		size = Vector3.new(0.7, 0.7, 0.7),
+		offset = CFrame.new(11, 3.3, 10),
+		color = rgb(255, 226, 176),
+		material = Enum.Material.Neon,
+		shape = BALL,
+		collide = false,
+		light = true,
+	},
+	-- tanaman pot
+	{
+		size = Vector3.new(1.4, 1.4, 1.4),
+		offset = CFrame.new(-5.5, 0.7, 9.6),
+		color = rgb(180, 110, 80),
+	},
+	{
+		size = Vector3.new(2.4, 2.4, 2.4),
+		offset = CFrame.new(-5.5, 2.4, 9.6),
+		color = rgb(80, 150, 80),
+		shape = BALL,
+		collide = false,
+	},
+	{
+		size = Vector3.new(1.4, 1.4, 1.4),
+		offset = CFrame.new(11.6, 0.7, -9.4),
+		color = rgb(180, 110, 80),
+	},
+	{
+		size = Vector3.new(2.4, 2.4, 2.4),
+		offset = CFrame.new(11.6, 2.4, -9.4),
+		color = rgb(80, 150, 80),
+		shape = BALL,
+		collide = false,
+	},
+} :: { PartSpec }
 
 return table.freeze(HouseConfig)

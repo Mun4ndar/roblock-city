@@ -400,8 +400,8 @@ local function buildManage(view: HouseView)
 		TextSize = 18,
 		Text = "Hiasan halaman: pilih tempat, lalu pilih hiasan",
 	}).Parent =
-		row(24, 10)
-	local slotRow = row(40, 11)
+		row(24, 7 + #HouseConfig.UPGRADES)
+	local slotRow = row(40, 8 + #HouseConfig.UPGRADES)
 	local slotLayout = Instance.new("UIListLayout")
 	slotLayout.FillDirection = Enum.FillDirection.Horizontal
 	slotLayout.Padding = UDim.new(0, 6)
@@ -423,7 +423,7 @@ local function buildManage(view: HouseView)
 	end
 
 	local installed = view.items[tostring(selectedSlot)] or ""
-	local gridRow = row(140, 12)
+	local gridRow = row(140, 9 + #HouseConfig.UPGRADES)
 	local grid = Instance.new("UIGridLayout")
 	grid.CellSize = UDim2.fromOffset(100, 64)
 	grid.CellPadding = UDim2.fromOffset(6, 6)

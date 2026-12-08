@@ -10,6 +10,7 @@ local CollectionService = game:GetService("CollectionService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
+local ServerStorage = game:GetService("ServerStorage")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Net = require(Shared:WaitForChild("Net"))
@@ -46,6 +47,10 @@ type House = {
 		occupancy: { { { number } } },
 		hidden: { { part: BasePart, transparency: number, collide: boolean } },
 	}?,
+	level: number, -- tingkat upgrade yang sedang terpasang
+	-- Lantai Dua: kulit rumah lama disimpan, diganti versi dua lantai (dikembalikan saat lepas)
+	story: { hidden: { { part: BasePart, parent: Instance } }, added: { BasePart } }?,
+	upper: Model?, -- kamar atas (di atas ruang dalam), dimasuki lewat pintu tangga
 }
 
 local HouseService = {}
@@ -195,8 +200,228 @@ local function buildItem(house: House, slotIndex: number, def: HouseConfig.ItemD
 	house.items[slotIndex] = model
 end
 
+-- ---------------------------------------------------------------- lantai dua
+
+-- Tingkat upgrade yang membuka lantai dua (HouseConfig.UPGRADES, story = true).
+local STORY_LEVEL = math.huge
+for _, upgrade in HouseConfig.UPGRADES do
+	if upgrade.story then
+		STORY_LEVEL = math.min(STORY_LEVEL, upgrade.level)
+	end
+end
+local STORY_PAINT =
+	{ ShellWall = "wall", ShellBrick = "wall", ShellRoof = "roof", ShellDoor = "door" }
+local SHELL_TRIM = Color3.fromRGB(246, 246, 242)
+
+-- Pintu tangga (dinding selatan, menghadap ke dalam) dengan papan penunjuk di atasnya.
+local function stairDoor(model: Instance, origin: CFrame, name: string, label: string): Part
+	local door = Instance.new("Part")
+	door.Name = name
+	door.Anchored = true
+	door.Size = Vector3.new(4.4, 7.4, 0.4)
+	door.CFrame = origin * HouseConfig.STAIR_DOOR
+	door.Color = Color3.fromRGB(150, 100, 60)
+	door.Material = Enum.Material.Wood
+	door.Parent = model
+	local sign = Instance.new("Part")
+	sign.Name = name .. "Papan"
+	sign.Anchored = true
+	sign.CanCollide = false
+	sign.Size = Vector3.new(4.4, 1.1, 0.2)
+	sign.CFrame = door.CFrame * CFrame.new(0, 4.45, -0.1)
+	sign.Color = Color3.fromRGB(70, 52, 42)
+	sign.Material = Enum.Material.Wood
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 50
+	local text = Instance.new("TextLabel")
+	text.BackgroundTransparency = 1
+	text.Size = UDim2.fromScale(1, 1)
+	text.Font = Enum.Font.FredokaOne
+	text.TextScaled = true
+	text.TextColor3 = Color3.fromRGB(255, 240, 205)
+	text.Text = label
+	text.Parent = gui
+	gui.Parent = sign
+	sign.Parent = model
+	return door
+end
+
+local function upperOrigin(house: House): CFrame
+	local position = house.base.Position
+	return CFrame.new(position.X, HouseConfig.INTERIOR_HEIGHT + HouseConfig.UPPER_LIFT, position.Z)
+end
+
+local function clearUpper(house: House)
+	local interior = house.interior
+	local up = if interior then interior:FindFirstChild("TanggaNaik") else nil
+	if up and up:IsA("BasePart") then
+		PortalService.removePortal(up)
+		local sign = interior and interior:FindFirstChild("TanggaNaikPapan")
+		if sign then
+			sign:Destroy()
+		end
+		up:Destroy()
+	end
+	local upper = house.upper
+	if upper == nil then
+		return
+	end
+	house.upper = nil
+	local down = upper:FindFirstChild("TanggaTurun")
+	if down and down:IsA("BasePart") then
+		PortalService.removePortal(down)
+	end
+	-- yang masih di atas diturunkan ke ruang bawah (atau ke depan rumah kalau ruang bawah tidak ada)
+	local center = upperOrigin(house).Position
+	local below = if interior
+		then CFrame.new(center - Vector3.new(0, HouseConfig.UPPER_LIFT - 3, -4))
+		else house.base * DOOR_FRONT
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local root = if character then character.PrimaryPart else nil
+		if character and root and (root.Position - center).Magnitude < 30 then
+			if player:GetAttribute("HotelTidur") then
+				HotelService.wake(player, true)
+			end
+			character:PivotTo(below)
+		end
+	end
+	upper:Destroy()
+end
+
+-- Kamar atas + pintu tangga di ruang bawah, bila Lantai Dua terpasang dan ruang bawah sudah ada.
+local function buildUpper(house: House)
+	clearUpper(house)
+	local interior = house.interior
+	if interior == nil or house.level < STORY_LEVEL then
+		return
+	end
+	local origin = upperOrigin(house)
+	local model = Instance.new("Model")
+	model.Name = `KamarAtas_{house.id}`
+	buildParts(model, origin, shellSpecs, "atas", true)
+	buildParts(model, origin, HouseConfig.UPPER_ROOM, "perabotAtas", true)
+	local down = stairDoor(model, origin, "TanggaTurun", "⬇ Lantai 1")
+	model.Parent = itemFolder
+	house.upper = model
+	local below = origin - Vector3.new(0, HouseConfig.UPPER_LIFT, 0)
+	local up = stairDoor(interior, below, "TanggaNaik", "⬆ Lantai 2")
+	PortalService.addPortal(
+		up,
+		`rumah{house.id}TanggaBawah`,
+		`rumah{house.id}TanggaAtas`,
+		"Naik tangga"
+	)
+	PortalService.addPortal(
+		down,
+		`rumah{house.id}TanggaAtas`,
+		`rumah{house.id}TanggaBawah`,
+		"Turun tangga"
+	)
+end
+
+-- Kulit rumah satu lantai diganti versi dua lantainya (HouseConfig.STORY_VARIANT); on = false mengembalikan.
+local function applyStory(house: House, on: boolean)
+	local swap = house.story
+	if swap then
+		house.story = nil
+		for _, part in swap.added do
+			for _, parts in house.groups do
+				local index = table.find(parts, part)
+				if index then
+					table.remove(parts, index)
+				end
+			end
+			house.original[part] = nil
+			part:Destroy()
+		end
+		for _, entry in swap.hidden do
+			entry.part.Parent = entry.parent
+		end
+	end
+	if not on then
+		return
+	end
+	local templateName = house.model:GetAttribute("Templat")
+	local variantName = if type(templateName) == "string"
+		then HouseConfig.STORY_VARIANT[templateName]
+		else nil
+	local folder = ServerStorage:FindFirstChild("AsetRumah")
+	local variant = if variantName and folder then folder:FindFirstChild(variantName) else nil
+	local ref = if variant then variant:FindFirstChild("ShellRef") else nil
+	if variant == nil or ref == nil or not ref:IsA("BasePart") then
+		return
+	end
+	-- kulit lama (bukan garasi) disimpan; tampilannya (cat, bahan, tag lampu malam) ditiru bagian baru
+	local looks: { [string]: BasePart } = {}
+	local hidden: { { part: BasePart, parent: Instance } } = {}
+	for _, child in house.model:GetChildren() do
+		if
+			child:IsA("BasePart")
+			and child:GetAttribute("HouseShell")
+			and child.Name ~= "ShellGarage"
+			and child.Name ~= "ShellGarageDoor"
+		then
+			looks[child.Name] = looks[child.Name] or child
+			table.insert(hidden, { part = child, parent = house.model })
+		end
+	end
+	if #hidden == 0 then
+		return
+	end
+	local origin = ref.CFrame * CFrame.new(0, -ref.Size.Y / 2, 0)
+	local added: { BasePart } = {}
+	for _, piece in variant:GetChildren() do
+		if piece:IsA("MeshPart") and piece ~= ref then
+			local clone = piece:Clone()
+			clone.CFrame = house.base * origin:ToObjectSpace(piece.CFrame)
+			clone.Anchored = true
+			clone.CanCollide = false
+			clone.CanTouch = false
+			clone.CanQuery = false
+			clone.DoubleSided = true -- jangan sampai ada dinding tembus pandang
+			local look = looks[piece.Name]
+			if look then
+				clone.Color = look.Color
+				clone.Material = look.Material
+				clone.MaterialVariant = look.MaterialVariant
+				clone.Reflectance = look.Reflectance
+				clone.CastShadow = look.CastShadow
+				for _, tag in look:GetTags() do
+					CollectionService:AddTag(clone, tag)
+				end
+			else
+				clone.Color = SHELL_TRIM
+				clone.Material = Enum.Material.SmoothPlastic
+				clone.CastShadow = false
+			end
+			clone:SetAttribute("HouseShell", true)
+			clone:SetAttribute("LantaiDua", true)
+			local slot = STORY_PAINT[piece.Name]
+			local group = if slot then house.groups[slot] else nil
+			if group then
+				table.insert(group, clone)
+				house.original[clone] = if look
+					then house.original[look] or look.Color
+					else clone.Color
+			end
+			table.insert(added, clone)
+		end
+	end
+	for _, entry in hidden do
+		entry.part.Parent = storedFolder
+	end
+	for _, clone in added do
+		clone.Parent = house.model
+	end
+	house.story = { hidden = hidden, added = added }
+end
+
 -- Isi rumah: ruang berperabot tepat di atas rumah (jauh di langit), dimasuki lewat pintu (PortalService).
 local function clearInterior(house: House)
+	clearUpper(house)
 	local door = house.model:FindFirstChild("Door")
 	if door and door:IsA("BasePart") then
 		PortalService.removePortal(door)
@@ -271,6 +496,7 @@ local function buildInterior(house: House)
 	if house.owner then
 		interiorBuilt:Fire(house.owner, model, origin)
 	end
+	buildUpper(house)
 
 	local door = house.model:FindFirstChild("Door")
 	if door and door:IsA("BasePart") then
@@ -508,6 +734,9 @@ local function applyUpgrade(house: House, hd: HouseData?)
 	end
 	restoreTerrain(house)
 	local level = if hd then hd.level or 0 else 0
+	house.level = level
+	applyStory(house, level >= STORY_LEVEL)
+	buildUpper(house)
 	if level <= 0 then
 		restoreScenery(house)
 		return
@@ -837,7 +1066,10 @@ local function buyUpgrade(player: Player): HouseResult
 	hd.level = nextUpgrade.level
 	applyUpgrade(house, hd)
 	publish(player)
-	return result(true, nextUpgrade.name .. " sudah jadi! Lihat di belakang rumahmu.")
+	return result(
+		true,
+		nextUpgrade.done or (nextUpgrade.name .. " sudah jadi! Lihat di belakang rumahmu.")
+	)
 end
 
 -- ---------------------------------------------------------------- API server
@@ -916,6 +1148,9 @@ local function registerHouse(model: Model)
 		upgrade = nil,
 		hidden = {},
 		terrain = nil,
+		level = 0,
+		story = nil,
+		upper = nil,
 	}
 	-- Shell* = part rumah modern dari map/StyleHouses.luau (part lama tetap ada tapi disembunyikan).
 	local slotByName = {

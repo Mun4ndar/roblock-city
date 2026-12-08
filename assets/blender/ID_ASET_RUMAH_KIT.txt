@@ -1,0 +1,5 @@
+# Varian dua lantai (Lantai Dua, upgrade level 4) - dibuat dari tools/blender/rumah_kit.py (bangun("rumah_X2"))
+rumah_i2 105794325047466
+rumah_j2 112037936331880
+rumah_k2 138766140639058
+rumah_l2 112510095016882
