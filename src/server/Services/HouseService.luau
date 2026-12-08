@@ -21,6 +21,7 @@ local DayNightConfig = require(Shared:WaitForChild("DayNightConfig"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local EconomyService = require(script.Parent:WaitForChild("EconomyService"))
 local PortalService = require(script.Parent:WaitForChild("PortalService"))
+local HotelService = require(script.Parent:WaitForChild("HotelService"))
 
 type HouseData = Types.HouseData
 type HouseResult = Types.HouseResult
@@ -38,6 +39,13 @@ type House = {
 	sign: BillboardGui?,
 	upgrade: Model?, -- halaman belakang hasil upgrade (HouseConfig.UPGRADES)
 	hidden: { { inst: Instance, parent: Instance } }, -- hiasan peta yang disimpan selama upgrade terpasang
+	-- tanah asli + rumput part di bawah kolam (dikembalikan saat upgrade dilepas)
+	terrain: {
+		region: Region3,
+		materials: { { { Enum.Material } } },
+		occupancy: { { { number } } },
+		hidden: { { part: BasePart, transparency: number, collide: boolean } },
+	}?,
 }
 
 local HouseService = {}
@@ -201,12 +209,45 @@ local function clearInterior(house: House)
 			local character = player.Character
 			local root = if character then character.PrimaryPart else nil
 			if character and root and (root.Position - center).Magnitude < 40 then
+				if player:GetAttribute("HotelTidur") then
+					HotelService.wake(player, true)
+				end
 				character:PivotTo(house.base * DOOR_FRONT)
 			end
 		end
 		interior:Destroy()
 		house.interior = nil
 	end
+end
+
+-- Kasur bawaan (HouseFurnish "ranjang": tengah x -9.8 z -5.0, kepala di dinding barat): pelat tidur tak
+-- terlihat bertag HotelBed, jadi tidur/bangun memakai sistem kasur hotel (HotelService, HotelController).
+local BED_CENTER = Vector3.new(-9.8, 0, -5.0)
+local BED_TOP: { [string]: number } = { rumah_j = 1.75, rumah_l = 1.95 } -- tinggi kasur; tipe lain 1.95
+
+local function addBed(model: Model, origin: CFrame, template: any)
+	local top = if type(template) == "string" then BED_TOP[template] or 1.95 else 1.95
+	local plate = Instance.new("Part")
+	plate.Name = "TempatTidur"
+	plate.Anchored = true
+	plate.CanCollide = false
+	plate.CanQuery = true
+	plate.Transparency = 1
+	plate.Size = Vector3.new(4.4, 0.2, 6.2) -- X = lebar kasur, Z = panjang (arah kepala)
+	-- sumbu Z lokal = arah kepala (barat, -X ruang); HotelService membaringkan badan 0,4 stud ke arah kepala
+	local pos = BED_CENTER + Vector3.new(0.4, top - 0.1, 0)
+	plate.CFrame = origin * CFrame.fromMatrix(pos, Vector3.zAxis, Vector3.yAxis, -Vector3.xAxis)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "Tidur"
+	prompt.ActionText = "Tidur"
+	prompt.ObjectText = "Kasur"
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.HoldDuration = 0.4
+	prompt.MaxActivationDistance = 8
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = plate
+	plate.Parent = model
+	CollectionService:AddTag(plate, "HotelBed")
 end
 
 local function buildInterior(house: House)
@@ -224,6 +265,7 @@ local function buildInterior(house: House)
 	exit.Color = Color3.fromRGB(120, 80, 50)
 	exit.Material = Enum.Material.Wood
 	exit.Parent = model
+	addBed(model, origin, house.model:GetAttribute("Templat"))
 	model.Parent = itemFolder
 	house.interior = model
 	if house.owner then
@@ -334,11 +376,137 @@ local function hideScenery(house: House)
 end
 
 -- Halaman belakang sesuai tingkat upgrade (nil/0 = kosong, peta kembali seperti semula).
+-- Kolam berair sungguhan (Terrain Water, bisa berenang). Tanah di lubang disimpan lalu dikosongkan; rumput part
+-- halaman yang menutupi lubang disembunyikan dan diganti potongan di sekelilingnya. Semua dikembalikan saat lepas.
+local VOXEL = 4
+local CORNERS = {
+	Vector3.new(-1, -1, -1),
+	Vector3.new(1, -1, -1),
+	Vector3.new(-1, 1, -1),
+	Vector3.new(1, 1, -1),
+	Vector3.new(-1, -1, 1),
+	Vector3.new(1, -1, 1),
+	Vector3.new(-1, 1, 1),
+	Vector3.new(1, 1, 1),
+}
+
+local function restoreTerrain(house: House)
+	local saved = house.terrain
+	if saved == nil then
+		return
+	end
+	house.terrain = nil
+	workspace.Terrain:WriteVoxels(saved.region, VOXEL, saved.materials, saved.occupancy)
+	for _, entry in saved.hidden do
+		entry.part.Transparency = entry.transparency
+		entry.part.CanCollide = entry.collide
+	end
+end
+
+-- Kotak dunia (sumbu-sejajar) dari kotak berputar.
+local function worldBounds(cf: CFrame, size: Vector3): (Vector3, Vector3)
+	local lo = Vector3.one * math.huge
+	local hi = -lo
+	for _, corner in CORNERS do
+		local point = cf:PointToWorldSpace(corner * size / 2)
+		lo = lo:Min(point)
+		hi = hi:Max(point)
+	end
+	return lo, hi
+end
+
+-- Rumput part tipis di atas lubang: sembunyikan, ganti empat potongan di sekeliling lubang (anak `model`).
+local function cutLawn(house: House, hole: CFrame, holeSize: Vector3, model: Model, hidden: { any })
+	local map = workspace:FindFirstChild("Map")
+	local zone = if map then map:FindFirstChild("Neighborhoods") else nil
+	local landscaping = if zone then zone:FindFirstChild("HouseLandscaping") else nil
+	local yard = if landscaping
+		then landscaping:FindFirstChild("Halaman_" .. house.model.Name)
+		else nil
+	if yard == nil then
+		return
+	end
+	for _, part in yard:GetDescendants() do
+		if not part:IsA("BasePart") or part.Transparency >= 1 then
+			continue
+		end
+		-- sudut lubang dalam ruang part
+		local lo = Vector3.one * math.huge
+		local hi = -lo
+		for _, corner in CORNERS do
+			local point =
+				part.CFrame:PointToObjectSpace(hole:PointToWorldSpace(corner * holeSize / 2))
+			lo = lo:Min(point)
+			hi = hi:Max(point)
+		end
+		local half = part.Size / 2
+		local x0, x1 = math.max(lo.X, -half.X), math.min(hi.X, half.X)
+		local z0, z1 = math.max(lo.Z, -half.Z), math.min(hi.Z, half.Z)
+		if x0 >= x1 or z0 >= z1 or part.Position.Y < hole.Position.Y - holeSize.Y / 2 then
+			continue
+		end
+		table.insert(
+			hidden,
+			{ part = part, transparency = part.Transparency, collide = part.CanCollide }
+		)
+		part.Transparency = 1
+		part.CanCollide = false
+		if part.Size.Y > 0.3 then
+			continue -- hiasan kecil (batu, bedeng) cukup disembunyikan
+		end
+		local pieces = {
+			{ -half.X, x0, -half.Z, half.Z },
+			{ x1, half.X, -half.Z, half.Z },
+			{ x0, x1, -half.Z, z0 },
+			{ x0, x1, z1, half.Z },
+		}
+		for _, r in pieces do
+			if r[2] - r[1] > 0.05 and r[4] - r[3] > 0.05 then
+				local piece = part:Clone()
+				piece:ClearAllChildren()
+				piece.Name = part.Name .. "Potong"
+				piece.Transparency = 0
+				piece.CanCollide = part.CanCollide
+				piece.Size = Vector3.new(r[2] - r[1], part.Size.Y, r[4] - r[3])
+				piece.CFrame = part.CFrame * CFrame.new((r[1] + r[2]) / 2, 0, (r[3] + r[4]) / 2)
+				piece.Parent = model
+			end
+		end
+	end
+end
+
+local function fillWater(
+	house: House,
+	water: {
+		offset: CFrame,
+		size: Vector3,
+		clear: { offset: CFrame, size: Vector3 },
+	},
+	model: Model
+)
+	local hole = house.base * water.clear.offset
+	local lo, hi = worldBounds(hole, water.clear.size)
+	local pad = Vector3.one * VOXEL
+	local region = Region3.new(lo - pad, hi + pad):ExpandToGrid(VOXEL)
+	local materials, occupancy = workspace.Terrain:ReadVoxels(region, VOXEL)
+	local hidden = {}
+	house.terrain = {
+		region = region,
+		materials = materials :: any,
+		occupancy = occupancy :: any,
+		hidden = hidden,
+	}
+	cutLawn(house, hole, water.clear.size, model, hidden)
+	workspace.Terrain:FillBlock(hole, water.clear.size, Enum.Material.Air)
+	workspace.Terrain:FillBlock(house.base * water.offset, water.size, Enum.Material.Water)
+end
+
 local function applyUpgrade(house: House, hd: HouseData?)
 	if house.upgrade then
 		house.upgrade:Destroy()
 		house.upgrade = nil
 	end
+	restoreTerrain(house)
 	local level = if hd then hd.level or 0 else 0
 	if level <= 0 then
 		restoreScenery(house)
@@ -352,6 +520,9 @@ local function applyUpgrade(house: House, hd: HouseData?)
 	for _, upgrade in HouseConfig.UPGRADES do
 		if upgrade.level <= level then
 			buildParts(model, house.base, upgrade.parts, upgrade.id, false)
+			if upgrade.water then
+				fillWater(house, upgrade.water, model)
+			end
 		end
 	end
 	model.Parent = itemFolder
@@ -744,6 +915,7 @@ local function registerHouse(model: Model)
 		sign = nil,
 		upgrade = nil,
 		hidden = {},
+		terrain = nil,
 	}
 	-- Shell* = part rumah modern dari map/StyleHouses.luau (part lama tetap ada tapi disembunyikan).
 	local slotByName = {

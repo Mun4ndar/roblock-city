@@ -442,6 +442,9 @@ export type Upgrade = {
 	price: number,
 	description: string,
 	parts: { PartSpec },
+	-- Air sungguhan (Terrain Water, bisa berenang): kotak relatif ke rumah. Tanah di bawahnya disimpan
+	-- dulu lalu dikembalikan saat upgrade dilepas (HouseService).
+	water: { offset: CFrame, size: Vector3, clear: { offset: CFrame, size: Vector3 } }?,
 }
 
 HouseConfig.UPGRADE_ZONE = { minX = -13.5, maxX = 13.5, minZ = 8, maxZ = 38.5 }
@@ -451,6 +454,8 @@ local SOIL = rgb(110, 76, 52)
 local STONE = rgb(238, 236, 230)
 local DARK = rgb(52, 54, 60)
 local WARM = rgb(255, 222, 160)
+local POOL_TILE = rgb(176, 222, 236)
+local PAVING = rgb(214, 200, 176)
 local DECK = Enum.Material.WoodPlanks
 
 local function flowers(): { PartSpec }
@@ -646,20 +651,84 @@ HouseConfig.UPGRADES = {
 		name = "Kolam Renang",
 		icon = "🏊",
 		price = 4000,
-		description = "Kolam renang berpinggir batu, dua kursi santai, dan payung.",
+		description = "Kolam renang berair sungguhan (bisa berenang), dua kursi santai, dan payung.",
+		-- lubang kolam 14 x 7, dalam 4 stud; dinding dan dasar keramik menutupi tanah di sekitarnya
+		-- clear: tanah (dan rumput part halaman) yang dikosongkan supaya permukaan air terlihat; lantai
+		-- teras batu di sekeliling kolam menutup tepi lubangnya.
+		water = {
+			offset = CFrame.new(0, -2.1, 22.5),
+			size = Vector3.new(14, 4.2, 7),
+			-- digali sampai -8,4: voxel tanah (4 stud) di bawah lubang menggembung ke atas, jadi harus jauh
+			-- di bawah dasar keramik (-4) supaya kolam tetap dalam dan pemain berenang, bukan berjalan.
+			clear = { offset = CFrame.new(0, -4.05, 22.75), size = Vector3.new(19, 8.7, 12.5) },
+		},
 		parts = join({
 			{
-				size = Vector3.new(14, 0.1, 7),
-				offset = CFrame.new(0, 0.06, 22.5),
-				color = rgb(60, 150, 210),
+				size = Vector3.new(20, 0.3, 2.5),
+				offset = CFrame.new(0, 0.15, 16.75),
+				color = PAVING,
+				material = Enum.Material.Slate,
 			},
 			{
-				size = Vector3.new(14, 0.6, 7),
-				offset = CFrame.new(0, 0.42, 22.5),
-				color = rgb(90, 190, 240),
-				material = Enum.Material.Glass,
-				transparency = 0.35,
-				collide = false,
+				size = Vector3.new(20, 0.3, 3),
+				offset = CFrame.new(0, 0.15, 28.5),
+				color = PAVING,
+				material = Enum.Material.Slate,
+			},
+			{
+				size = Vector3.new(2.5, 0.3, 9),
+				offset = CFrame.new(-8.75, 0.15, 22.5),
+				color = PAVING,
+				material = Enum.Material.Slate,
+			},
+			{
+				size = Vector3.new(2.5, 0.3, 9),
+				offset = CFrame.new(8.75, 0.15, 22.5),
+				color = PAVING,
+				material = Enum.Material.Slate,
+			},
+			{
+				size = Vector3.new(15, 0.4, 8),
+				offset = CFrame.new(0, -4.2, 22.5),
+				color = POOL_TILE,
+				material = Enum.Material.Marble,
+			},
+			{
+				size = Vector3.new(15, 4.4, 0.5),
+				offset = CFrame.new(0, -2.2, 18.75),
+				color = POOL_TILE,
+				material = Enum.Material.Marble,
+			},
+			{
+				size = Vector3.new(15, 4.4, 0.5),
+				offset = CFrame.new(0, -2.2, 26.25),
+				color = POOL_TILE,
+				material = Enum.Material.Marble,
+			},
+			{
+				size = Vector3.new(0.5, 4.4, 7),
+				offset = CFrame.new(-7.25, -2.2, 22.5),
+				color = POOL_TILE,
+				material = Enum.Material.Marble,
+			},
+			{
+				size = Vector3.new(0.5, 4.4, 7),
+				offset = CFrame.new(7.25, -2.2, 22.5),
+				color = POOL_TILE,
+				material = Enum.Material.Marble,
+			},
+			-- anak tangga di ujung timur supaya mudah naik keluar kolam
+			{
+				size = Vector3.new(1.2, 3.5, 2.4),
+				offset = CFrame.new(6.4, -2.25, 22.5),
+				color = POOL_TILE,
+				material = Enum.Material.Marble,
+			},
+			{
+				size = Vector3.new(1.2, 2.0, 2.4),
+				offset = CFrame.new(5.2, -3.0, 22.5),
+				color = POOL_TILE,
+				material = Enum.Material.Marble,
 			},
 			{
 				size = Vector3.new(16, 0.8, 1),
