@@ -753,7 +753,7 @@ return function()
 	hullText(
 		"TipeKiri",
 		-1,
-		15.6,
+		13.25,
 		-38.5,
 		4.2,
 		0.6,
@@ -764,7 +764,7 @@ return function()
 	hullText(
 		"TipeKanan",
 		1,
-		15.6,
+		13.25,
 		-38.5,
 		4.2,
 		0.6,

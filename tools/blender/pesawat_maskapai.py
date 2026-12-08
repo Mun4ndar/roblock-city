@@ -210,10 +210,12 @@ for side in (-1, 1):
 # kaca depan kokpit: 4 panel
 for (xa, xb) in [(-6.6, -3.1), (-2.9, -0.15), (0.15, 2.9), (3.1, 6.6)]:
     box("CutWin", xa, xb, 41.6, 46.0, 14.0, 16.3)
-# jendela samping kokpit: 2 per sisi, setinggi kaca depan, di atas panel radio
+# jendela samping kokpit: 2 panel bersudut per sisi, setinggi & segaris kaca depan (menyambung, bukan jendela bulat)
+SIDE_PANES = [(39.25, 41.45), (36.9, 39.05)]
 for side in (-1, 1):
-    for cy in (37.3, 39.4):
-        rrect_x("CutWin", side * 5.0, side * 10.5, cy, 14.9, 1.7, 1.5, 0.4)
+    for (ya, yb) in SIDE_PANES:
+        xa, xb = sorted((side * 5.0, side * 10.5))
+        box("CutWin", xa, xb, ya, yb, 14.0, 16.3)
 # pintu kiri depan
 rrect_x("CutDoor", -10.5, -6.0, (DOOR_Y0 + DOOR_Y1) / 2, (FLOOR + DOOR_TOP) / 2, DOOR_Y1 - DOOR_Y0, DOOR_TOP - FLOOR, 0.9)
 cut_win = to_object("CutWin", BM.pop("CutWin"))
@@ -232,12 +234,16 @@ skin.name = "Glass"
 _b = bmesh.new()
 _b.from_mesh(skin.data)
 _kill = []
+_planes = {0: {5.0}, 1: {y for pane in SIDE_PANES for y in pane}, 2: {14.0, 16.3}}
 for f in _b.faces:
     c = f.calc_center_median()
-    if 36.0 < c.y < 41.0 and abs(c.x) > 3.0 and 13.5 < c.z < 16.5 and abs(f.normal.x) < 0.35:
-        _kill.append(f)  # dinding terowongan pemotong
-    elif all(abs(abs(v.co.x) - 5.0) < 1e-3 for v in f.verts):
-        _kill.append(f)  # tutup dalam
+    if not (36.0 < c.y < 41.6 and abs(c.x) > 3.0):
+        continue
+    for ax, vals in _planes.items():
+        co = [abs(v.co[ax]) if ax == 0 else v.co[ax] for v in f.verts]
+        if max(co) - min(co) < 1e-3 and any(abs(co[0] - val) < 1e-3 for val in vals):
+            _kill.append(f)  # tutup/dinding terowongan pemotong di dalam badan
+            break
 bmesh.ops.delete(_b, geom=_kill, context="FACES")
 _b.to_mesh(skin.data)
 _b.free()
