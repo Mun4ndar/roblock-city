@@ -22,7 +22,7 @@ Y_NOSE0, Y_TIP = 34.0, 47.0  # mulai menyempit ke hidung / ujung hidung
 Y_TAIL0, Y_END = -34.0, -61.0  # mulai menyempit ke ekor / ujung ekor
 SEG = 40
 ROWS, PITCH, ROW1 = 14, 3.4, 21.0
-SEAT_X = (2.3, 4.3, 6.3)
+SEAT_X = (2.75, 4.6, 6.45)  # lorong lebar 3.7 stud (dulu 2.7) supaya pemain mudah lewat
 WIN_Z = FLOOR + 4.6
 DOOR_Y0, DOOR_Y1, DOOR_TOP = 26.6, 30.4, FLOOR + 7.4
 
@@ -367,17 +367,17 @@ for ry in rows_y:
     for side in (-1, 1):
         for sx in SEAT_X:
             x = side * sx
-            box("Jok", x - 0.95, x + 0.95, ry - 0.9, ry + 0.95, FLOOR + 1.35, FLOOR + 1.9)  # dudukan
-            box("Jok", x - 0.95, x + 0.95, ry - 1.4, ry - 0.9, FLOOR + 1.6, FLOOR + 5.0)  # sandaran
-            box("Kepala", x - 0.7, x + 0.7, ry - 1.47, ry - 1.38, FLOOR + 4.1, FLOOR + 4.9)  # kain sandaran kepala
+            box("Jok", x - 0.88, x + 0.88, ry - 0.9, ry + 0.95, FLOOR + 1.35, FLOOR + 1.9)  # dudukan
+            box("Jok", x - 0.88, x + 0.88, ry - 1.4, ry - 0.9, FLOOR + 1.6, FLOOR + 5.0)  # sandaran
+            box("Kepala", x - 0.65, x + 0.65, ry - 1.47, ry - 1.38, FLOOR + 4.1, FLOOR + 4.9)  # kain sandaran kepala
             seats.append((x, ry, FLOOR + 1.9))
-        for k, ax in enumerate((1.3, 3.3, 5.3, 7.3)):
+        for k, ax in enumerate((1.8, 3.675, 5.525, 7.35)):
             x = side * ax
             if k == 3:
-                x = side * 7.15
+                x = side * 7.3
             box("Rangka", x - 0.12, x + 0.12, ry - 1.2, ry + 0.8, FLOOR + 1.9, FLOOR + 2.55)
-        box("Rangka", side * 1.4, side * 7.1, ry - 0.4, ry + 0.3, FLOOR, FLOOR + 1.35) if side > 0 else box(
-            "Rangka", -7.1, -1.4, ry - 0.4, ry + 0.3, FLOOR, FLOOR + 1.35)
+        box("Rangka", side * 1.9, side * 7.25, ry - 0.4, ry + 0.3, FLOOR, FLOOR + 1.35) if side > 0 else box(
+            "Rangka", -7.25, -1.9, ry - 0.4, ry + 0.3, FLOOR, FLOOR + 1.35)
 
 # bagasi atas + plafon + lampu plafon
 for side in (-1, 1):

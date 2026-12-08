@@ -685,7 +685,7 @@ local function layoutUi()
 	if compact then
 		infoLabel.AnchorPoint = Vector2.new(0, 0)
 		infoLabel.Position = UDim2.fromOffset(40, 62)
-		infoLabel.Size = UDim2.fromOffset(math.min(230, vs.X * 0.3), 20)
+		infoLabel.Size = UDim2.fromOffset(math.min(180, vs.X * 0.24), 20)
 		subtitle.AnchorPoint = Vector2.new(0.5, 0)
 		subtitle.Position = UDim2.new(0.5, 0, 0, 130)
 		subtitle.Size = UDim2.new(0.46, 0, 0, 32)

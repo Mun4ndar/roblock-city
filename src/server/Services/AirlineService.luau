@@ -20,6 +20,30 @@ local Players = game:GetService("Players")
 local ServerStorage = game:GetService("ServerStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
+local PhysicsService = game:GetService("PhysicsService")
+
+-- Pramugari tidak menabrak pemain, supaya lorong kabin tidak tertutup saat mereka berjalan.
+local GROUP_ATTENDANT = "PramugariKabin"
+local GROUP_PLAYER = "PemainKabin"
+-- Penumpang NPC saling tembus & tembus pemain, supaya antrean naik/turun tidak macet.
+local GROUP_NPC_PASSENGER = "PenumpangNpc"
+
+local function setGroup(root: Instance, group: string, onlyDefault: boolean)
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") and (not onlyDefault or d.CollisionGroup == "Default") then
+			d.CollisionGroup = group
+		end
+	end
+end
+
+local function watchCharacter(character: Model)
+	setGroup(character, GROUP_PLAYER, true)
+	character.DescendantAdded:Connect(function(d)
+		if d:IsA("BasePart") and d.CollisionGroup == "Default" then
+			d.CollisionGroup = GROUP_PLAYER
+		end
+	end)
+end
 
 local JobService = require(script.Parent:WaitForChild("JobService"))
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
@@ -46,6 +70,7 @@ local PASSENGER_CLOTHES = {
 	"baju_pesta",
 }
 local NPC_PASSENGERS = 38
+local NPC_SEATED_AT_START = 14 -- sisanya naik tangga satu per satu
 
 local SKINS = {
 	Color3.fromRGB(255, 220, 190),
@@ -87,6 +112,34 @@ local function L(x: number, y: number, z: number): CFrame
 end
 
 -- ---------------------------------------------------------------- NPC R6
+type Tracks = { sit: AnimationTrack?, idle: AnimationTrack?, walk: AnimationTrack?, moving: boolean }
+local npcTracks: { [Model]: Tracks } = {}
+
+local function setSitting(npc: Model, sitting: boolean)
+	local tracks = npcTracks[npc]
+	if tracks == nil then
+		return
+	end
+	if sitting then
+		if tracks.walk then
+			tracks.walk:Stop(0)
+		end
+		if tracks.idle then
+			tracks.idle:Stop(0)
+		end
+		if tracks.sit then
+			tracks.sit:Play(0)
+		end
+	else
+		if tracks.sit then
+			tracks.sit:Stop(0)
+		end
+		if tracks.idle then
+			tracks.idle:Play(0)
+		end
+	end
+end
+
 local function animate(npc: Model, sitting: boolean)
 	local humanoid = npc:FindFirstChildOfClass("Humanoid")
 	if humanoid == nil then
@@ -106,30 +159,25 @@ local function animate(npc: Model, sitting: boolean)
 		track.Looped = true
 		return track
 	end
-	if sitting then
-		local sit = load(ANIM_SIT)
-		if sit then
-			sit:Play(0)
-		end
-		return
-	end
-	local walk = load(ANIM_WALK)
-	local idle = load(ANIM_IDLE)
-	if idle then
-		idle:Play(0)
-	end
-	local moving = false
+	local tracks: Tracks =
+		{ sit = load(ANIM_SIT), idle = load(ANIM_IDLE), walk = load(ANIM_WALK), moving = false }
+	npcTracks[npc] = tracks
+	setSitting(npc, sitting)
 	humanoid.Running:Connect(function(speed: number)
 		local now = speed > 0.5
-		if now == moving or walk == nil then
+		local walk = tracks.walk
+		if now == tracks.moving or walk == nil then
 			return
 		end
-		moving = now
+		tracks.moving = now
 		if now then
 			walk:Play(0.15)
 		else
 			walk:Stop(0.2)
 		end
+	end)
+	npc.Destroying:Connect(function()
+		npcTracks[npc] = nil
 	end)
 end
 
@@ -277,7 +325,12 @@ local function walkTo(npc: Model, target: Vector3, timeout: number)
 	end
 	humanoid:MoveTo(target)
 	local started = os.clock()
+	local issued = started
 	while os.clock() - started < timeout and npc.Parent ~= nil do
+		if os.clock() - issued > 5 then
+			issued = os.clock()
+			humanoid:MoveTo(target)
+		end
 		local flat = Vector3.new(root.Position.X - target.X, 0, root.Position.Z - target.Z)
 		if flat.Magnitude < 1.5 then
 			return
@@ -499,6 +552,192 @@ local function attendantRoutine(npc: Model, index: number)
 	end
 end
 
+-- ---------------------------------------------------------------- penumpang NPC naik & turun
+type Passenger = { seat: Seat, state: string } -- state: "naik" | "duduk" | "turun"
+local passengers: { [Model]: Passenger } = {}
+local passengerFolder: Folder? = nil
+
+local function seatZ(seat: Seat): number
+	return base:PointToObjectSpace(seat.Position).Z
+end
+
+local function freeSeats(): { Seat }
+	local list = {}
+	local seats = model and model:FindFirstChild("KursiPenumpang")
+	if seats then
+		for _, s in seats:GetChildren() do
+			if
+				s:IsA("Seat")
+				and not s.Disabled
+				and s.Occupant == nil
+				and (s:GetAttribute("Nomor") :: number) > 6
+			then
+				table.insert(list, s)
+			end
+		end
+	end
+	return list
+end
+
+local function seatPassenger(npc: Model, info: Passenger)
+	info.state = "duduk"
+	setSitting(npc, true)
+	placeSeated(npc, info.seat.CFrame, passengerFolder or npc.Parent :: Instance)
+end
+
+local function removePassenger(npc: Model)
+	local info = passengers[npc]
+	if info then
+		info.seat.Disabled = false
+	end
+	passengers[npc] = nil
+	bubbleToken[npc] = nil
+	npc:Destroy()
+end
+
+local function walkRoute(npc: Model, info: Passenger, state: string, route: { Vector3 }): boolean
+	for _, point in route do
+		if info.state ~= state or npc.Parent == nil then
+			return false
+		end
+		walkTo(npc, point, 14)
+	end
+	return info.state == state and npc.Parent ~= nil
+end
+
+-- dari apron, naik tangga, masuk pintu, lalu jalan di lorong sampai barisnya
+local function boardOne(): boolean
+	if model == nil or passengerFolder == nil then
+		return false
+	end
+	local seats = freeSeats()
+	if #seats == 0 then
+		return false
+	end
+	local seat = seats[rng:NextInteger(1, #seats)]
+	local npc = buildNpc("Penumpang", pick(PASSENGER_CLOTHES), nil, false)
+	if npc == nil then
+		return false
+	end
+	seat.Disabled = true
+	local info: Passenger = { seat = seat, state = "naik" }
+	passengers[npc] = info
+	setGroup(npc, GROUP_NPC_PASSENGER, false)
+	local start = L(-42, 3, -28.5).Position
+	npc:PivotTo(CFrame.lookAt(start, start + base.XVector))
+	npc.Parent = passengerFolder
+	pcall(function()
+		(npc.PrimaryPart :: BasePart):SetNetworkOwner(nil)
+	end)
+	task.spawn(function()
+		local z = seatZ(seat)
+		local route = {
+			L(-30, 3, -28.5).Position,
+			L(-7, 12.2, -28.5).Position,
+			L(-3.5, 12.2, -28.5).Position,
+			L(0, 12.2, -27).Position,
+			L(0, 12.2, z).Position,
+		}
+		if rng:NextNumber() < 0.25 then
+			say(npc, pick({ "Permisi 🙏", "Kursiku di belakang!", "Asyik, liburan! ✈️" }), 3)
+		end
+		if walkRoute(npc, info, "naik", route) then
+			seatPassenger(npc, info)
+		end
+	end)
+	return true
+end
+
+-- setelah mendarat: berdiri di lorong, keluar lewat pintu, turun tangga, lalu menghilang di apron
+local function leaveOne(npc: Model)
+	local info = passengers[npc]
+	local root = npc.PrimaryPart
+	if info == nil or info.state ~= "duduk" or root == nil then
+		return
+	end
+	info.state = "turun"
+	local z = seatZ(info.seat)
+	info.seat.Disabled = false
+	for _, name in { "Torso", "Head" } do
+		local part = npc:FindFirstChild(name) :: BasePart?
+		if part then
+			part.CanCollide = true
+		end
+	end
+	setSitting(npc, false)
+	local stand = L(0, 12.3, z).Position
+	npc:PivotTo(CFrame.lookAt(stand, stand - base.ZVector))
+	root.Anchored = false
+	pcall(function()
+		root:SetNetworkOwner(nil)
+	end)
+	if rng:NextNumber() < 0.2 then
+		say(npc, pick({ "Terima kasih, Kapten! 👋", "Mendaratnya mulus! 👍" }), 3)
+	end
+	local route = {
+		L(0, 12.2, -27).Position,
+		L(-3.5, 12.2, -28.5).Position,
+		L(-7, 12.2, -28.5).Position,
+		L(-30, 3, -28.5).Position,
+		L(-44, 3, -28.5).Position,
+	}
+	walkRoute(npc, info, "turun", route)
+	if passengers[npc] == info and info.state == "turun" then
+		removePassenger(npc)
+	end
+end
+
+local function disembarkAll()
+	local list = {}
+	for npc, info in passengers do
+		if info.state == "duduk" then
+			table.insert(list, npc)
+		end
+	end
+	-- baris depan keluar duluan
+	table.sort(list, function(a, b)
+		return seatZ(passengers[a].seat) < seatZ(passengers[b].seat)
+	end)
+	for i, npc in list do
+		task.delay(i * 0.7, leaveOne, npc)
+	end
+end
+
+-- pesawat mau berangkat: yang masih di tangga langsung ke kursinya, yang sedang turun pulang
+local function settlePassengers()
+	for npc, info in passengers do
+		if info.state == "naik" then
+			seatPassenger(npc, info)
+		elseif info.state == "turun" then
+			removePassenger(npc)
+		end
+	end
+end
+
+local function boardingLoop()
+	while model ~= nil and model.Parent ~= nil do
+		local busy = false
+		local count = 0
+		for _, info in passengers do
+			count += 1
+			if info.state == "turun" then
+				busy = true
+			end
+		end
+		if
+			flight == nil
+			and not busy
+			and model:GetAttribute("Phase") == "parkir"
+			and count < NPC_PASSENGERS
+			and boardOne()
+		then
+			task.wait(rng:NextNumber(2.5, 4.5))
+		else
+			task.wait(1)
+		end
+	end
+end
+
 local function spawnNpcs()
 	if model == nil then
 		return
@@ -520,11 +759,14 @@ local function spawnNpcs()
 		local j = rng:NextInteger(1, i)
 		candidates[i], candidates[j] = candidates[j], candidates[i]
 	end
-	for i = 1, math.min(NPC_PASSENGERS, #candidates) do
+	passengerFolder = folder
+	for i = 1, math.min(NPC_SEATED_AT_START, #candidates) do
 		local seat = candidates[i] :: Seat
 		local npc = buildNpc("Penumpang", pick(PASSENGER_CLOTHES), nil, true)
 		if npc then
 			seat.Disabled = true
+			setGroup(npc, GROUP_NPC_PASSENGER, false)
+			passengers[npc] = { seat = seat, state = "duduk" }
 			placeSeated(npc, seat.CFrame, folder)
 		end
 		if i % 6 == 0 then
@@ -547,6 +789,7 @@ local function spawnNpcs()
 		local npc = buildNpc("Pramugari", "kebaya_tosca", Color3.fromRGB(30, 25, 22), false)
 		if npc then
 			local root = npc.PrimaryPart :: BasePart
+			setGroup(npc, GROUP_ATTENDANT, false)
 			npc:PivotTo(L(if i == 1 then -5 else 0, 9.2 + 3.2, -28 + (i - 1) * 16))
 			npc.Parent = folder
 			pcall(function()
@@ -573,6 +816,7 @@ local function runFlight(pilot: Player?)
 	local m = model :: Model
 	m:SetAttribute("Bintang", 5)
 	m:SetAttribute("Gear", true)
+	settlePassengers()
 	setPerlu("")
 	setWarning("")
 	setDoor(false)
@@ -697,6 +941,7 @@ local function runFlight(pilot: Player?)
 	setWarning("")
 	setSeatbelt(false)
 	setDoor(true)
+	task.delay(2.5, disembarkAll)
 	local pilotNow = current.pilot
 	if pilotNow and pilotNow.Parent and JobService.getJob(pilotNow) == AirlineConfig.JOB_ID then
 		local pay = JobService.payExternal(
@@ -802,6 +1047,25 @@ end
 
 function AirlineService.init()
 	notifyRemote = Net.event(Net.Names.Notify)
+	pcall(function()
+		PhysicsService:RegisterCollisionGroup(GROUP_ATTENDANT)
+		PhysicsService:RegisterCollisionGroup(GROUP_PLAYER)
+		PhysicsService:RegisterCollisionGroup(GROUP_NPC_PASSENGER)
+	end)
+	PhysicsService:CollisionGroupSetCollidable(GROUP_ATTENDANT, GROUP_PLAYER, false)
+	PhysicsService:CollisionGroupSetCollidable(GROUP_NPC_PASSENGER, GROUP_PLAYER, false)
+	PhysicsService:CollisionGroupSetCollidable(GROUP_NPC_PASSENGER, GROUP_ATTENDANT, false)
+	PhysicsService:CollisionGroupSetCollidable(GROUP_NPC_PASSENGER, GROUP_NPC_PASSENGER, false)
+	local function hook(player: Player)
+		if player.Character then
+			watchCharacter(player.Character)
+		end
+		player.CharacterAdded:Connect(watchCharacter)
+	end
+	for _, player in Players:GetPlayers() do
+		hook(player)
+	end
+	Players.PlayerAdded:Connect(hook)
 	Net.event(Net.Names.MaskapaiAksi).OnServerEvent:Connect(onAction)
 	Players.PlayerRemoving:Connect(function(player)
 		lastAction[player] = nil
@@ -844,6 +1108,7 @@ function AirlineService.start()
 		end
 		watchCaptain()
 		spawnNpcs()
+		task.spawn(boardingLoop)
 
 		-- kopilot berangkat sendiri bila ada penumpang pemain menunggu tanpa pilot
 		local waitingSince: number? = nil

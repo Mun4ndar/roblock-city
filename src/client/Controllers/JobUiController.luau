@@ -82,6 +82,15 @@ local function label(props: { [string]: any }): TextLabel
 	return l
 end
 
+-- Kartu tugas menempel di tepi atas layar (di baris tombol Roblox). Geser ke kanan bila layar sempit
+-- supaya tidak menutupi tombol menu Roblox di kiri atas (lebarnya kira-kira 228 titik).
+local ROBLOX_BUTTONS = 228
+local function trackerShift(scale: number): number
+	local camera = Workspace.CurrentCamera
+	local width = if camera then camera.ViewportSize.X else 1280
+	return math.max(0, ROBLOX_BUTTONS - (width / 2 - 165 * scale))
+end
+
 local function readStats(): { [string]: JobConfig.JobStats }
 	local raw = player:GetAttribute(JobConfig.ATTR_STATS)
 	if type(raw) ~= "string" then
@@ -334,14 +343,14 @@ local function buildTracker()
 	tracker = Instance.new("TextButton")
 	tracker.Name = "TaskTracker"
 	tracker.AnchorPoint = Vector2.new(0.5, 0)
-	tracker.Position = UDim2.new(0.5, 0, 0, 2)
+	tracker.Position = UDim2.new(0.5, trackerShift(1), 0, 4)
 	UiScale.attach(tracker)
 	UiScale.onChange(function(value: number)
-		tracker.Position = UDim2.new(0.5, 0, 0, 2 + 0 * value)
+		tracker.Position = UDim2.new(0.5, trackerShift(value), 0, 4)
 	end)
 	tracker.Size = UDim2.fromOffset(330, 76)
 	tracker.BackgroundColor3 = COLORS.panel
-	tracker.BackgroundTransparency = 0.1
+	tracker.BackgroundTransparency = 1 -- latar transparan, teks bergaris supaya tetap terbaca
 	tracker.AutoButtonColor = false
 	tracker.Text = ""
 	tracker.Visible = false
@@ -350,10 +359,17 @@ local function buildTracker()
 	stroke.Thickness = 2
 	stroke.Color = COLORS.marker
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Enabled = false
 	stroke.Parent = tracker
 	trackerScale = Instance.new("UIScale")
 	trackerScale.Parent = tracker
-	tracker.Parent = gui
+	local topGui = Instance.new("ScreenGui")
+	topGui.Name = "JobTracker"
+	topGui.ResetOnSpawn = false
+	topGui.IgnoreGuiInset = true
+	topGui.DisplayOrder = 4
+	topGui.Parent = player:WaitForChild("PlayerGui")
+	tracker.Parent = topGui
 
 	trackerTitle = label({
 		Name = "Title",
@@ -419,11 +435,18 @@ local function buildTracker()
 		Text = "",
 	})
 	trackerStatus.Parent = tracker
+	for _, l in { trackerTitle, trackerStep, trackerDistance, trackerStatus } do
+		l.TextColor3 = Color3.new(1, 1, 1)
+		l.TextStrokeColor3 = Color3.fromRGB(15, 20, 28)
+		l.TextStrokeTransparency = 0.2
+	end
+	trackerStatus.TextColor3 = Color3.fromRGB(130, 240, 150)
 	quitButton = Instance.new("TextButton")
 	quitButton.Name = "BerhentiKerja"
-	quitButton.AnchorPoint = Vector2.new(0.5, 0)
-	quitButton.Position = UDim2.new(0.5, 0, 0, 82)
-	quitButton.Size = UDim2.fromOffset(150, 26)
+	-- rata kiri di bawah kartu: sisi kanan atas dipakai tampilan uang & hadiah harian
+	quitButton.AnchorPoint = Vector2.new(0, 0)
+	quitButton.Position = UDim2.new(0.5, trackerShift(1) - 155, 0, 82)
+	quitButton.Size = UDim2.fromOffset(112, 22)
 	quitButton.BackgroundColor3 = COLORS.stop
 	quitButton.TextColor3 = Color3.new(1, 1, 1)
 	quitButton.Font = Enum.Font.FredokaOne
@@ -431,8 +454,12 @@ local function buildTracker()
 	quitButton.Text = "Berhenti kerja"
 	quitButton.Visible = false
 	corner(quitButton, 10)
-	quitButton.Parent = gui
+	quitButton.Parent = topGui
 	UiScale.attach(quitButton)
+	UiScale.onChange(function(value: number)
+		quitButton.Position =
+			UDim2.new(0.5, trackerShift(value) - 155 * value, 0, 4 + 76 * value + 4)
+	end)
 	quitButton.Activated:Connect(function()
 		if busy then
 			return

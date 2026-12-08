@@ -118,6 +118,99 @@ local function label(p, face, text, color, font, maxSize)
 	return t
 end
 
+-- Panel instrumen: SurfaceGui berisi judul, layar angka, dan kisi tombol berlampu (tanpa interaksi).
+local LIGHTS = {
+	rgb(80, 220, 120), -- hijau
+	rgb(255, 190, 60), -- kuning
+	rgb(235, 240, 255), -- putih
+	rgb(30, 34, 40), -- mati
+}
+local function instrumentPanel(p, face, title, display, rows, faceHeight)
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Panel"
+	gui.Face = face
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	-- kerapatan piksel dipilih supaya judul, layar, dan semua baris tombol muat di tinggi muka panel
+	local needed = 8 + 18 + (if display then 22 else 0) + #rows * 26
+	gui.PixelsPerStud = needed / faceHeight
+	gui.LightInfluence = 0.25
+	gui.Brightness = 1
+	gui.Parent = p
+	local bg = Instance.new("Frame")
+	bg.Size = UDim2.fromScale(1, 1)
+	bg.BackgroundColor3 = rgb(38, 42, 50)
+	bg.BorderSizePixel = 0
+	bg.Parent = gui
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 4)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = bg
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop = UDim.new(0, 4)
+	pad.PaddingLeft = UDim.new(0, 6)
+	pad.PaddingRight = UDim.new(0, 6)
+	pad.Parent = bg
+	local head = Instance.new("TextLabel")
+	head.LayoutOrder = 0
+	head.Size = UDim2.new(1, 0, 0, 14)
+	head.BackgroundTransparency = 1
+	head.Text = title
+	head.TextColor3 = rgb(170, 180, 195)
+	head.Font = Enum.Font.GothamBold
+	head.TextScaled = true
+	head.Parent = bg
+	if display then
+		local d = Instance.new("TextLabel")
+		d.LayoutOrder = 1
+		d.Size = UDim2.new(1, 0, 0, 18)
+		d.BackgroundColor3 = rgb(8, 10, 12)
+		d.BorderSizePixel = 0
+		d.Text = display
+		d.TextColor3 = rgb(255, 170, 60)
+		d.Font = Enum.Font.Code
+		d.TextScaled = true
+		d.Parent = bg
+	end
+	local n = 0
+	for r, labels in rows do
+		local row = Instance.new("Frame")
+		row.LayoutOrder = 1 + r
+		row.Size = UDim2.new(1, 0, 0, 22)
+		row.BackgroundTransparency = 1
+		row.Parent = bg
+		local grid = Instance.new("UIGridLayout")
+		grid.CellSize = UDim2.new(1 / #labels, -4, 1, 0)
+		grid.CellPadding = UDim2.fromOffset(4, 0)
+		grid.Parent = row
+		for _, text in labels do
+			n += 1
+			local b = Instance.new("Frame")
+			b.BackgroundColor3 = rgb(70, 75, 86)
+			b.BorderSizePixel = 0
+			b.Parent = row
+			local c = Instance.new("UICorner")
+			c.CornerRadius = UDim.new(0, 3)
+			c.Parent = b
+			local lamp = Instance.new("Frame")
+			lamp.Size = UDim2.new(1, -6, 0, 4)
+			lamp.Position = UDim2.fromOffset(3, 2)
+			lamp.BorderSizePixel = 0
+			lamp.BackgroundColor3 = LIGHTS[(n * 7) % 5 + 1] or LIGHTS[4]
+			lamp.Parent = b
+			local t = Instance.new("TextLabel")
+			t.Size = UDim2.new(1, -2, 1, -8)
+			t.Position = UDim2.fromOffset(1, 7)
+			t.BackgroundTransparency = 1
+			t.Text = text
+			t.TextColor3 = rgb(225, 230, 238)
+			t.Font = Enum.Font.GothamBold
+			t.TextScaled = true
+			t.Parent = b
+		end
+	end
+	return gui
+end
+
 return function()
 	local gate = Workspace.Map.Airport.BandaraBaru.Gerbang
 	local old = gate:FindFirstChild("PesawatMaskapai")
@@ -302,6 +395,149 @@ return function()
 		label(w, Enum.NormalId.Back, "PULL UP", rgb(120, 40, 40), Enum.Font.GothamBlack, 30).Name =
 			"Teks"
 	end
+
+	-- Panel instrumen tambahan: atas (overhead), samping kiri/kanan, konsol, pedestal, autopilot -------
+	local panels = folder(cockpit, "PanelInstrumen")
+	local quiet = { CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }
+	local dark = rgb(38, 42, 50)
+	-- panel datar (muka Top/Bottom) diputar 90 derajat supaya tulisan terbaca dari kursi pilot
+	local FLAT = CFrame.Angles(0, math.rad(-90), 0)
+	-- panel atas: menggantung di bawah kotak atap kokpit
+	local over = part(
+		panels,
+		"PanelAtas",
+		Vector3.new(3.4, 0.06, 4.2),
+		L(0, 17.56, -38.2) * FLAT,
+		dark,
+		M.SmoothPlastic,
+		quiet
+	)
+	instrumentPanel(over, Enum.NormalId.Bottom, "OVERHEAD", nil, {
+		{ "BATT", "GEN 1", "APU", "GEN 2", "EXT PWR" },
+		{ "HYD A", "HYD B", "FUEL L", "FUEL C", "FUEL R" },
+		{ "BLEED", "PACK 1", "PACK 2", "ANTI ICE", "WIPER" },
+		{ "LAND", "TAXI", "STROBE", "BEACON", "NAV" },
+		{ "SEAT BELT", "NO SMOKE", "EMER", "CALL", "CABIN" },
+	}, 3.4)
+	for row = 0, 3 do
+		for column = 0, 8 do
+			part(
+				panels,
+				"Saklar",
+				Vector3.new(0.07, 0.2, 0.07),
+				L(-1.8 + column * 0.45, 17.44, -36.85 - row * 0.8)
+					* CFrame.Angles(math.rad(if (row + column) % 3 == 0 then -25 else 25), 0, 0),
+				rgb(205, 208, 214),
+				M.Metal,
+				quiet
+			)
+		end
+	end
+	-- autopilot (MCP) di muka pelindung silau
+	local mcp = part(
+		panels,
+		"PanelAutopilot",
+		Vector3.new(3.4, 0.55, 0.05),
+		L(0, 13.375, -40.07),
+		dark,
+		M.SmoothPlastic,
+		quiet
+	)
+	instrumentPanel(mcp, Enum.NormalId.Back, "AUTOPILOT", "SPD 250   HDG 200   ALT 33000   V/S 0", {
+		{ "AP 1", "AP 2", "A/THR", "LOC", "APPR", "FD" },
+	}, 0.55)
+	for i = -2, 2 do
+		local knob = part(
+			panels,
+			"Kenop",
+			Vector3.new(0.12, 0.16, 0.16),
+			L(i * 0.62, 13.08, -40.0) * CFrame.Angles(0, math.rad(90), 0),
+			rgb(20, 22, 26),
+			M.SmoothPlastic,
+			quiet
+		)
+		knob.Shape = Enum.PartType.Cylinder
+	end
+	-- panel samping kiri & kanan (radio, oksigen, setir roda depan)
+	for _, side in { -1, 1 } do
+		local wall = part(
+			panels,
+			if side < 0 then "PanelSampingKiri" else "PanelSampingKanan",
+			Vector3.new(0.05, 1.3, 3.0),
+			L(side * 6.85, 12.9, -37.8) * CFrame.Angles(0, 0, math.rad(side * 10)),
+			dark,
+			M.SmoothPlastic,
+			quiet
+		)
+		instrumentPanel(
+			wall,
+			if side < 0 then Enum.NormalId.Right else Enum.NormalId.Left,
+			if side < 0 then "RADIO KAPTEN" else "RADIO KOPILOT",
+			if side < 0 then "VHF1 118.300  ATC" else "VHF2 121.500  GND",
+			{
+				{ "VHF 1", "VHF 2", "HF", "INT", "PA" },
+				{ "O2 MASK", "MIC", "XPDR", "7000", "IDENT" },
+			},
+			1.3
+		)
+		local console = part(
+			panels,
+			"PanelKonsol",
+			Vector3.new(1.3, 0.04, 4.2),
+			-- tulisan memanjang searah konsol, terbaca dari kursi pilot di sisi dalam
+			L(side * 4.6, 11.83, -38.25) * CFrame.Angles(0, if side < 0 then 0 else math.pi, 0),
+			dark,
+			M.SmoothPlastic,
+			quiet
+		)
+		instrumentPanel(console, Enum.NormalId.Top, "KONSOL", nil, {
+			{ "MAP", "CHART", "LIGHT", "O2" },
+			{ "TILLER", "BRAKE", "MIC", "PA" },
+		}, 1.3)
+		local tiller = part(
+			panels,
+			"SetirRodaDepan",
+			Vector3.new(0.15, 0.55, 0.55),
+			L(side * 4.75, 11.95, -39.7) * CFrame.Angles(0, 0, math.rad(90)),
+			rgb(25, 27, 30),
+			M.SmoothPlastic,
+			quiet
+		)
+		tiller.Shape = Enum.PartType.Cylinder
+	end
+	-- pedestal tengah: komputer terbang + tuas flap
+	local ped = part(
+		panels,
+		"PanelPedestal",
+		Vector3.new(1.6, 0.04, 1.6),
+		L(0, 11.62, -37.7) * FLAT,
+		dark,
+		M.SmoothPlastic,
+		quiet
+	)
+	instrumentPanel(ped, Enum.NormalId.Top, "FMS", "RTE ROBLOCK - KOTA", {
+		{ "1", "2", "3", "EXEC" },
+		{ "4", "5", "6", "PROG" },
+		{ "FLAP", "GEAR", "SPD BRK", "TRIM" },
+	}, 1.6)
+	part(
+		panels,
+		"TuasFlap",
+		Vector3.new(0.12, 0.5, 0.12),
+		L(0.6, 11.85, -39.6),
+		rgb(210, 212, 216),
+		M.Metal,
+		quiet
+	)
+	part(
+		panels,
+		"TuasRem",
+		Vector3.new(0.12, 0.5, 0.12),
+		L(-0.6, 11.85, -39.6),
+		rgb(30, 30, 34),
+		M.SmoothPlastic,
+		quiet
+	)
 
 	-- Tanda sabuk pengaman + lampu kabin redup ---------------------------------------------
 	local signs = folder(model, "TandaSabuk")
