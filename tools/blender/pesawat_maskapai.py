@@ -210,6 +210,10 @@ for side in (-1, 1):
 # kaca depan kokpit: 4 panel
 for (xa, xb) in [(-6.6, -3.1), (-2.9, -0.15), (0.15, 2.9), (3.1, 6.6)]:
     box("CutWin", xa, xb, 41.6, 46.0, 14.0, 16.3)
+# jendela samping kokpit: 2 per sisi, setinggi kaca depan, di atas panel radio
+for side in (-1, 1):
+    for cy in (37.3, 39.4):
+        rrect_x("CutWin", side * 5.0, side * 10.5, cy, 14.9, 1.7, 1.5, 0.4)
 # pintu kiri depan
 rrect_x("CutDoor", -10.5, -6.0, (DOOR_Y0 + DOOR_Y1) / 2, (FLOOR + DOOR_TOP) / 2, DOOR_Y1 - DOOR_Y0, DOOR_TOP - FLOOR, 0.9)
 cut_win = to_object("CutWin", BM.pop("CutWin"))
@@ -224,6 +228,19 @@ boolean(shell, cut_win, "DIFFERENCE")
 boolean(shell, cut_door, "DIFFERENCE")
 boolean(skin, cut_win, "INTERSECT")
 skin.name = "Glass"
+# buang tutup dalam + dinding terowongan pemotong jendela samping kokpit: kalau tidak, tampak seperti kaca hantu dari kokpit
+_b = bmesh.new()
+_b.from_mesh(skin.data)
+_kill = []
+for f in _b.faces:
+    c = f.calc_center_median()
+    if 36.0 < c.y < 41.0 and abs(c.x) > 3.0 and 13.5 < c.z < 16.5 and abs(f.normal.x) < 0.35:
+        _kill.append(f)  # dinding terowongan pemotong
+    elif all(abs(abs(v.co.x) - 5.0) < 1e-3 for v in f.verts):
+        _kill.append(f)  # tutup dalam
+bmesh.ops.delete(_b, geom=_kill, context="FACES")
+_b.to_mesh(skin.data)
+_b.free()
 bpy.data.objects.remove(cut_win, do_unlink=True)
 bpy.data.objects.remove(cut_door, do_unlink=True)
 

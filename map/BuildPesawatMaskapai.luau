@@ -361,6 +361,54 @@ return function()
 		s.Parent = cockpit
 	end
 
+	-- Pintu kokpit di lubang sekat (2.8 x 7 stud, sekat z -34). Dibuka/tutup otomatis oleh
+	-- AirlineService saat pemain mendekat; posisi Tutup/Buka disimpan di atribut.
+	local doorCf = L(0, 9.2 + 3.45, -33.72)
+	local cockpitDoor = part(
+		cockpit,
+		"PintuKokpit",
+		Vector3.new(2.8, 6.9, 0.2),
+		doorCf,
+		rgb(70, 78, 92),
+		M.SmoothPlastic,
+		{ CastShadow = false }
+	)
+	cockpitDoor:SetAttribute("Tutup", doorCf)
+	cockpitDoor:SetAttribute("Buka", doorCf * CFrame.new(2.75, 0, 0))
+	do
+		local gui = Instance.new("SurfaceGui")
+		gui.Name = "Tanda"
+		gui.Face = Enum.NormalId.Back -- menghadap kabin
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 40
+		gui.LightInfluence = 0.4
+		gui.Parent = cockpitDoor
+		local glass = Instance.new("Frame")
+		glass.AnchorPoint = Vector2.new(0.5, 0)
+		glass.Position = UDim2.fromScale(0.5, 0.1)
+		glass.Size = UDim2.fromScale(0.3, 0.12)
+		glass.BackgroundColor3 = rgb(120, 160, 190)
+		glass.BorderSizePixel = 0
+		glass.Parent = gui
+		local sign = Instance.new("TextLabel")
+		sign.AnchorPoint = Vector2.new(0.5, 0)
+		sign.Position = UDim2.fromScale(0.5, 0.27)
+		sign.Size = UDim2.fromScale(0.7, 0.06)
+		sign.BackgroundTransparency = 1
+		sign.Font = Enum.Font.GothamBlack
+		sign.TextScaled = true
+		sign.TextColor3 = rgb(230, 235, 245)
+		sign.Text = "KOKPIT"
+		sign.Parent = gui
+		local handle = Instance.new("Frame")
+		handle.AnchorPoint = Vector2.new(0.5, 0.5)
+		handle.Position = UDim2.fromScale(0.82, 0.52)
+		handle.Size = UDim2.fromScale(0.05, 0.12)
+		handle.BackgroundColor3 = rgb(190, 195, 205)
+		handle.BorderSizePixel = 0
+		handle.Parent = gui
+	end
+
 	-- Layar kokpit (isi digambar AirlineController di client) -------------------------------
 	local panelZ = -40.45
 	local screens = {

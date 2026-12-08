@@ -1088,6 +1088,44 @@ local function addStairPrompts()
 	end)
 end
 
+-- Pintu kokpit: terbuka sendiri bila ada pemain di dekatnya, tertutup lagi setelah semua menjauh.
+local function cockpitDoorLoop()
+	local cockpit = model and model:FindFirstChild("Kokpit")
+	local doorPart = cockpit and cockpit:FindFirstChild("PintuKokpit") :: BasePart?
+	if doorPart == nil then
+		return
+	end
+	local closedCf = doorPart:GetAttribute("Tutup")
+	local openCf = doorPart:GetAttribute("Buka")
+	if typeof(closedCf) ~= "CFrame" or typeof(openCf) ~= "CFrame" then
+		return
+	end
+	local isOpen = false
+	local info = TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	while doorPart.Parent ~= nil do
+		local near = false
+		for _, player in Players:GetPlayers() do
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root then
+				-- kotak sempit di depan/belakang pintu, supaya pilot yang duduk di kursi tidak menahan pintu terbuka
+				local rel = closedCf:PointToObjectSpace(root.Position)
+				if math.abs(rel.X) < 2.6 and math.abs(rel.Z) < 2.2 and math.abs(rel.Y) < 5 then
+					near = true
+					break
+				end
+			end
+		end
+		if near ~= isOpen then
+			isOpen = near
+			doorPart.CanCollide = not near
+			TweenService:Create(doorPart, info, { CFrame = if near then openCf else closedCf })
+				:Play()
+		end
+		task.wait(0.15)
+	end
+end
+
 local function findModel(): Model?
 	local node: Instance? = Workspace
 	for _, name in AirlineConfig.MODEL_PATH do
@@ -1159,6 +1197,7 @@ function AirlineService.start()
 		end
 		watchCaptain()
 		addStairPrompts()
+		task.spawn(cockpitDoorLoop)
 		spawnNpcs()
 		task.spawn(boardingLoop)
 

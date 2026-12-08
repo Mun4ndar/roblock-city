@@ -292,8 +292,12 @@ type Wall = {
 	vp: ViewportFrame?,
 	cam: Camera?,
 	world: Model?,
+	part: BasePart?,
 }
 local box: Model? = nil
+-- titik proyeksi dinding kiri/kanan: tengah kabin untuk penumpang; di kokpit sama dengan dinding depan
+-- supaya cakrawala di kaca depan samping & jendela samping kokpit sejajar dengan kaca depan tengah
+local sideEye = EYE
 local walls: { Wall } = {}
 local hidden: { [BasePart]: number } = {}
 local hiddenGuis: { [LayerCollector]: boolean } = {}
@@ -345,6 +349,7 @@ local function makeWall(parentBox: Model, n: Vector3, withViewport: boolean, eye
 	p.Color = rgb(140, 190, 235)
 	p.Material = Enum.Material.SmoothPlastic
 	p.Parent = parentBox
+	wall.part = p
 
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
@@ -505,8 +510,8 @@ local function buildBox()
 	m.Name = "KotakPemandangan"
 	box = m
 	table.insert(walls, makeWall(m, Vector3.new(0, 0, -1), true, EYE_COCKPIT))
-	table.insert(walls, makeWall(m, Vector3.new(-1, 0, 0), true, EYE))
-	table.insert(walls, makeWall(m, Vector3.new(1, 0, 0), true, EYE))
+	table.insert(walls, makeWall(m, Vector3.new(-1, 0, 0), true, sideEye))
+	table.insert(walls, makeWall(m, Vector3.new(1, 0, 0), true, sideEye))
 	table.insert(walls, makeWall(m, Vector3.new(0, 0, 1), false, EYE))
 	local size = BOX_MAX - BOX_MIN
 	local center = (BOX_MIN + BOX_MAX) / 2
@@ -546,6 +551,25 @@ local function placeRunways()
 			end
 		end
 	end
+end
+
+local function setSideEye(eye: Vector3)
+	if eye == sideEye then
+		return
+	end
+	sideEye = eye
+	local m = box
+	if m == nil or #walls < 3 then
+		return
+	end
+	for i, n in { [2] = Vector3.new(-1, 0, 0), [3] = Vector3.new(1, 0, 0) } do
+		local old = walls[i].part
+		if old then
+			old:Destroy()
+		end
+		walls[i] = makeWall(m, n, true, sideEye)
+	end
+	placeRunways()
 end
 
 local lastOffset = 0
@@ -1246,6 +1270,8 @@ local function setInside(now: boolean)
 		return
 	end
 	inside = now
+	-- peta kecil & Tas disembunyikan selama di dalam pesawat (MinimapController, BagController)
+	player:SetAttribute("DiPesawat", now)
 	if now then
 		ensureSounds()
 		savedZoom = player.CameraMaxZoomDistance
@@ -1347,6 +1373,14 @@ function AirlineController.start()
 		end
 		setInside(isInside())
 		setCockpitCam(inside and seatedInCockpit())
+		if flying then
+			local root = player.Character
+				and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			local inCockpit = inside
+				and root ~= nil
+				and base:PointToObjectSpace(root.Position).Z < -33.5
+			setSideEye(if inCockpit then EYE_COCKPIT else EYE)
+		end
 		local phase = if model then model:GetAttribute("Phase") else nil
 		local inFlight = phase ~= nil and phase ~= "parkir" and phase ~= "persiapan"
 		setFlying(inside and inFlight)

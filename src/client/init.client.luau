@@ -34,6 +34,7 @@ local ORDER = {
 	"BusinessController",
 	"ShopController",
 	"StoreController",
+	"BagController", -- tombol Tas pengganti hotbar Roblox
 	"ConsumeAnimController",
 	"PlaneController",
 	"AirlineController",

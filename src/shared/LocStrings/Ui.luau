@@ -18,6 +18,10 @@ local exact: { [string]: string } = {
 	["Pilih"] = "Select",
 	["✔ Dipilih"] = "✔ Selected",
 	["Beli"] = "Buy",
+	-- ===== Tas (pengganti hotbar) =====
+	["Tas"] = "Bag",
+	["🎒 Perlengkapanku"] = "🎒 My Gear",
+	["Tas masih kosong. Beli payung, mainan, atau jajanan di toko!"] = "Your bag is empty. Buy an umbrella, toys, or snacks at the store!",
 	["Pakai"] = "Wear",
 	["Lepas"] = "Remove",
 	["Terima"] = "Accept",
