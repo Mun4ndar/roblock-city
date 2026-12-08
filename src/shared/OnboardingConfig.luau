@@ -107,6 +107,13 @@ OnboardingConfig.SPOTS = {
 		position = Vector3.new(-975, 0, 400),
 	},
 	{
+		id = "pesawatMaskapai",
+		icon = "🛫",
+		name = "Pesawat AWAN AIR",
+		note = "Gerbang 2: naik tangga, jadi Pilot Maskapai",
+		position = Vector3.new(-1062, 1, 561),
+	},
+	{
 		id = "mall",
 		icon = "🛍️",
 		name = "ROBLOCK Mall",

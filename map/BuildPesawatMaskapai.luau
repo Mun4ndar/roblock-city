@@ -134,6 +134,24 @@ return function()
 		end
 	end
 
+	-- kereta bagasi hias di x -1050 menutupi kaki tangga pesawat (z 559..564): geser 12 stud ke utara
+	local ground = Workspace.Map.Airport.BandaraBaru:FindFirstChild("KendaraanDarat")
+	if ground then
+		for _, p in ground:GetChildren() do
+			if
+				p:IsA("BasePart")
+				and math.abs(p.Position.X + 1050) < 3
+				and p.Position.Z > 530
+				and p.Position.Z < 565
+			then
+				if p:GetAttribute("DigeserMaskapai") ~= true then
+					p.CFrame -= Vector3.new(0, 0, 12)
+					p:SetAttribute("DigeserMaskapai", true)
+				end
+			end
+		end
+	end
+
 	local raw = ServerStorage:FindFirstChild("PesawatMaskapaiMentah")
 	assert(raw, "ServerStorage.PesawatMaskapaiMentah belum ada (insert_asset 122632486329303)")
 	local meshes = {}

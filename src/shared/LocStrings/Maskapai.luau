@@ -7,6 +7,8 @@ local exact: { [string]: string } = {
 	["Lapangan Terbang Desa"] = "Village Airstrip",
 	["Hanggar Desa"] = "Village Hangar",
 	["Gerbang 2 Bandara"] = "Airport Gate 2",
+	["Pesawat AWAN AIR"] = "AWAN AIR Jet",
+	["Gerbang 2: naik tangga, jadi Pilot Maskapai"] = "Gate 2: climb the stairs, become an Airline Pilot",
 	["Pesawat AWAN AIR (Gerbang 2)"] = "AWAN AIR Plane (Gate 2)",
 	-- pekerjaan
 	["Pilot Maskapai"] = "Airline Pilot",
