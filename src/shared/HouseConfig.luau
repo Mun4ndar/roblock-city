@@ -451,7 +451,7 @@ local SOIL = rgb(110, 76, 52)
 local STONE = rgb(238, 236, 230)
 local DARK = rgb(52, 54, 60)
 local WARM = rgb(255, 222, 160)
-local PLANKS = Enum.Material.WoodPlanks
+local DECK = Enum.Material.WoodPlanks
 
 local function flowers(): { PartSpec }
 	local colors = { rgb(245, 120, 170), rgb(255, 210, 70), rgb(250, 250, 250), rgb(170, 120, 230) }
@@ -620,13 +620,13 @@ HouseConfig.UPGRADES = {
 				size = Vector3.new(4.6, 0.3, 1.4),
 				offset = CFrame.new(0, 1.2, 35.4),
 				color = WOOD,
-				material = PLANKS,
+				material = DECK,
 			},
 			{
 				size = Vector3.new(4.6, 1.2, 0.25),
 				offset = CFrame.new(0, 2, 36.05),
 				color = WOOD,
-				material = PLANKS,
+				material = DECK,
 			},
 			{
 				size = Vector3.new(0.3, 1.05, 1.2),
@@ -719,7 +719,7 @@ HouseConfig.UPGRADES = {
 				size = Vector3.new(6.4, 0.4, 6),
 				offset = CFrame.new(6.6, 0.2, 32.2),
 				color = WOOD,
-				material = PLANKS,
+				material = DECK,
 			},
 			{
 				size = Vector3.new(0.45, 5.2, 0.45),
@@ -745,7 +745,7 @@ HouseConfig.UPGRADES = {
 				size = Vector3.new(0.25, 2.6, 2.6),
 				offset = up(6.6, 1.9, 32.2),
 				color = WOOD,
-				material = PLANKS,
+				material = DECK,
 				shape = CYL,
 			},
 			{
