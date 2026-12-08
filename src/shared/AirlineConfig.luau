@@ -72,6 +72,7 @@ AirlineConfig.SOUNDS = {
 	engineUp = "rbxassetid://9112773830", -- mesin jet naik putaran (loop)
 	engineDown = "rbxassetid://9112774084", -- mesin jet turun putaran (loop)
 	radio = "rbxassetid://9113733793", -- desis radio sebelum ATC bicara
+	pullUp = "rbxassetid://82505113347329", -- "Terrain Terrain, Pull Up Pull Up" (dipilih Bang Rahmad)
 }
 
 AirlineConfig.VOICE = {

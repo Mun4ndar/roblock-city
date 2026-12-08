@@ -597,6 +597,7 @@ end
 local cabinSound: Sound? = nil
 local engineSound: Sound? = nil
 local radioSound: Sound? = nil
+local pullUpSound: Sound? = nil
 local tts: Instance? = nil
 
 local function makeSound(id: string, looped: boolean): Sound
@@ -615,6 +616,7 @@ local function ensureSounds()
 	cabinSound = makeSound(AirlineConfig.SOUNDS.cabin, true)
 	engineSound = makeSound(AirlineConfig.SOUNDS.engineUp, true)
 	radioSound = makeSound(AirlineConfig.SOUNDS.radio, false)
+	pullUpSound = makeSound(AirlineConfig.SOUNDS.pullUp, false)
 end
 
 -- Tiap ucapan memakai AudioTextToSpeech baru (lebih andal daripada mengganti Text pada instance yang sama).
@@ -1169,6 +1171,11 @@ local function onSpeech()
 		task.delay(0.35, function()
 			speakTts(data.k, data.en)
 		end)
+	elseif data.k == "gpws" and string.find(data.en, "Pull up", 1, true) and pullUpSound then
+		-- peringatan darat memakai rekaman suara asli, bukan TTS
+		pullUpSound.Volume = 1
+		pullUpSound.TimePosition = 0
+		pullUpSound:Play()
 	else
 		speakTts(data.k, data.en)
 	end
