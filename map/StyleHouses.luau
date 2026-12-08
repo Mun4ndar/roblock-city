@@ -63,6 +63,9 @@ local function place(
 			clone.CanTouch = false
 			clone.CanQuery = false
 			clone.Material = Enum.Material.SmoothPlastic
+			-- Sebagian mesh kit Blender ber-normal terbalik (sisi luar menghadap ke dalam): tanpa DoubleSided
+			-- dinding yang paling dekat kamera tidak tergambar dan rumah terlihat tembus pandang.
+			clone.DoubleSided = true
 			clone:SetAttribute(ATTR, true)
 			if piece.Name == "ShellWall" then
 				clone.Name = if garage then "ShellGarage" else "ShellWall"
