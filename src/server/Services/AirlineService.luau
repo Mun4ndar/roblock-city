@@ -1037,6 +1037,57 @@ local function updateNearMode()
 	end
 end
 
+-- Di HP susah membidik anak tangga pertama (kamera ikut berputar), jadi tangga & pintu diberi tombol E.
+local function makePrompt(
+	name: string,
+	cf: CFrame,
+	action: string,
+	object: string,
+	reach: number,
+	target: () -> CFrame
+)
+	if model == nil then
+		return
+	end
+	local anchor = Instance.new("Part")
+	anchor.Name = name
+	anchor.Size = Vector3.new(1, 1, 1)
+	anchor.Transparency = 1
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.CFrame = cf
+	anchor.Parent = model
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = action
+	prompt.ObjectText = object
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = reach
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = anchor
+	prompt.Triggered:Connect(function(player: Player)
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if character == nil or humanoid == nil or humanoid.Health <= 0 or humanoid.Sit then
+			return
+		end
+		character:PivotTo(target())
+	end)
+end
+
+local function addStairPrompts()
+	-- naik: dari kaki tangga langsung ke dapur depan di balik pintu (pintu tetap terbuka saat parkir)
+	makePrompt("TombolNaik", L(-31, 3, -28.5), "Naik ke pesawat", "AWAN AIR", 9, function()
+		local p = L(1, 12.6, -27.5).Position
+		return CFrame.lookAt(p, p + base.ZVector)
+	end)
+	makePrompt("TombolTurun", L(-5, 12.4, -28.5), "Turun ke apron", "Tangga", 4, function()
+		local p = L(-34, 3.4, -28.5).Position
+		return CFrame.lookAt(p, p - base.XVector)
+	end)
+end
+
 local function findModel(): Model?
 	local node: Instance? = Workspace
 	for _, name in AirlineConfig.MODEL_PATH do
@@ -1107,6 +1158,7 @@ function AirlineService.start()
 			end
 		end
 		watchCaptain()
+		addStairPrompts()
 		spawnNpcs()
 		task.spawn(boardingLoop)
 

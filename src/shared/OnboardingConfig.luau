@@ -110,8 +110,9 @@ OnboardingConfig.SPOTS = {
 		id = "pesawatMaskapai",
 		icon = "🛫",
 		name = "Pesawat AWAN AIR",
-		note = "Gerbang 2: naik tangga, jadi Pilot Maskapai",
-		position = Vector3.new(-1062, 1, 561),
+		note = "Gerbang 2: langsung masuk kabin, jadi Pilot Maskapai",
+		-- dapur depan di balik pintu: di HP sulit membidik anak tangga pertama
+		position = Vector3.new(-1021, 9.6, 561.5),
 	},
 	{
 		id = "mall",
