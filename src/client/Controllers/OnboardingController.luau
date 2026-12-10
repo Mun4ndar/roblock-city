@@ -296,26 +296,46 @@ local function teleportTo(spot: OnboardingConfig.Spot)
 end
 
 local function buildTeleportRows()
-	for order, spot in OnboardingConfig.SPOTS do
+	local order = 0
+	local lastGroup: string? = nil
+	for _, spot in OnboardingConfig.SPOTS do
+		if spot.group ~= nil and spot.group ~= lastGroup then
+			lastGroup = spot.group
+			order += 1
+			local header = UiKit.label(teleportBody, {
+				Name = "Judul_" .. spot.group,
+				LayoutOrder = order,
+				Size = UDim2.new(1, -6, 0, 24),
+				Font = Enum.Font.FredokaOne,
+				TextSize = 14,
+				TextColor3 = COLORS.subtle,
+				TextWrapped = false,
+				Text = "— " .. spot.group .. " —",
+			})
+			header.TextXAlignment = Enum.TextXAlignment.Left
+		end
+		order += 1
 		local row = Instance.new("Frame")
 		row.Name = spot.id
 		row.LayoutOrder = order
-		row.Size = UDim2.new(1, -6, 0, 56)
+		row.Size = UDim2.new(1, -6, 0, 60)
 		row.BackgroundColor3 = COLORS.card
 		UiKit.corner(row, 10)
 		UiKit.label(row, {
-			Position = UDim2.fromOffset(10, 6),
-			Size = UDim2.new(1, -108, 0, 22),
+			Position = UDim2.fromOffset(10, 5),
+			Size = UDim2.new(1, -104, 0, 22),
 			Font = Enum.Font.FredokaOne,
 			TextSize = 16,
 			TextWrapped = false,
+			TextTruncate = Enum.TextTruncate.AtEnd,
 			Text = spot.icon .. " " .. spot.name,
 		})
 		UiKit.label(row, {
-			Position = UDim2.fromOffset(10, 28),
-			Size = UDim2.new(1, -108, 0, 22),
+			Position = UDim2.fromOffset(10, 27),
+			Size = UDim2.new(1, -104, 0, 30),
 			TextColor3 = COLORS.subtle,
-			TextSize = 13,
+			TextSize = 12,
+			TextYAlignment = Enum.TextYAlignment.Top,
 			Text = spot.note,
 		})
 		local go = UiKit.button(row, {

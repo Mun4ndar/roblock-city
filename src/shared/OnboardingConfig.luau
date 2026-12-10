@@ -23,6 +23,7 @@ export type Spot = {
 	name: string,
 	note: string,
 	position: Vector3, -- titik berdiri (permukaan tanah)
+	group: string?, -- judul kelompok di daftar (kelompok sama berurutan)
 }
 
 -- Keadaan yang dikirim ke client (atribut Player "Onboarding", JSON).
@@ -86,11 +87,108 @@ OnboardingConfig.SPOTS = {
 		position = Vector3.new(186, 1, 300),
 	},
 	{
+		id = "butik",
+		icon = "👗",
+		name = "Butik Baju",
+		note = "Batik, kebaya, seragam, dan jas",
+		position = Vector3.new(-92, 1, 196),
+		group = "Dekat Taman Awal",
+	},
+	{
+		id = "polisi",
+		icon = "👮",
+		name = "Pos Polisi",
+		note = "Mulai tugas dan ambil mobil patroli",
+		position = Vector3.new(285, 1, 182),
+		group = "Dekat Taman Awal",
+	},
+	{
+		id = "kantorKerja",
+		icon = "💼",
+		name = "Kantor Pekerjaan",
+		note = "Kurir, bus, ojek online, angkot",
+		position = Vector3.new(270, 1, 228),
+		group = "Dekat Taman Awal",
+	},
+	{
 		id = "pasarMalam",
 		icon = "🏮",
 		name = "Pasar Malam",
 		note = "Jajan dan wahana, ramai saat sore",
 		position = Vector3.new(668, 0, 122),
+		group = "Hiburan",
+	},
+	{
+		id = "konser",
+		icon = "🎤",
+		name = "Panggung Konser",
+		note = "Joget bareng di depan panggung",
+		position = Vector3.new(-328, 1, 947),
+		group = "Hiburan",
+	},
+	{
+		id = "masjid",
+		icon = "🕌",
+		name = "Masjid",
+		note = "Adzan, sholat, dan tausiah",
+		position = Vector3.new(562, 1, -20),
+		group = "Hiburan",
+	},
+	{
+		id = "perpustakaan",
+		icon = "📚",
+		name = "Perpustakaan",
+		note = "Rak buku dan meja baca",
+		position = Vector3.new(272, 1, -421),
+		group = "Gedung yang Bisa Dimasuki",
+	},
+	{
+		id = "bioskop",
+		icon = "🎬",
+		name = "Bioskop",
+		note = "Nonton film di layar besar",
+		position = Vector3.new(-380, 1, -555),
+		group = "Gedung yang Bisa Dimasuki",
+	},
+	{
+		id = "menaraBiru",
+		icon = "🏢",
+		name = "Menara Biru",
+		note = "Lobi dan lantai kantor",
+		position = Vector3.new(-110, 1, -964),
+		group = "Gedung yang Bisa Dimasuki",
+	},
+	{
+		id = "aptTaman",
+		icon = "🏬",
+		name = "Apartemen Taman",
+		note = "Lihat unit apartemen",
+		position = Vector3.new(-262, 1, -559),
+		group = "Gedung yang Bisa Dimasuki",
+	},
+	{
+		id = "kantorDamkar",
+		icon = "🚒",
+		name = "Kantor Damkar",
+		note = "Kantor pemadam kebakaran",
+		position = Vector3.new(130, 1, 231),
+		group = "Gedung yang Bisa Dimasuki",
+	},
+	{
+		id = "sekolah",
+		icon = "🏫",
+		name = "Sekolah",
+		note = "Kelas dan tangga ke lantai atas",
+		position = Vector3.new(-183, 1, -98),
+		group = "Gedung yang Bisa Dimasuki",
+	},
+	{
+		id = "perumahan",
+		icon = "🏘️",
+		name = "Kompleks Perumahan",
+		note = "Rumah warga dan rumah unik",
+		position = Vector3.new(163, 1, 536),
+		group = "Tempat Jauh",
 	},
 	{
 		id = "pantai",
@@ -98,6 +196,15 @@ OnboardingConfig.SPOTS = {
 		name = "Pantai",
 		note = "Jet ski, voli, dan kafe pantai",
 		position = Vector3.new(1580, 0, -170),
+		group = "Tempat Jauh",
+	},
+	{
+		id = "feri",
+		icon = "⛴️",
+		name = "Terminal Feri",
+		note = "Naik feri dan lihat pelabuhan",
+		position = Vector3.new(1304, 1, 612),
+		group = "Tempat Jauh",
 	},
 	{
 		id = "bandara",
@@ -107,11 +214,21 @@ OnboardingConfig.SPOTS = {
 		position = Vector3.new(-975, 0, 400),
 	},
 	{
+		id = "pesawatMaskapai",
+		icon = "🛫",
+		name = "Pesawat AWAN AIR",
+		note = "Gerbang 2: langsung masuk kabin, jadi Pilot Maskapai",
+		-- dapur depan di balik pintu: di HP sulit membidik anak tangga pertama
+		position = Vector3.new(-1021, 9.6, 561.5),
+		group = "Tempat Jauh",
+	},
+	{
 		id = "mall",
 		icon = "🛍️",
 		name = "ROBLOCK Mall",
-		note = "Pusat kota dan toko costume",
+		note = "Pusat kota dan kafe",
 		position = Vector3.new(525, 1, -470),
+		group = "Tempat Jauh",
 	},
 	{
 		id = "perkemahan",
@@ -119,6 +236,7 @@ OnboardingConfig.SPOTS = {
 		name = "Perkemahan",
 		note = "Api unggun dan air terjun",
 		position = Vector3.new(-865, 18, -420),
+		group = "Tempat Jauh",
 	},
 } :: { Spot }
 
