@@ -146,7 +146,7 @@ local function build()
 	fc.CornerRadius = UDim.new(0, 20)
 	fc.Parent = footer
 	footer.Parent = sg
-	label(footer, "Tekan  E  untuk daftar lengkap semua tempat", UDim2.fromOffset(0, 0), UDim2.fromScale(1, 1), 26, Color3.new(1, 1, 1))
+	label(footer, "Tekan tombol untuk daftar lengkap semua tempat", UDim2.fromOffset(0, 0), UDim2.fromScale(1, 1), 26, Color3.new(1, 1, 1))
 
 	-- tombol interaksi
 	local prompt = Instance.new("ProximityPrompt")

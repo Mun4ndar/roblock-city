@@ -1,14 +1,5 @@
 --!strict
--- LocStrings.Ui: teks antarmuka (tombol, panel, notifikasi dari server) Indonesia -> Inggris.
--- Aturan: kunci = teks Indonesia persis seperti di kode (huruf besar/kecil dan tanda baca dihitung,
--- tetapi sebaris tulisan KAPITAL otomatis dicocokkan dengan kunci berhuruf biasa).
--- exact    : { ["teks Indonesia"] = "English text" }
--- patterns : { { "Indonesia dengan {} untuk bagian yang berubah", "English with {}" } }
---            {} diisi urut; boleh {2} untuk menukar urutan. Isi {} ikut diterjemahkan (nama tempat, dsb).
--- Lihat Loc.luau untuk cara kerja lengkap.
-
 local exact: { [string]: string } = {
-	-- ===== HUD & umum =====
 	["🎁 Hadiah Harian"] = "🎁 Daily Reward",
 	["Hadiah"] = "Rewards",
 	["🎁 Hadiah"] = "🎁 Rewards",
@@ -18,6 +9,9 @@ local exact: { [string]: string } = {
 	["Pilih"] = "Select",
 	["✔ Dipilih"] = "✔ Selected",
 	["Beli"] = "Buy",
+	["Tas"] = "Bag",
+	["🎒 Perlengkapanku"] = "🎒 My Gear",
+	["Tas masih kosong. Beli payung, mainan, atau jajanan di toko!"] = "Your bag is empty. Buy an umbrella, toys, or snacks at the store!",
 	["Pakai"] = "Wear",
 	["Lepas"] = "Remove",
 	["Terima"] = "Accept",
@@ -44,8 +38,6 @@ local exact: { [string]: string } = {
 	["Data kamu belum bisa dimuat. Coba masuk lagi sebentar lagi ya!"] = "Your data could not be loaded. Please rejoin in a moment!",
 	["Data belum siap."] = "Data is not ready yet.",
 	["Uangmu belum cukup."] = "You don't have enough money.",
-
-	-- ===== HP (Phone) =====
 	["🗺️ Peta"] = "🗺️ Map",
 	["🎯 Misi"] = "🎯 Missions",
 	["📲 Menu"] = "📲 Menu",
@@ -70,8 +62,6 @@ local exact: { [string]: string } = {
 	["Toko Koin"] = "Coin Shop",
 	["Toko Costume"] = "Costume Shop",
 	["Warung"] = "Food Stall",
-
-	-- ===== Peta penuh =====
 	["🗺️ Peta ROBLOCK CITY"] = "🗺️ ROBLOCK CITY Map",
 	["🔍  Cari tempat..."] = "🔍  Search places...",
 	["🔍 Cari tempat..."] = "🔍 Search places...",
@@ -79,8 +69,6 @@ local exact: { [string]: string } = {
 	["Perbesar"] = "Zoom in",
 	["Perkecil"] = "Zoom out",
 	["Kamu sudah sampai!"] = "You have arrived!",
-
-	-- ===== Kendaraan =====
 	["🚗 Kendaraan"] = "🚗 Vehicles",
 	["Kendaraan"] = "Vehicles",
 	["Kendaraanku"] = "My Vehicles",
@@ -126,8 +114,6 @@ local exact: { [string]: string } = {
 	["Radio bermasalah."] = "The radio isn't working.",
 	["Tahan W untuk menambah kecepatan dan lepas landas"] = "Hold W to speed up and take off",
 	["W naik lebih tinggi · S pelan dan turun · A/D belok"] = "W climb higher · S slow down and descend · A/D turn",
-
-	-- ===== Pekerjaan =====
 	["💼 Pekerjaan"] = "💼 Jobs",
 	["Pilih Pekerjaan"] = "Choose a Job",
 	["Ganti tugas"] = "Change task",
@@ -149,8 +135,6 @@ local exact: { [string]: string } = {
 	["Ini tugas baru untukmu!"] = "Here is a new task for you!",
 	["Posisimu berubah mendadak, jadi tugasnya diganti ya."] = "Your position changed suddenly, so the task was replaced.",
 	["Kamu sudah sampai di "] = "You have arrived at ",
-
-	-- ===== Rumah =====
 	["Rumah ini belum bisa dibeli."] = "This house can't be bought yet.",
 	["Kamu sudah punya rumah. Jual dulu rumah lamamu kalau mau pindah ke sini."] = "You already own a house. Sell your old house first if you want to move here.",
 	["Yakin beli?"] = "Sure you want to buy?",
@@ -177,8 +161,6 @@ local exact: { [string]: string } = {
 	["Selamat datang di rumah!"] = "Welcome home!",
 	["Lihat rumah"] = "View house",
 	["Masuk"] = "Enter",
-
-	-- ===== Kebun & pasar tani =====
 	["Pasar Tani"] = "Farmers Market",
 	["Tanam"] = "Plant",
 	["Panen"] = "Harvest",
@@ -197,8 +179,6 @@ local exact: { [string]: string } = {
 	["Keranjangmu penuh. Jual dulu hasil panen di Pasar Tani."] = "Your basket is full. Sell your harvest at the Farmers Market first.",
 	[" (bonus Petani +25%)"] = " (Farmer bonus +25%)",
 	["Belum bisa menjual sekarang, coba lagi."] = "You can't sell right now, please try again.",
-
-	-- ===== Costume / fashion =====
 	["🧥 Toko Costume"] = "🧥 Costume Shop",
 	["Toko Premium"] = "Premium Shop",
 	["Skin baju/costume terlihat saat kamu tidak sedang bekerja."] = "Outfit skins are visible when you are not working.",
@@ -213,8 +193,6 @@ local exact: { [string]: string } = {
 	["Lihat costume"] = "View costumes",
 	["Costume premium Toko Costume"] = "Premium costume from the Costume Shop",
 	["Gadget eksklusif ROBLOCK STORE"] = "Exclusive gadget from ROBLOCK STORE",
-
-	-- ===== Toko Koin / VIP =====
 	["💰 Toko Koin"] = "💰 Coin Shop",
 	[" uang kota"] = " city money",
 	["Semua isi kota bisa didapat dengan bermain. Toko ini hanya jalan pintas. "] = "Everything in the city can be earned by playing. This shop is only a shortcut. ",
@@ -222,9 +200,7 @@ local exact: { [string]: string } = {
 	["Minta izin orang tua dulu sebelum membeli ya!"] = "Ask a parent for permission before buying!",
 	["Toko belum dibuka."] = "The shop isn't open yet.",
 	["⭐ VIP"] = "⭐ VIP",
-	["Terima kasih! Kamu sekarang VIP: hadiah harian dua kali lipat dan tanda ⭐ VIP."] = "Thank you! You are now VIP: double daily rewards and a ⭐ VIP tag.",
-
-	-- ===== Kafe usaha =====
+	["Terima kasih! Kamu sekarang VIP: hadiah harian dua kali lipat, gaji kerja +10%, dan tanda ⭐ VIP."] = "Thank you! You are now VIP: double daily rewards, +10% job pay, and a ⭐ VIP tag.",
 	["Buka kafemu sendiri! Kafe menghasilkan uang tiap menit selama kamu bermain, dan kamu bisa melayani pelanggan untuk bonus."] = "Open your own cafe! It earns money every minute while you play, and you can serve customers for a bonus.",
 	["Kamu belum punya kafe."] = "You don't have a cafe yet.",
 	["☕ Kafe Kota"] = "☕ City Cafe",
@@ -240,8 +216,6 @@ local exact: { [string]: string } = {
 	["Kedai Kopi"] = "Coffee Stand",
 	["Kafe Ramai"] = "Busy Cafe",
 	["Kafe Bintang"] = "Star Cafe",
-
-	-- ===== Hadiah harian & event =====
 	["Ambil hadiah hari ini"] = "Claim today's reward",
 	["Sudah diambil. Kembali besok!"] = "Already claimed. Come back tomorrow!",
 	["Login tiap hari tanpa putus. Kalau terlewat satu hari, hitungan mulai dari hari ke-1 lagi."] = "Log in every day without a break. If you miss a day, the count restarts from day 1.",
@@ -266,8 +240,6 @@ local exact: { [string]: string } = {
 	["Hadiah misi ini sudah diambil."] = "This mission's reward was already claimed.",
 	["Misinya belum selesai."] = "The mission isn't finished yet.",
 	["Hadiah belum bisa diberikan, coba lagi."] = "The reward couldn't be given, please try again.",
-
-	-- ===== Sosial & Mode Foto =====
 	["👥 Sosial"] = "👥 Social",
 	["Teman"] = "Friends",
 	["Kru"] = "Crew",
@@ -296,6 +268,7 @@ local exact: { [string]: string } = {
 	["Nama kru (3-16 huruf)"] = "Crew name (3-16 letters)",
 	["Buat Kru"] = "Create Crew",
 	["Keluarkan"] = "Remove",
+	["Keluarkan mobil"] = "Take out",
 	["Keluar dari kru"] = "Leave crew",
 	["Untuk mengundang, dekati pemain lain lalu pilih Undang di tab Teman."] = "To invite, get close to another player and choose Invite in the Friends tab.",
 	["Siapa boleh masuk rumahmu?"] = "Who can enter your house?",
@@ -323,8 +296,6 @@ local exact: { [string]: string } = {
 	["Anggota tidak ditemukan."] = "Member not found.",
 	["Kamu dikeluarkan dari kru."] = "You were removed from the crew.",
 	["Anggota dikeluarkan."] = "Member removed.",
-
-	-- ===== Jet ski & lomba =====
 	["Belum ada rekor"] = "No record yet",
 	["Mulai! Lewati cincin hijau!"] = "Go! Pass through the green rings!",
 	["Tantangan berhenti."] = "Challenge stopped.",
@@ -364,8 +335,6 @@ local exact: { [string]: string } = {
 	["Panjat pinang"] = "Greasy pole climb",
 	["TAP! 👆"] = "TAP! 👆",
 	["Turun"] = "Come down",
-
-	-- ===== Klinik / rumah sakit (UI) =====
 	["💊 Butuh obat"] = "💊 Needs medicine",
 	["😊 Sembuh!"] = "😊 Healed!",
 	["Periksa pasien"] = "Examine patient",
@@ -392,8 +361,6 @@ local exact: { [string]: string } = {
 	["Lecet kecil"] = "Small scrape",
 	["Capek"] = "Tired",
 	["Pasien sembuh! Terima kasih, Dok."] = "The patient is healed! Thank you, Doctor.",
-
-	-- ===== Makanan & pasar malam =====
 	["🎉 Festival Kuliner! Semua harga diskon 20%."] = "🎉 Food Festival! All prices 20% off.",
 	["🍽️ Warung"] = "🍽️ Food Stall",
 	["Jajan"] = "Snack",
@@ -404,21 +371,15 @@ local exact: { [string]: string } = {
 	["Bakso Mang Ujang · mangkal"] = "Mang Ujang's Meatball Soup · parked",
 	["Bakso Mang Ujang · keliling"] = "Mang Ujang's Meatball Soup · on the move",
 	["Mang Ujang"] = "Mang Ujang",
-
-	-- ===== Gadget =====
 	["Klik untuk menyalakan lampu neon dan not musik"] = "Click to turn on the neon lights and music notes",
 	["Klik untuk naik papan dan meluncur lebih cepat"] = "Click to ride the board and glide faster",
 	["Klik untuk memasang atau melepas di kepala"] = "Click to put on or take off your head",
 	["Mainan cahaya, klik untuk mengayun (tidak melukai siapa pun)"] = "A light toy, click to swing (it doesn't hurt anyone)",
-
-	-- ===== Pemuatan data / debug yang tampil ke pemain =====
 	["Tongkat Cahaya"] = "Light Stick",
 	["Tongkat cahaya konser, klik untuk melambaikan dan menaburkan kilau"] = "A concert light stick, click to wave it and scatter sparkles",
 	["Headset Gamer"] = "Gamer Headset",
 }
-
 local patterns: { { string } } = {
-	-- ===== Umum =====
 	{ "Hore! Kamu dapat {}", "Hooray! You got {}" },
 	{ "Hadiah harian bisa diambil lagi dalam {}", "Your daily reward can be claimed again in {}" },
 	{ "Hadiah misi: {}!", "Mission reward: {}!" },
@@ -466,8 +427,6 @@ local patterns: { { string } } = {
 	{ "Rumah terjual. Kamu dapat {}.", "House sold. You received {}." },
 	{ "{} terpasang di halaman!", "{} placed in the yard!" },
 	{ "Tunggu {} detik lagi sebelum pulang.", "Wait {} more seconds before going home." },
-
-	-- ===== Pekerjaan =====
 	{ "Tugas selesai! Kamu dapat {}", "Task complete! You earned {}" },
 	{
 		"Naik ke level {}! Gaji {} kamu bertambah. +{}",
@@ -484,8 +443,8 @@ local patterns: { { string } } = {
 		'You are now {}! Find an open spot, then press "Take out {}" in the Jobs menu.',
 	},
 	{
-		"Kamu sekarang {}! Ambil pesawat di papan Pilot di landasan bandara.",
-		"You are now {}! Get the plane at the Pilot board on the airport runway.",
+		"Kamu sekarang {}! Ambil pesawat di papan Pilot di Lapangan Terbang Desa.",
+		"You are now {}! Get the plane at the Pilot board at the Village Airstrip.",
 	},
 	{ "Kamu sekarang {}! Ikuti penanda kuning.", "You are now {}! Follow the yellow marker." },
 	{ "Tugas bisa diganti lagi dalam {} detik.", "You can change the task again in {} seconds." },
@@ -514,9 +473,6 @@ local patterns: { { string } } = {
 		"{} is a service vehicle and is not for sale.",
 	},
 	{ "Kamu sudah punya {}.", "You already own {}." },
-	{ "Selamat! {} sekarang milikmu.", "Congratulations! {} is now yours." },
-
-	-- ===== Bensin =====
 	{ "Bensin menipis: {}%", "Low fuel: {}%" },
 	{ "Bensin: {}%", "Fuel: {}%" },
 	{ "Tangki penuh! Bayar ${}.", "Tank full! Paid ${}." },
@@ -525,8 +481,6 @@ local patterns: { { string } } = {
 		"Partly refueled (${}). You ran out of money.",
 	},
 	{ "Pompa bensin (${} per 1%)", "Gas pump (${} per 1%)" },
-
-	-- ===== Kebun =====
 	{ "Petak {}", "Plot {}" },
 	{ "Tanam di Petak {}", "Plant in Plot {}" },
 	{ "Bibit {} dibeli. Tanam di Perkebunan!", "{} seeds bought. Plant them at the Plantation!" },
@@ -541,8 +495,6 @@ local patterns: { { string } } = {
 		"Harvested {} {}! Sell at the Produce Warehouse or Farmers Market.",
 	},
 	{ "Hasil panen terjual {}!{}", "Harvest sold for {}!{}" },
-
-	-- ===== Costume =====
 	{
 		"{} tersimpan. Terlihat saat kamu tidak sedang bekerja.",
 		"{} saved. It is visible when you are not working.",
@@ -557,24 +509,17 @@ local patterns: { { string } } = {
 		"Event {} dimulai! Cek menu Hadiah di HP.",
 		"The {} event has started! Check the Rewards menu on your phone.",
 	},
-
-	{ "Kamu sudah punya {}.", "You already own {}." },
-
-	-- ===== Kafe =====
 	{ "{} (tingkat {})", "{} (level {})" },
 	{
 		"Pemasukan {} per menit selama kamu bermain. Layani pelanggan untuk bonus {}.",
 		"Income {} per minute while you play. Serve customers for a {} bonus.",
 	},
 	{ "Laci kasir: {} / {}", "Cash drawer: {} / {}" },
-	{ "Uangmu belum cukup. Harganya {}.", "You don't have enough money. It costs {}." },
 	{ "Selamat! Kamu sekarang pemilik {}.", "Congratulations! You now own {}." },
 	{ "Kafemu naik tingkat jadi {}!", "Your cafe upgraded to {}!" },
 	{ "Hasil kafe {} masuk ke dompetmu!", "Cafe earnings of {} went into your wallet!" },
 	{ "Pelanggan berikutnya datang {} detik lagi.", "The next customer arrives in {} seconds." },
 	{ "Pelanggan senang! +{} di laci kasir.", "Happy customer! +{} in the cash drawer." },
-
-	-- ===== Event / hadiah =====
 	{ "Login beruntun: {} hari", "Login streak: {} days" },
 	{ "Login beruntun: {} hari  (VIP: hadiah 2x)", "Login streak: {} days  (VIP: 2x reward)" },
 	{ "Hari {}", "Day {}" },
@@ -583,8 +528,6 @@ local patterns: { { string } } = {
 		"Misi selesai: {}. Ambil hadiahnya di HP!",
 		"Mission complete: {}. Claim your reward on your phone!",
 	},
-
-	-- ===== Foto / sosial =====
 	{ "Filter: {}", "Filter: {}" },
 	{ "Pose: {}", "Pose: {}" },
 	{ '{} mengundangmu masuk kru "{}".', '{} invited you to join the crew "{}".' },
@@ -597,8 +540,6 @@ local patterns: { { string } } = {
 	{ "Undangan dikirim ke {}.", "Invitation sent to {}." },
 	{ "{} bergabung ke kru!", "{} joined the crew!" },
 	{ 'Selamat datang di kru "{}"!', 'Welcome to the crew "{}"!' },
-
-	-- ===== Jet ski / lomba / HUD angka =====
 	{ "Cincin {} / {}", "Ring {} / {}" },
 	{ "Rekormu: {} dtk", "Your record: {} s" },
 	{ "Bagus! +{}", "Nice! +{}" },
@@ -610,8 +551,6 @@ local patterns: { { string } } = {
 	{ "Istirahat dulu {} detik.", "Rest for {} seconds first." },
 	{ "🎉 Hadiah panjat pinang diraih!{}", "🎉 Pole-climb prize won!{}" },
 	{ " Hadiah ${}.", " Prize ${}." },
-
-	-- ===== Klinik =====
 	{ "Pasien {} ({})", "Patient {} ({})" },
 	{
 		"Kamu terdaftar sebagai pasien ({}). Duduk dan tunggu dokter ya!",
@@ -620,8 +559,6 @@ local patterns: { { string } } = {
 	{ "Pasien {} sembuh! Kamu dapat ${}.", "Patient {} is healed! You earned ${}." },
 	{ "Pasien {} sembuh! Terima kasih, Dok.", "Patient {} is healed! Thank you, Doctor." },
 	{ "Kamu sudah sembuh! Terima kasih, dokter {}.", "You are healed! Thank you, Dr. {}." },
-
-	-- ===== Jajanan =====
 	{
 		"Jajan bikin kenyang semangat: lari lebih cepat {} detik.",
 		"Snacks give you energy: run faster for {} seconds.",
@@ -630,8 +567,6 @@ local patterns: { { string } } = {
 		"{} enak! Kenyang semangat {} detik: lari lebih cepat.",
 		"{} is tasty! Energized for {} seconds: run faster.",
 	},
-
-	-- ===== Peta / GPS =====
 	{
 		"GPS menuju {}. Ikuti panah biru di jalan!",
 		"GPS to {}. Follow the blue arrow on the road!",
@@ -639,14 +574,9 @@ local patterns: { { string } } = {
 	{ "Kamu sudah sampai di {}!", "You have arrived at {}!" },
 	{ "±{} jalan kaki", "±{} on foot" },
 	{ "{} jalan kaki", "{} on foot" },
-
-	-- ===== Pesawat / kecepatan =====
 	{ "✈️ {} km/j   ⬆ {} m", "✈️ {} km/h   ⬆ {} m" },
-
-	-- ===== Tips pameran =====
 	{ "Tahukah kamu? {}", "Did you know? {}" },
 }
-
 return {
 	exact = exact,
 	patterns = patterns,

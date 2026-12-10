@@ -280,7 +280,7 @@ local function buildSki(owner: Player): Ski
 	local tail = Instance.new("Attachment")
 	tail.Name = "Tail"
 	tail.Position = Vector3.new(0, 0.1, 3.7)
-	tail.Orientation = Vector3.new(52, 0, 0) -- atas emisi (+Y) miring ke belakang
+	tail.Orientation = Vector3.new(52, 0, 0)
 	tail.Parent = hull
 	local spray = Instance.new("ParticleEmitter")
 	spray.Name = "Spray"
@@ -328,7 +328,6 @@ local function buildSki(owner: Player): Ski
 	foam.Enabled = false
 	foam.Parent = foamAttachment
 
-	-- jejak gelombang di kiri dan kanan buritan
 	local wakes: { Trail } = {}
 	for _, side in {} :: { number } do -- jejak datar dimatikan (tampak seperti lantai kaca); busa + percikan cukup
 		local a0 = Instance.new("Attachment")
@@ -510,7 +509,8 @@ local function rent(player: Player)
 	local root = if character then character.PrimaryPart else nil
 	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
 	if
-		root == nil
+		character == nil
+		or root == nil
 		or humanoid == nil
 		or humanoid.Health <= 0
 		or (root.Position - JetSkiConfig.RENT_POSITION).Magnitude > JetSkiConfig.RENT_RANGE
@@ -536,9 +536,9 @@ local function rent(player: Player)
 	ski.model.Parent = Workspace
 	ski.hull:SetNetworkOwner(nil)
 	skis[player] = ski
-	-- Penyewa langsung duduk di jet ski (tidak perlu berenang). Tunggu dulu sampai client pemain
-	-- sudah memuat jet ski (StreamingEnabled); kalau duduk terlalu cepat, client belum mengenali
-	-- kursinya dan kendali tidak terbaca sampai pemain turun lalu naik lagi.
+	-- Penyewa langsung duduk di jet ski. Tunggu dulu sampai client pemain memuat jet ski
+	-- (StreamingEnabled); kalau duduk terlalu cepat, client belum mengenali kursinya dan kendali
+	-- tidak terbaca sampai pemain turun lalu naik lagi.
 	pcall(function()
 		player:RequestStreamAroundAsync(ski.hull.Position, 3)
 	end)

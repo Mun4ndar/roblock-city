@@ -136,7 +136,11 @@ local function buildLights(model: Model, base: CFrame, mount: any, item: ModConf
 	local ring: Color3 = d.ring
 	local lens = Color3.fromRGB(235, 242, 255)
 	for _, sx in { -1, 1 } do
-		local front = base * CFrame.new(mount.head.X * sx, mount.head.Y, mount.head.Z - 0.08)
+		-- permukaan lampu menyapu ke belakang ke arah luar: `rake` = dz/dx di titik pasang, lensa ikut miring
+		local rake: number = mount.rake or 0
+		local front = base
+			* CFrame.new(mount.head.X * sx, mount.head.Y, mount.head.Z - 0.08)
+			* CFrame.Angles(0, -math.atan(rake) * sx, 0)
 		if d.kind == "twin" then
 			for _, ox in { -0.36, 0.36 } do
 				zCylinder(

@@ -1,13 +1,5 @@
 --!strict
--- SportsService: warga NPC bermain di lapangan + mini-game untuk pemain.
---   * Lapangan sepak bola sekolah: penyerang dan kiper NPC berlatih tendangan ke gawang barat.
---     Pemain menekan E di titik penalti -> adu penalti 5 tendangan melawan kiper NPC (bidik + tenaga).
---   * Tiap lapangan basket: penembak dan pengambil bola NPC berlatih di ring pertama.
---     Pemain menekan E di garis lempar bebas ring kedua -> 5 lemparan (arah + tenaga).
--- Semua animasi NPC memakai animasi resmi Roblox lewat Animator (gerak sendi dari skrip tidak tampil pada
--- avatar modern). Semua aturan (hasil, hadiah, jarak, jeda) dihitung server; client hanya mengirim angka
--- bidikan 0..1 dan menampilkan hasilnya. Lapangan dibaca dari dunia; tidak ada bagian peta yang diubah.
-
+-- SportsService: NPC bermain di lapangan + mini-game penalti / lempar bebas (lihat disk src/server/Services).
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -33,24 +25,19 @@ local TAG = "SportsSpot"
 local rng = Random.new()
 local rgb = Color3.fromRGB
 
--- ---------------------------------------------------------------- tipe
-
 type Tracks = { [string]: AnimationTrack }
 type Actor = { model: Model, humanoid: Humanoid, root: BasePart, tracks: Tracks }
 
 type Station = {
-	kind: string, -- "football" | "basket"
+	kind: string,
 	center: Vector3,
 	groundY: number,
-	-- sepak bola
-	goalPos: Vector3?, -- tengah garis gawang (tanah)
-	inward: Vector3, -- arah dari gawang/ring ke tengah lapangan (datar)
-	-- basket
-	hoopNpc: Vector3?, -- ring tempat NPC berlatih
-	hoopPlayer: Vector3?, -- ring tempat pemain melempar
+	goalPos: Vector3?,
+	inward: Vector3,
+	hoopNpc: Vector3?,
+	hoopPlayer: Vector3?,
 	inwardNpc: Vector3?,
-	-- runtime
-	spot: BasePart?, -- cakram titik pemain
+	spot: BasePart?,
 	folder: Folder?,
 	spawned: boolean,
 	token: number,
@@ -68,8 +55,8 @@ type Game = {
 	shots: number,
 	taken: number,
 	score: number,
-	perfect: number, -- lemparan "swish"
-	state: string, -- "aim" | "busy"
+	perfect: number,
+	state: string,
 	askedAt: number,
 	deadline: number,
 	ball: Model?,
@@ -87,8 +74,6 @@ local cooldowns: { [Player]: number } = {}
 local earned: { [Player]: { window: number, amount: number } } = {}
 local stateRemote: RemoteEvent
 local actorFolder: Folder
-
--- ---------------------------------------------------------------- pembantu umum
 
 local function flat(v: Vector3): Vector3
 	local f = Vector3.new(v.X, 0, v.Z)
@@ -132,8 +117,6 @@ local function loadTrack(
 	return track
 end
 
--- ---------------------------------------------------------------- bola
-
 local function weldPart(
 	parent: BasePart,
 	size: Vector3,
@@ -156,8 +139,6 @@ local function weldPart(
 	return p
 end
 
--- Bola buatan sendiri: bola putih dengan bercak hitam (sepak bola) atau bola oranye dengan garis (basket).
--- Semua bagian di-anchor; bola digerakkan dengan PivotTo oleh skrip server.
 local function makeBall(kind: string): Model
 	local model = Instance.new("Model")
 	model.Name = if kind == "bola" then "BolaSepak" else "BolaBasket"
@@ -217,12 +198,10 @@ local function makeBall(kind: string): Model
 	return model
 end
 
--- Bagian pendamping ikut bergerak: dilas ringan dengan menghitung posisi relatif saat PivotTo.
 local function placeBall(ball: Model, cf: CFrame)
 	ball:PivotTo(cf)
 end
 
--- Terbang dari p0 ke p1 dalam `seconds`, melengkung setinggi `arc` di tengah. fall = percepatan ke bawah.
 local function flyBall(
 	ball: Model,
 	p0: Vector3,
@@ -250,7 +229,6 @@ local function flyBall(
 	end
 end
 
--- Jatuh ke tanah lalu memantul dua kali sambil bergeser ke arah roll.
 local function dropBall(ball: Model, from: Vector3, floorY: number, radius: number, roll: Vector3)
 	local rest = Vector3.new(from.X, floorY + radius, from.Z)
 	local fallTime = math.sqrt(2 * math.max(from.Y - rest.Y, 0.2) / 140)
@@ -260,8 +238,6 @@ local function dropBall(ball: Model, from: Vector3, floorY: number, radius: numb
 	local third = second + roll * 0.25
 	flyBall(ball, second, third, 0.25, 0.6)
 end
-
--- ---------------------------------------------------------------- aktor NPC (avatar R15 dengan seragam)
 
 type Look = {
 	shirt: Color3,
@@ -395,7 +371,6 @@ local function faceTo(actor: Actor, target: Vector3)
 	end
 end
 
--- Berjalan/berlari ke titik di tanah; selesai kalau dekat atau waktu habis. onStep dipanggil tiap 0.1 detik.
 local function walkTo(
 	actor: Actor,
 	target: Vector3,
@@ -425,15 +400,7 @@ local function stopActor(actor: Actor)
 	actor.humanoid:MoveTo(actor.root.Position)
 end
 
--- ---------------------------------------------------------------- sepak bola: hasil tendangan
-
-type Kick = {
-	outcome: string, -- goal | save | post | bar | wide | over | weak
-	target: Vector3, -- titik bola di garis gawang
-	flight: number,
-	dive: number, -- -1 kiri / 0 tengah / 1 kanan (dari sudut pandang penendang: +1 = z lebih besar)
-	keeperReach: Vector3,
-}
+type Kick = { outcome: string, target: Vector3, flight: number, dive: number, keeperReach: Vector3 }
 
 local function evaluateKick(
 	goal: Vector3,
@@ -448,7 +415,6 @@ local function evaluateKick(
 		dz += rng:NextNumber(-1.6, 1.6)
 		ty += rng:NextNumber(-1, 1.2)
 	end
-	-- kiper memilih arah sebelum melihat bola; sesekali menebak sisi bidikan
 	local dive: number
 	local roll = rng:NextNumber()
 	if roll < 0.15 and math.abs(aimX) > 0.25 then
@@ -527,12 +493,11 @@ local function keeperDive(st: Station, kick: Kick)
 	end
 	local base = CFrame.lookAt(dest, dest + forward)
 	keeper.tracks.jump:Play(0.05)
-	local tween = TweenService:Create(
+	TweenService:Create(
 		keeper.root,
 		TweenInfo.new(0.42, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 		{ CFrame = base * CFrame.Angles(0, 0, roll) }
-	)
-	tween:Play()
+	):Play()
 end
 
 local function keeperReset(st: Station)
@@ -554,7 +519,6 @@ local function keeperReset(st: Station)
 	end
 end
 
--- Animasi satu tendangan: bola terbang, kiper menyelam, bola berakhir sesuai hasil. Menunggu sampai selesai.
 local function playKick(st: Station, ball: Model, from: Vector3, kick: Kick)
 	local goal = st.goalPos :: Vector3
 	local floorY = st.groundY
@@ -606,13 +570,7 @@ local KICK_TEXT: { [string]: string } = {
 	weak = "Terlalu pelan, kiper menangkapnya",
 }
 
--- ---------------------------------------------------------------- basket: hasil lemparan
-
-type Throw = {
-	outcome: string, -- swish | made | rimin | rim | air
-	landing: Vector3, -- titik bola di bidang ring
-	flight: number,
-}
+type Throw = { outcome: string, landing: Vector3, flight: number }
 
 local function evaluateThrow(hoop: Vector3, inward: Vector3, aimX: number, power: number): Throw
 	local perp = Vector3.new(-inward.Z, 0, inward.X)
@@ -631,7 +589,6 @@ local function evaluateThrow(hoop: Vector3, inward: Vector3, aimX: number, power
 	else
 		outcome = "air"
 	end
-	-- depth > 0 = melambung jauh (menuju papan), < 0 = pendek (ke arah penembak)
 	local landing = hoop - inward * depth + perp * lat
 	return { outcome = outcome, landing = landing, flight = 1.0 }
 end
@@ -695,9 +652,6 @@ local THROW_TEXT: { [string]: string } = {
 	rim = "Kena ring, belum masuk",
 	air = "Meleset jauh!",
 }
-
--- ---------------------------------------------------------------- NPC sepak bola
-
 local function footballLoop(st: Station, token: number)
 	local goal = st.goalPos :: Vector3
 	local ball = makeBall("bola")
@@ -719,25 +673,15 @@ local function footballLoop(st: Station, token: number)
 	end
 	local function ballFollow()
 		local s = striker :: Actor
-		local t = os.clock()
-		placeBall(ball, CFrame.new(ballPos(s)) * CFrame.Angles(t * 6, 0, 0))
+		placeBall(ball, CFrame.new(ballPos(s)) * CFrame.Angles(os.clock() * 6, 0, 0))
 	end
 	while st.token == token and ball.Parent do
 		if st.keeperControlled then
-			-- pemain sedang adu penalti: penyerang menepi di tengah lapangan
 			stopActor(striker)
-			placeBall(
-				ball,
-				CFrame.new(
-					striker.root.Position
-						+ striker.root.CFrame.LookVector * 2.8
-						+ Vector3.new(0, st.groundY + 1 - striker.root.Position.Y, 0)
-				)
-			)
+			placeBall(ball, CFrame.new(ballPos(striker)))
 			task.wait(0.5)
 			continue
 		end
-		-- ambil bola di tengah lapangan, lalu giring ke posisi tembak
 		local spotTarget = goal
 			+ st.inward * rng:NextNumber(20, 28)
 			+ Vector3.new(0, 0, rng:NextNumber(-9, 9))
@@ -756,7 +700,6 @@ local function footballLoop(st: Station, token: number)
 		faceTo(s, goal)
 		ballFollow()
 		task.wait(0.5)
-		-- tembak
 		local from = ballPos(s)
 		local kick = evaluateKick(
 			goal,
@@ -775,7 +718,6 @@ local function footballLoop(st: Station, token: number)
 		if not st.keeperControlled then
 			keeperReset(st)
 		end
-		-- bola kembali ke kaki penyerang di tengah lapangan
 		if st.token ~= token then
 			break
 		end
@@ -841,8 +783,6 @@ local function spawnFootball(st: Station, token: number)
 	task.spawn(keeperPatrol, st, token)
 end
 
--- ---------------------------------------------------------------- NPC basket
-
 local function basketLoop(st: Station, token: number)
 	local hoop = st.hoopNpc :: Vector3
 	local inward = st.inwardNpc :: Vector3
@@ -878,7 +818,6 @@ local function basketLoop(st: Station, token: number)
 	walkTo(s, shootSpot, 10, 10, nil)
 	walkTo(r, reboundHome, 10, 10, nil)
 	while st.token == token and ball.Parent do
-		-- penembak menggiring (bola memantul di samping) lalu membidik ring
 		shootSpot = hoop + inward * rng:NextNumber(5.5, 8) + perp * rng:NextNumber(-3.5, 3.5)
 		walkTo(s, shootSpot, 8, 6, nil)
 		stopActor(s)
@@ -894,7 +833,6 @@ local function basketLoop(st: Station, token: number)
 		if st.token ~= token then
 			break
 		end
-		-- lempar: tangan terangkat (animasi sorak resmi) lalu bola melengkung ke ring
 		s.tracks.cheer:Play(0.1)
 		task.wait(0.35)
 		local from = s.root.Position + Vector3.new(0, 3, 0) + s.root.CFrame.LookVector
@@ -913,7 +851,6 @@ local function basketLoop(st: Station, token: number)
 			s.tracks.cheer:Stop(0.3)
 		end)
 		task.spawn(function()
-			-- pengambil bola bergerak ke bawah ring saat bola jatuh
 			task.wait(0.9)
 			walkTo(r, hoop + inward * 1.5 + perp * rng:NextNumber(-1.5, 1.5), 11, 3, nil)
 		end)
@@ -921,15 +858,13 @@ local function basketLoop(st: Station, token: number)
 		if st.token ~= token then
 			break
 		end
-		-- pengambil bola mengambil bola lalu mengoper ke penembak
 		local ballAt = ball.PrimaryPart and ball.PrimaryPart.Position or hoop
 		walkTo(r, Vector3.new(ballAt.X, r.root.Position.Y, ballAt.Z), 12, 5, nil)
 		stopActor(r)
 		faceTo(r, s.root.Position)
 		placeBall(ball, CFrame.new(chestPos(r)))
 		task.wait(0.4)
-		local passTo = chestPos(s)
-		flyBall(ball, chestPos(r), passTo, 0.6, 1.2)
+		flyBall(ball, chestPos(r), chestPos(s), 0.6, 1.2)
 		task.wait(0.3)
 		placeBall(ball, CFrame.new(handPos(s, 0.6)))
 		walkTo(r, reboundHome, 9, 6, nil)
@@ -974,8 +909,6 @@ local function spawnBasket(st: Station, token: number)
 	task.spawn(basketLoop, st, token)
 end
 
--- ---------------------------------------------------------------- LOD NPC
-
 local function spawnStation(st: Station)
 	if st.spawned then
 		return
@@ -1018,8 +951,6 @@ local function despawnStation(st: Station)
 	st.keeper = nil
 	st.folder = nil
 end
-
--- ---------------------------------------------------------------- mini-game pemain
 
 local function sendState(player: Player, kind: string, ...: any)
 	stateRemote:FireClient(player, kind, ...)
@@ -1119,8 +1050,8 @@ local function startGame(player: Player, st: Station)
 		standCFrame = CFrame.lookAt(stand, Vector3.new(goal.X, stand.Y, goal.Z))
 		lookAt = goal + Vector3.new(0, 1, 0)
 		camPos = stand + st.inward * 9 + Vector3.new(0, 6.5, 4)
-		ballStart = stand + -st.inward * 2.4 + Vector3.new(0, 1 - 3.05, 0)
-		ballStart = Vector3.new(ballStart.X, st.groundY + 1, ballStart.Z)
+		ballStart =
+			Vector3.new(stand.X - st.inward.X * 2.4, st.groundY + 1, stand.Z - st.inward.Z * 2.4)
 	else
 		local hoop = st.hoopPlayer :: Vector3
 		local inward = flat(spot.Position - hoop)
@@ -1128,7 +1059,7 @@ local function startGame(player: Player, st: Station)
 		standCFrame = CFrame.lookAt(stand, Vector3.new(hoop.X, stand.Y, hoop.Z))
 		lookAt = hoop + Vector3.new(0, -4, 0)
 		camPos = stand + inward * 9 + Vector3.new(0, 6.5, 2)
-		ballStart = stand + -inward * 1.1 + Vector3.new(0, 0.5, 0)
+		ballStart = stand - inward * 1.1 + Vector3.new(0, 0.5, 0)
 	end
 	local token = tostring(rng:NextInteger(100000, 999999))
 	local game: Game = {
@@ -1244,19 +1175,15 @@ local function resolveShot(player: Player, game: Game, a: number, b: number, c: 
 		endGame(player, nil)
 		return
 	end
-	-- bola baru
 	if game.ball then
 		game.ball:Destroy()
 	end
 	local newBall = makeBall(if game.mode == "football" then "bola" else "basket")
 	newBall.Parent = Workspace
 	local stand = game.spotCFrame.Position
-	local inwardDir = if game.mode == "football"
-		then st.inward
-		else flat(stand - (st.hoopPlayer :: Vector3))
 	local pos = if game.mode == "football"
 		then Vector3.new(stand.X - st.inward.X * 2.4, st.groundY + 1, stand.Z - st.inward.Z * 2.4)
-		else stand - inwardDir * 1.1 + Vector3.new(0, 0.5, 0)
+		else stand - flat(stand - (st.hoopPlayer :: Vector3)) * 1.1 + Vector3.new(0, 0.5, 0)
 	placeBall(newBall, CFrame.new(pos))
 	game.ball = newBall
 	game.state = "aim"
@@ -1294,8 +1221,6 @@ local function onShoot(player: Player, token: any, a: any, b: any, c: any)
 		math.clamp(c, 0, 1)
 	)
 end
-
--- ---------------------------------------------------------------- bangun stasiun dari dunia
 
 local function makeSpot(
 	position: Vector3,
@@ -1464,8 +1389,12 @@ local function buildBasketCourts()
 			table.insert(hoops, if count > 0 then sum / count else support.Position)
 		end
 		local center = (hoops[1] + hoops[2]) / 2
-		local centerGround = Vector3.new(center.X, floorY, center.Z)
-		local st = newStation("basket", centerGround, floorY, Vector3.new(1, 0, 0))
+		local st = newStation(
+			"basket",
+			Vector3.new(center.X, floorY, center.Z),
+			floorY,
+			Vector3.new(1, 0, 0)
+		)
 		st.hoopNpc = hoops[1]
 		st.hoopPlayer = hoops[2]
 		st.inwardNpc = flat(center - hoops[1])
@@ -1490,8 +1419,6 @@ local function buildBasketCourts()
 		table.insert(stations, st)
 	end
 end
-
--- ---------------------------------------------------------------- siklus hidup
 
 function SportsService.init()
 	stateRemote = Net.event("SportsState")
@@ -1527,7 +1454,6 @@ function SportsService.start()
 					spawnStation(st)
 				end
 			end
-			-- pengawas putaran: pemain mati/menjauh/lambat membidik
 			for player, game in games do
 				local humanoid, root = aliveParts(player)
 				if

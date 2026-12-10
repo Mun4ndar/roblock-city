@@ -33,3 +33,11 @@ marketing/rekaman/
 
 # File Blender besar (>100 MB, melebihi batas GitHub) - tetap ada di komputer, tidak di-upload
 *.blend
+
+# Berkas besar: tetap di komputer, tidak diunggah ke GitHub
+*.blend
+*.mp4
+assets/meshy/unduhan/
+assets/meshy/**/*.zip
+assets/blender/_skrip/
+assets/blender/*.rbxmx

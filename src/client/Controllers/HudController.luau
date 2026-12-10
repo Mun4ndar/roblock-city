@@ -86,7 +86,11 @@ local function buildGui()
 	rewardButton.AnchorPoint = Vector2.new(1, 0)
 	UiScale.attach(rewardButton)
 	UiScale.onChange(function(value: number)
-		rewardButton.Position = UDim2.new(1, -8, 0, 4 + 40 * value)
+		-- layar pendek: geser ke kiri supaya tidak menimpa tombol Hewan di bawah panel uang
+		local cam = workspace.CurrentCamera
+		local short = cam ~= nil and cam.ViewportSize.Y < 420
+		rewardButton.Position =
+			UDim2.new(1, -(8 + (if short then 60 * value else 0)), 0, 4 + 40 * value)
 	end)
 	rewardButton.Size = UDim2.fromOffset(150, 28)
 	rewardButton.BackgroundColor3 = COLORS.button

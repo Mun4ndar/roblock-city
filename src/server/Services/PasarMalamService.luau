@@ -468,9 +468,9 @@ local function greetLoop()
 				local _, distance = nearestPlayer(entry.person.root.Position)
 				if distance <= Config.GREET_RANGE then
 					entry.lastGreet = now
-					local line = Config.VENDORS[entry.stall:GetAttribute("StallName") :: string]
-					if line then
-						entry.person.say(line.lines[math.random(1, #line.lines)][1], 5)
+					local data = Config.VENDORS[entry.stall:GetAttribute("StallName") :: string]
+					if data then
+						entry.person.say(data.lines[math.random(1, #data.lines)][1], 5)
 						entry.person.wave(nil)
 					end
 				end

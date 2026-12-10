@@ -52,28 +52,27 @@ local function ringsFolder(): Instance?
 		or Workspace:FindFirstChild("TantanganJetSki")
 end
 
--- state: pewarnaan tiap cincin menurut kemajuan (0 = tidak ada tantangan)
+-- Pewarnaan tiap cincin menurut kemajuan tantangan.
 local function paintRings()
 	local folder = ringsFolder()
 	if folder == nil then
 		return
 	end
+	local last = #JetSkiConfig.COURSE
 	for _, model in folder:GetChildren() do
 		local index = model:GetAttribute("Index")
 		if type(index) == "number" then
 			local color: Color3
 			local transparency: number
 			if not running then
-				color = if index == total or index == #JetSkiConfig.COURSE
-					then COLOR_FINISH
-					else COLOR_IDLE
+				color = if index == last then COLOR_FINISH else COLOR_IDLE
 				transparency = 0.35
 			elseif index < nextRing then
 				color, transparency = COLOR_DONE, 0.8
 			elseif index == nextRing then
 				color, transparency = COLOR_NEXT, 0
 			else
-				color = if index == #JetSkiConfig.COURSE then COLOR_FINISH else COLOR_IDLE
+				color = if index == last then COLOR_FINISH else COLOR_IDLE
 				transparency = 0.55
 			end
 			for _, seg in model:GetChildren() do
@@ -214,7 +213,7 @@ end
 
 function JetSkiController.start()
 	Net.event(JetSkiConfig.REMOTE_RUN).OnClientEvent:Connect(handle)
-	-- cincin tampil ketika area sudah termuat (StreamingEnabled): beri warna saat muncul
+	-- cincin muncul bertahap (StreamingEnabled): beri warna ulang berkala saat tidak ada tantangan
 	task.spawn(function()
 		while true do
 			if not running then

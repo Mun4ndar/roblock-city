@@ -151,7 +151,6 @@ end
 
 local function bump(
 	player: Player,
-	_r: any,
 	list: { RetentionConfig.MissionDef },
 	store: any,
 	kind: string,
@@ -186,13 +185,12 @@ local function addProgress(player: Player, kind: string, amount: number, jobId: 
 	end
 	rollover(r)
 	local event = eventNow()
-	local changed = bump(player, r, RetentionConfig.dailyFor(r.day), r.daily, kind, amount, jobId)
-	changed = bump(player, r, RetentionConfig.weeklyFor(r.week), r.weekly, kind, amount, jobId)
+	local changed = bump(player, RetentionConfig.dailyFor(r.day), r.daily, kind, amount, jobId)
+	changed = bump(player, RetentionConfig.weeklyFor(r.week), r.weekly, kind, amount, jobId)
 		or changed
 	if event then
-		changed = bump(player, r, event.missions, r.eventProgress, kind, amount, jobId) or changed
+		changed = bump(player, event.missions, r.eventProgress, kind, amount, jobId) or changed
 	end
-	-- "task:<id>" butuh kind "tasks"; kejadian yang sama juga dihitung sebagai "task:<id>" lewat matches().
 	if changed then
 		publish(player, r)
 	end

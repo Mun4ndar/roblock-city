@@ -172,8 +172,8 @@ local function harvest(player: Player, plotIndex: any): Result
 	if owned >= FarmConfig.MAX_STACK then
 		return result(false, "Keranjangmu penuh. Jual dulu hasil panen di Pasar Tani.")
 	end
-	local amount = crop.yield or 1
 	farm.plots[key] = nil
+	local amount = crop.yield or 1
 	farm.crops[crop.id] = math.min(owned + amount, FarmConfig.MAX_STACK)
 	publish(player, farm)
 	harvestedEvent:Fire(player, amount)

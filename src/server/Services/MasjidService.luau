@@ -35,8 +35,8 @@ local FACE_JAMAAH = -QIBLA
 local TAG_POSE = "SholatPose"
 local ANIM_IDLE = "rbxassetid://507766388"
 local ANIM_WALK = "rbxassetid://507777826"
-local WALK_ANIM_SPEED = 14.5 -- kecepatan dasar animasi jalan R15 (stud/detik) sebelum AdjustSpeed
-local WALK_SPEED = 5 -- imam, muazin, jamaah: berjalan santai, bukan berlari
+local WALK_ANIM_SPEED = 14.5
+local WALK_SPEED = 5
 local ANIM_WAVE = "rbxassetid://507770239"
 
 -- ---------------------------------------------------------------- daftar NPC
@@ -1267,7 +1267,7 @@ local function walkPath(npc: Npc, points: { Vector3 }, finalDir: Vector3?, speed
 	model:SetAttribute("Jalan", true)
 	if npc.walk then
 		npc.walk:Play(0.2)
-		npc.walk:AdjustSpeed(speed / WALK_ANIM_SPEED) -- animasi jalan menyesuaikan kecepatan: tidak terlihat berlari
+		npc.walk:AdjustSpeed(speed / WALK_ANIM_SPEED)
 	end
 	local pos = Vector3.new(npc.root.Position.X, standY(npc), npc.root.Position.Z)
 	for _, point in points do

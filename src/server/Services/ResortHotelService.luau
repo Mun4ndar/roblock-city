@@ -4,8 +4,7 @@
 	  * Tamu: setelah check-in di resepsionis (ResortService) pemain mendapat atribut "ResortGuestUntil"
 	    (waktu server). Hanya tamu yang boleh naik lift dan tidur; turun ke lobi selalu boleh.
 	  * Lift: dua kabin (tag "ResortLift", atribut Level "lobi"/"lantai") dengan pintu geser (tag "ResortLiftDoor",
-	    atribut Slide). Pemain memilih lantai lewat pemilih lantai yang sama dengan Hotel Bintang Kota
-	    (HotelController: remote HotelLiftMenu/HotelLiftGo). Lantai 2-8 = ilusi, tiba di koridor yang sama.
+	    atribut Slide). Pemilih lantai sama dengan Hotel Bintang Kota (HotelController: HotelLiftMenu/HotelLiftGo).
 	  * Tidur: pelat tak terlihat bertag "ResortBed" (+Z lokal = arah kepala): prompt Tidur/Bangun,
 	    pemain telentang (jangkar + PlatformStand), atribut "HotelTidur" memunculkan tombol Bangun (HotelWake).
 	  * Kamera Zoom di dalam resor dan di lantai kamar: dinding menahan kamera, tidak jadi transparan.
@@ -66,7 +65,6 @@ function ResortHotelService.isGuest(player: Player): boolean
 	return typeof(untilTime) == "number" and untilTime > Workspace:GetServerTimeNow()
 end
 
--- dipanggil ResortService saat check-in
 function ResortHotelService.grantGuest(player: Player)
 	player:SetAttribute("ResortGuestUntil", Workspace:GetServerTimeNow() + GUEST_SECONDS)
 end
@@ -79,7 +77,6 @@ local function insideZone(zone: BasePart, position: Vector3): boolean
 		and math.abs(rel.Z) <= half.Z + 0.5
 end
 
--- bagian dalam resor (lobi) atau lantai kamar: kamera Zoom
 local function isInsideResort(position: Vector3): boolean
 	local p = BASE:PointToObjectSpace(position) -- (x, z_blender, -y_blender)
 	local bx, by, bz = p.X, -p.Z, p.Y
@@ -89,7 +86,6 @@ local function isInsideResort(position: Vector3): boolean
 	return math.abs(bx) < 71 and math.abs(by) < 21 and bz > -2 and bz < 12
 end
 
--- ------------------------------------------------------------------ lift
 local function setDoors(lift: Lift, open: boolean)
 	if lift.isOpen == open then
 		return
@@ -126,7 +122,7 @@ local function register(model: Instance)
 	for _, child in model:GetChildren() do
 		if child:IsA("BasePart") and CollectionService:HasTag(child, "ResortLiftDoor") then
 			table.insert(doors, child)
-			closed[child] = child.CFrame.Rotation + child.Position
+			closed[child] = child.CFrame
 		end
 	end
 	local lift: Lift = {
@@ -249,7 +245,6 @@ local function ride(player: Player, floor: number)
 	dest.busy = false
 end
 
--- ------------------------------------------------------------------ tidur
 local function wake(player: Player, silent: boolean?)
 	local state = sleepers[player]
 	if state == nil then
@@ -352,7 +347,6 @@ local function registerBed(bed: Instance)
 	prompt.Parent = bed
 end
 
--- ------------------------------------------------------------------ mulai
 function ResortHotelService.init()
 	menuRemote = Net.event(Net.Names.HotelLiftMenu)
 	goRemote = Net.event(Net.Names.HotelLiftGo)

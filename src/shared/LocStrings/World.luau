@@ -1,11 +1,5 @@
 --!strict
--- LocStrings.World: tempat, papan nama, billboard, jabatan NPC, dan papan informasi di dunia
--- (Balai Kota, Pameran Alat Pemadam, Rumah Sakit, bandara, mall, dst).
--- Format sama dengan LocStrings.Ui. Tulisan KAPITAL di papan otomatis cocok dengan kunci berhuruf biasa.
--- Nama tempat khas Indonesia boleh dibiarkan dengan keterangan Inggris di dalam kurung.
-
 local exact: { [string]: string } = {
-	-- ===== Zona =====
 	["Pusat Kota"] = "Downtown",
 	["Perumahan"] = "Neighborhood",
 	["Desa & Kebun"] = "Village & Farms",
@@ -14,8 +8,6 @@ local exact: { [string]: string } = {
 	["Pulau Pantai"] = "Beach Island",
 	["Pedesaan"] = "Countryside",
 	["Kota Kecil"] = "Small Town",
-
-	-- ===== Destinasi (peta, GPS, misi) =====
 	["ROBLOCK Mall"] = "ROBLOCK Mall",
 	["Toko Premium Costume"] = "Premium Costume Shop",
 	["Bioskop"] = "Cinema",
@@ -111,9 +103,6 @@ local exact: { [string]: string } = {
 	["Pasar Tani & Kebun"] = "Farmers Market & Farm",
 	["Kasir Kafe Kota (usahamu)"] = "City Cafe cashier (your business)",
 	["Bengkel (kota kecil)"] = "Workshop (small town)",
-	["Bengkel"] = "Workshop",
-
-	-- ===== Papan / billboard =====
 	["BANDARA INTERNASIONAL ROBLOCK"] = "ROBLOCK INTERNATIONAL AIRPORT",
 	["Bandara Internasional ROBLOCK"] = "ROBLOCK International Airport",
 	["KEBERANGKATAN"] = "DEPARTURES",
@@ -219,10 +208,9 @@ local exact: { [string]: string } = {
 	["ROBLOCK RESORT"] = "ROBLOCK RESORT",
 	["ROBLOCK MALL"] = "ROBLOCK MALL",
 	["ROBLOCK MEGA MALL"] = "ROBLOCK MEGA MALL",
-
+	["TOKO BUKU"] = "BOOKSHOP",
 	["TOKO BAJU"] = "CLOTHING STORE",
 	["TOKO MAINAN"] = "TOY STORE",
-	["TOKO BUKU"] = "BOOKSHOP",
 	["KAFE MALL"] = "MALL CAFE",
 	["KAFE BANDARA"] = "AIRPORT CAFE",
 	["KASIR KAFE"] = "CAFE CASHIER",
@@ -238,7 +226,6 @@ local exact: { [string]: string } = {
 	["BAKSO"] = "MEATBALL SOUP",
 	["ES TEH"] = "ICED TEA",
 	["PARKIR AMBULANS"] = "AMBULANCE PARKING",
-	["BENGKEL  •  SERVIS"] = "WORKSHOP  •  SERVICE",
 	["RUANG PERIKSA"] = "EXAMINATION ROOM",
 	["RUANG TUNGGU"] = "WAITING ROOM",
 	["RUANG TUNGGU | RUANG PERIKSA | APOTEK"] = "WAITING ROOM | EXAMINATION ROOM | PHARMACY",
@@ -259,7 +246,6 @@ local exact: { [string]: string } = {
 	["ROBLOCK STORE"] = "ROBLOCK STORE",
 	["PREMIUM COSTUME"] = "PREMIUM COSTUME",
 	["Premium Costume"] = "Premium Costume",
-	["Toko Premium"] = "Premium Shop",
 	["TOKO KOIN"] = "COIN SHOP",
 	["PESAWAT PILOT"] = "PILOT PLANE",
 	["TANTANGAN CINCIN"] = "RING CHALLENGE",
@@ -268,21 +254,15 @@ local exact: { [string]: string } = {
 	["TAMAN"] = "PARK",
 	["BALAP KARUNG"] = "SACK RACE",
 	["PANJAT PINANG"] = "POLE CLIMB",
-	["START 🏁"] = "START 🏁",
-	["FINISH 🏁"] = "FINISH 🏁",
-
-	-- ===== Dealer =====
 	["ROBLOCK AUTO"] = "ROBLOCK AUTO",
 	["DEALER MOBIL"] = "CAR DEALER",
 	["DEALER MOBIL ROBLOCK"] = "ROBLOCK CAR DEALER",
 	["Mobil impianmu menunggu"] = "Your dream car awaits",
 	["Dealer Mobil  ·  Pilih, bayar, tancap gas"] = "Car Dealer  ·  Choose, pay, hit the road",
-	["MINI CAR  ·  SEDAN  ·  SUV  ·  SPORT  ·  SEDAN MEWAH  ·  MIO KARBU"] = "MINI CAR  ·  SEDAN  ·  SUV  ·  SPORT  ·  LUXURY SEDAN  ·  MIO KARBU",
 	["Mobil impianmu, siap meluncur."] = "Your dream car, ready to roll.",
 	["MULAI DARI"] = "STARTING FROM",
 	["Skuter Mio Karbu"] = "Mio Karbu Scooter",
-
-	-- ===== Pasar malam & lomba =====
+	["MINI CAR  ·  SEDAN  ·  SUV  ·  SPORT  ·  SEDAN MEWAH  ·  MIO KARBU"] = "MINI CAR  ·  SEDAN  ·  SUV  ·  SPORT  ·  LUXURY SEDAN  ·  MIO KARBU",
 	["Bakso Pak Slamet"] = "Pak Slamet's Meatball Soup",
 	["Sate Madura"] = "Madura Satay",
 	["Gorengan Bu Tini"] = "Bu Tini's Fried Snacks",
@@ -293,14 +273,9 @@ local exact: { [string]: string } = {
 	["Gado-gado Bu Sri"] = "Bu Sri's Gado-gado",
 	["Es Campur Segar"] = "Fresh Mixed Ice",
 	["Kopi & Roti Bakar"] = "Coffee & Toast",
-	["Festival: Sate Lilit"] = "Festival: Sate Lilit",
-	["Festival: Kerak Telor"] = "Festival: Kerak Telor",
 	["Festival: Soto & Bakso"] = "Festival: Soto & Meatball Soup",
 	["Festival: Jajan Pasar"] = "Festival: Market Snacks",
 	["Festival: Es Segar"] = "Festival: Fresh Iced Drinks",
-	["Festival: Martabak"] = "Festival: Martabak",
-
-	-- ===== Jabatan NPC =====
 	["Resepsionis"] = "Receptionist",
 	["Petugas Loket 1"] = "Counter Officer 1",
 	["Petugas Loket 2"] = "Counter Officer 2",
@@ -309,13 +284,9 @@ local exact: { [string]: string } = {
 	["Sekretaris"] = "Secretary",
 	["Kurir Dokumen"] = "Document Courier",
 	["Penjual Jus"] = "Juice Seller",
-	["Petani"] = "Farmer",
 	["Penjaga Lapak"] = "Stall Keeper",
-	["Mekanik"] = "Mechanic",
 	["Penjaga SPBU"] = "Gas Station Attendant",
 	["Warga"] = "Citizen",
-
-	-- ===== Pameran Alat Pemadam =====
 	["PAMERAN ALAT PEMADAM"] = "FIREFIGHTING EQUIPMENT EXHIBITION",
 	["Lihat Info"] = "View Info",
 	["Hidran"] = "Fire Hydrant",
@@ -352,17 +323,12 @@ local exact: { [string]: string } = {
 	["4. Telepon pemadam kebakaran di nomor 113."] = "4. Call the fire department at 113.",
 	["Jangan bermain dengan korek api atau kembang api."] = "Don't play with matches or fireworks.",
 	["Kalau ada api: TENANG, KELUAR, TELEPON 113"] = "If there is a fire: STAY CALM, GET OUT, CALL 113",
-	["Judul"] = "Title",
 }
-
 local patterns: { { string } } = {
 	{ "Rumah No. {}", "House No. {}" },
 	{ "Petak {}", "Plot {}" },
-	{ "GATE {}", "GATE {}" },
-	{ "CHECK-IN {}", "CHECK-IN {}" },
 	{ "KAFE PANTAI  •  TUTUP\nbuka jam {}", "BEACH CAFE  •  CLOSED\nopens at {}" },
 }
-
 return {
 	exact = exact,
 	patterns = patterns,

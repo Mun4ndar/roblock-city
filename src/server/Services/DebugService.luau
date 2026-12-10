@@ -3,11 +3,9 @@
 -- Membuat BindableFunction ServerStorage.Debug yang hanya bisa dipanggil dari
 -- sisi server (command bar / alat uji), tidak ada remote ke client.
 --   Debug:Invoke("money", player, jumlah)   -- tambah (+) atau kurangi (-) uang
---   Debug:Invoke("event", "natal")          -- paksa event ("" = kembali ke tanggal asli)
---   Debug:Invoke("clock", jam)             -- setel jam dunia (0-24)
+--   Debug:Invoke("clock", jam)              -- setel jam dunia (0-24)
 --   Debug:Invoke("pemula", player, detik)   -- ulangi Misi Pemula dari awal; detik = waktu main (opsional)
 --   Debug:Invoke("costume", player, "naga_api") -- pakai costume tanpa membeli (uji tampilan)
---   Debug:Invoke("snapshot", player) / ("restore", player) -- simpan lalu kembalikan uang + kendaraan (uji bengkel)
 --   Debug:Invoke("clear", player, "business") -- kosongkan satu bagian data (terisi ulang saat masuk lagi)
 
 local RunService = game:GetService("RunService")
@@ -20,6 +18,7 @@ local ShopService = require(script.Parent:WaitForChild("ShopService"))
 local RetentionService = require(script.Parent:WaitForChild("RetentionService"))
 local OnboardingService = require(script.Parent:WaitForChild("OnboardingService"))
 local UniformService = require(script.Parent:WaitForChild("UniformService"))
+local HouseService = require(script.Parent:WaitForChild("HouseService"))
 
 local DebugService = {}
 
@@ -90,6 +89,12 @@ local function handle(command: any, a: any, b: any, c: any): any
 		-- Debug:Invoke("misi", player, "together", 5): tambah kemajuan penghitung misi (uji misi sosial)
 		RetentionService.debugProgress(a, b, if type(c) == "number" then c else 1)
 		return true
+	elseif command == "acara" then
+		-- Debug:Invoke("acara", "senam"): mulai acara kota sekarang; tanpa id = kembali ke jadwal
+		local CityEventService = require(script.Parent:WaitForChild("CityEventService")) :: any
+		return CityEventService.debugForce(if type(a) == "string" then a else nil)
+	elseif command == "pemula" and typeof(a) == "Instance" and a:IsA("Player") then
+		return OnboardingService.debugReset(a, if type(b) == "number" then b else nil)
 	elseif
 		command == "costume"
 		and typeof(a) == "Instance"
@@ -158,15 +163,16 @@ local function handle(command: any, a: any, b: any, c: any): any
 			data.gadgets.owned[b] = nil
 		end
 		return true
-	elseif command == "acara" then
-		-- Debug:Invoke("acara", "senam"): mulai acara kota sekarang; tanpa id = kembali ke jadwal
-		local CityEventService = require(script.Parent:WaitForChild("CityEventService")) :: any
-		return CityEventService.debugForce(if type(a) == "string" then a else nil)
-	elseif command == "pemula" and typeof(a) == "Instance" and a:IsA("Player") then
-		return OnboardingService.debugReset(a, if type(b) == "number" then b else nil)
 	elseif command == "event" and type(a) == "string" then
 		RetentionService.forceEvent(a)
 		return true
+	elseif
+		command == "rumahlevel"
+		and typeof(a) == "Instance"
+		and a:IsA("Player")
+		and type(b) == "number"
+	then
+		return HouseService.debugSetLevel(a, b)
 	elseif command == "clock" and type(a) == "number" then
 		TimeService.setClock(a)
 		return true

@@ -92,7 +92,7 @@ ShopConfig.PASSES = {
 	vip = {
 		key = "vip",
 		name = "VIP ROBLOCK",
-		description = "Tanda VIP di papan nama rumah dan hadiah harian dua kali lipat.",
+		description = "Tanda VIP di papan nama rumah, hadiah harian dua kali lipat, dan gaji kerja +10%.",
 		robux = 199,
 		passId = 2096409895,
 	},

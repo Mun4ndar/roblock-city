@@ -40,6 +40,8 @@ type CardRef = {
 	distance: TextLabel,
 	position: Vector3,
 	zone: string,
+	cat: string,
+	starter: boolean,
 	enter: boolean,
 	openAttr: string?,
 	opensAt: string?,
@@ -61,7 +63,8 @@ local function applyFilter()
 	for _, ref in cards do
 		ref.button.Visible = activeZone == "all"
 			or (activeZone == "enter" and ref.enter)
-			or ref.zone == activeZone
+			or (activeZone == "pemula" and ref.starter)
+			or ref.cat == activeZone
 	end
 	for id, chip in chips do
 		chip.BackgroundColor3 = if id == activeZone then C.accent else C.chip
@@ -158,7 +161,9 @@ local function buildCards()
 			Name = "Nama",
 			Position = UDim2.fromOffset(8, 106),
 			Size = UDim2.new(1, -16, 0, 18),
-			Text = dest.icon .. " " .. dest.name,
+			Text = if dest.starter
+				then dest.icon .. " " .. dest.name .. " ⭐"
+				else dest.icon .. " " .. dest.name,
 			Font = Enum.Font.FredokaOne,
 			TextSize = 14,
 			TextColor3 = C.text,
@@ -212,6 +217,8 @@ local function buildCards()
 			distance = distance,
 			position = dest.position,
 			zone = dest.zone,
+			cat = dest.cat,
+			starter = dest.starter,
 			enter = entry.enter == true,
 			openAttr = entry.openAttr,
 			opensAt = entry.opensAt,
@@ -283,7 +290,12 @@ local function buildGui()
 	end)
 
 	-- chip zona
-	local chipRow = Instance.new("Frame")
+	local chipRow = Instance.new("ScrollingFrame")
+	chipRow.BorderSizePixel = 0
+	chipRow.ScrollBarThickness = 0
+	chipRow.AutomaticCanvasSize = Enum.AutomaticSize.X
+	chipRow.CanvasSize = UDim2.new()
+	chipRow.ScrollingDirection = Enum.ScrollingDirection.X
 	chipRow.Name = "Zona"
 	chipRow.BackgroundTransparency = 1
 	chipRow.Position = UDim2.fromOffset(12, 60)
@@ -317,17 +329,18 @@ local function buildGui()
 		chips[id] = chip
 	end
 	addChip("all", "✨ Semua")
+	addChip("pemula", "⭐ Pemula")
 	addChip("enter", "🚪 Bisa Dimasuki")
 	local used: { [string]: boolean } = {}
 	for _, entry in InfoBoardConfig.ENTRIES do
 		local dest = DestinationConfig.get(entry.dest)
 		if dest then
-			used[dest.zone] = true
+			used[dest.cat] = true
 		end
 	end
-	for _, zone in DestinationConfig.ZONES do
-		if used[zone.id] then
-			addChip(zone.id, zone.icon .. " " .. zone.name)
+	for _, cat in DestinationConfig.CATEGORIES do
+		if used[cat.id] then
+			addChip(cat.id, cat.icon .. " " .. cat.name)
 		end
 	end
 
@@ -407,7 +420,7 @@ function InfoBoardController.start()
 		then
 			task.wait(6)
 			HudController.toast(
-				"Baru di sini? Tekan E di Papan Info dekat air mancur untuk lihat semua tempat seru!"
+				"Baru di sini? Tekan tombol di Papan Info dekat air mancur untuk lihat semua tempat seru!"
 			)
 		end
 	end)

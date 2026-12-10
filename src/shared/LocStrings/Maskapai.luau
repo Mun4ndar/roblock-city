@@ -1,0 +1,108 @@
+--!strict
+-- LocStrings.Maskapai: pesawat AWAN AIR (AirlineService/AirlineController), pekerjaan Pilot Maskapai,
+-- dan Lapangan Terbang Desa (map/BuildLapanganDesa).
+
+local exact: { [string]: string } = {
+	-- tempat
+	["Lapangan Terbang Desa"] = "Village Airstrip",
+	["Hanggar Desa"] = "Village Hangar",
+	["Gerbang 2 Bandara"] = "Airport Gate 2",
+	["Pesawat AWAN AIR"] = "AWAN AIR Jet",
+	["Gerbang 2: langsung masuk kabin, jadi Pilot Maskapai"] = "Gate 2: step right into the cabin, become an Airline Pilot",
+	["Pesawat AWAN AIR (Gerbang 2)"] = "AWAN AIR Plane (Gate 2)",
+	-- pekerjaan
+	["Pilot Maskapai"] = "Airline Pilot",
+	["Terbangkan pesawat besar AWAN AIR dari Gerbang 2 Bandara. Duduk di kursi Kapten, ikuti aba-aba ATC dan peringatan kokpit, lalu antar penumpang mendarat dengan selamat."] = "Fly the big AWAN AIR jet from Airport Gate 2. Sit in the Captain's seat, follow ATC and the cockpit warnings, and land your passengers safely.",
+	["Terbangkan pesawat wisata keliling Kota ROBLOCK. Ambil pesawat di papan Pilot di Lapangan Terbang Desa."] = "Fly a sightseeing plane around ROBLOCK City. Get the plane at the Pilot board at the Village Airstrip.",
+	["Penerbangan AWAN AIR"] = "AWAN AIR Flight",
+	["Naik pesawat"] = "Board the plane",
+	-- fase
+	["Di gerbang"] = "At the gate",
+	["Persiapan"] = "Preparing",
+	["Taxi ke landasan"] = "Taxiing to the runway",
+	["Lepas landas"] = "Takeoff",
+	["Naik"] = "Climbing",
+	["Terbang jelajah"] = "Cruising",
+	["Turun"] = "Descending",
+	["Pendekatan"] = "Approach",
+	["Mendarat"] = "Landing",
+	["Taxi ke gerbang"] = "Taxiing to the gate",
+	-- tombol pilot
+	["MULAI PENERBANGAN"] = "START FLIGHT",
+	["Tutup pintu dan mulai terbang"] = "Close the door and start the flight",
+	["Tarik kemudi: angkat hidung pesawat!"] = "Pull back: lift the nose!",
+	["RODA NAIK"] = "GEAR UP",
+	["Naikkan roda pendarat"] = "Raise the landing gear",
+	["LAMPU SABUK"] = "SEATBELT SIGN",
+	["Ada guncangan: nyalakan tanda sabuk pengaman"] = "Turbulence ahead: turn on the seatbelt sign",
+	["Peringatan darat! Tarik pesawat naik!"] = "Terrain warning! Pull the plane up!",
+	["RODA TURUN"] = "GEAR DOWN",
+	["Turunkan roda sebelum mendarat"] = "Lower the gear before landing",
+	["REM + REVERSE"] = "BRAKES + REVERSE",
+	["Rem dan reverse mesin setelah menyentuh landasan"] = "Brake and use reverse thrust after touchdown",
+	["Autopilot menyala. Tunggu aba-aba berikutnya."] = "Autopilot is on. Wait for the next call.",
+	["✈️ AWAN AIR 123 • Duduk di kursi untuk terbang"] = "✈️ AWAN AIR 123 • Take a seat to fly",
+	-- subtitle (versi Indonesia dari suara Inggris)
+	["Selamat datang di AWAN AIR penerbangan 123. Silakan duduk di kursi masing-masing."] = "Welcome aboard AWAN AIR flight 123. Please take your seat.",
+	["Pasang sabuk pengaman: masukkan ujung logam ke gesper lalu tarik talinya sampai pas. Untuk membuka, angkat tutup gesper. Tetap pakai sabuk selama tanda sabuk menyala."] = "Fasten your seatbelt: insert the metal tip into the buckle and pull the strap tight. To open it, lift the buckle cover. Keep it fastened while the seatbelt sign is on.",
+	["ATC: AWAN AIR 123, taxi ke landasan 20 lewat taxiway Alpha."] = "ATC: AWAN AIR 123, taxi to runway 20 via taxiway Alpha.",
+	["Pilot: Taxi ke landasan 20 lewat Alpha, AWAN AIR 123."] = "Pilot: Taxi to runway 20 via Alpha, AWAN AIR 123.",
+	["ATC: AWAN AIR 123, angin tenang, landasan 20, boleh lepas landas."] = "ATC: AWAN AIR 123, wind calm, runway 20, cleared for takeoff.",
+	["Pilot: Boleh lepas landas, landasan 20, AWAN AIR 123."] = "Pilot: Cleared for takeoff, runway 20, AWAN AIR 123.",
+	["V1... ROTATE!"] = "V1... ROTATE!",
+	["Pesawat naik. Naikkan roda!"] = "Positive rate. Gear up!",
+	["ATC: AWAN AIR 123, terlihat di radar. Naik ke ketinggian 33.000 kaki."] = "ATC: AWAN AIR 123, radar contact. Climb to 33,000 feet.",
+	["Kapten: Kita sudah di ketinggian jelajah. Nikmati pemandangannya ya!"] = "Captain: We have reached cruising altitude. Enjoy the view!",
+	["Kapten: Akan ada sedikit guncangan. Kembali ke kursi dan pasang sabuk pengaman."] = "Captain: Some light turbulence ahead. Please return to your seat and fasten your seatbelt.",
+	["ATC: AWAN AIR 123, turun ke 3.000 kaki. Bersiap ke landasan 20."] = "ATC: AWAN AIR 123, descend to 3,000 feet. Expect runway 20.",
+	["Kita mulai turun. Silakan kembali ke kursi dan pasang sabuk pengaman."] = "We are starting our descent. Please return to your seat and fasten your seatbelt.",
+	["TERRAIN! PULL UP! Tarik pesawat naik!"] = "TERRAIN! PULL UP! Pull the plane up!",
+	["TOO LOW, GEAR! Turunkan roda!"] = "TOO LOW, GEAR! Lower the gear!",
+	["ATC: AWAN AIR 123, angin tenang, landasan 20, boleh mendarat."] = "ATC: AWAN AIR 123, wind calm, runway 20, cleared to land.",
+	["500 kaki"] = "500 feet",
+	["Selamat datang di Kota ROBLOCK! Tetap duduk sampai pesawat berhenti. Terima kasih sudah terbang bersama AWAN AIR."] = "Welcome to ROBLOCK City! Stay seated until the plane stops. Thank you for flying AWAN AIR.",
+	-- NPC
+	["Selamat datang di AWAN AIR! 😊"] = "Welcome to AWAN AIR! 😊",
+	["Silakan duduk, kursinya bebas pilih!"] = "Please sit anywhere you like!",
+	["Halo! Selamat terbang bersama kami ✈️"] = "Hello! Enjoy your flight with us ✈️",
+	["Tas boleh di bagasi atas ya 👜"] = "Bags go in the overhead bin 👜",
+	["Selamat datang! 😊"] = "Welcome! 😊",
+	["Kursi kosong ada di belakang"] = "There are free seats at the back",
+	["Pasang sabuk seperti ini: klik! 🔒"] = "Fasten your belt like this: click! 🔒",
+	["Pintu darurat ada di depan & belakang ↔"] = "Emergency exits are at the front & back ↔",
+	["Mau camilan? 🥤🍪"] = "Would you like a snack? 🥤🍪",
+	["Teh atau jus jeruk? 🧃"] = "Tea or orange juice? 🧃",
+	["Nikmati pemandangannya ya ☁️"] = "Enjoy the view ☁️",
+	["Terima kasih, sampai jumpa lagi! 👋"] = "Thank you, see you again! 👋",
+	["Siap, Kapten! Pintu ditutup 👍"] = "Ready, Captain! Door closed 👍",
+	["Penumpang siap, kita berangkat! ✈️"] = "Passengers ready, let's go! ✈️",
+	["Roger! 👍"] = "Roger! 👍",
+	["Tenang, saya bantu, Kapten! 👍"] = "Don't worry, I've got it, Captain! 👍",
+	["Mendarat dengan selamat! 🎉"] = "Landed safely! 🎉",
+	["Selamat datang, Kapten! Tekan MULAI kalau siap ✈️"] = "Welcome, Captain! Press START when ready ✈️",
+	["Penerbangan selesai! Pilih pekerjaan Pilot Maskapai di menu Pekerjaan supaya dapat gaji."] = "Flight complete! Choose the Airline Pilot job in the Jobs menu to get paid.",
+	["Kamu di kursi Kapten! Pilih pekerjaan Pilot Maskapai di menu Pekerjaan supaya dapat gaji."] = "You are in the Captain's seat! Choose the Airline Pilot job in the Jobs menu to get paid.",
+	-- papan
+	["LAPANGAN TERBANG DESA"] = "VILLAGE AIRSTRIP",
+	["HANGGAR DESA"] = "VILLAGE HANGAR",
+}
+
+local patterns: { { string } } = {
+	{
+		"Naik tangga pesawat AWAN AIR di {}, lalu duduk di kursi Kapten",
+		"Climb the AWAN AIR stairs at {}, then sit in the Captain's seat",
+	},
+	{
+		"✈️ AWAN AIR 123 • Berangkat dalam {} detik",
+		"✈️ AWAN AIR 123 • Departing in {} seconds",
+	},
+	{
+		"✈️ {} • {} kaki • {} knot • 🔒 Sabuk",
+		"✈️ {} • {} ft • {} knots • 🔒 Seatbelt",
+	},
+	{ "✈️ {} • {} kaki • {} knot", "✈️ {} • {} ft • {} knots" },
+	{ "Penerbangan selesai {} Gaji +{}", "Flight complete {} Pay +{}" },
+	{ "Penerbangan selesai {}", "Flight complete {}" },
+}
+
+return { exact = exact, patterns = patterns }

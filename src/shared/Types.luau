@@ -26,6 +26,10 @@ export type PlayerData = {
 	fashion: FashionData,
 	-- Usaha Kafe (lihat BusinessConfig).
 	business: BusinessData,
+	-- Gadget dari ROBLOCK STORE (lihat ShopConfig, produk dengan field item).
+	gadgets: GadgetData,
+	-- Warna kulit dari Konter Kulit (lihat SkinConfig).
+	skins: SkinData,
 	-- Hadiah login, misi harian/mingguan, dan event (lihat RetentionService).
 	retention: RetentionData?,
 	-- Misi Pemula dan bonus main (lihat OnboardingService).
@@ -57,6 +61,15 @@ export type RetentionData = {
 	eventKey: string,
 	eventProgress: { [string]: number },
 	eventClaimed: { [string]: boolean },
+}
+
+export type GadgetData = {
+	owned: { [string]: boolean }, -- key produk gadget (lihat ShopConfig) -> sudah dibeli
+}
+
+export type SkinData = {
+	owned: { [string]: boolean }, -- id skin (lihat SkinConfig) -> sudah dimiliki
+	active: string, -- id skin yang dipakai, "" = warna asli avatar
 }
 
 export type BusinessData = {
@@ -91,6 +104,8 @@ export type HouseData = {
 	id: number, -- nomor rumah di peta, 0 = belum punya
 	tier: string,
 	boughtAt: number,
+	locked: boolean, -- true = hanya pemilik yang bisa masuk
+	level: number?, -- tingkat upgrade halaman belakang (HouseConfig.UPGRADES), nil/0 = belum
 	paint: { [string]: number }, -- bagian (wall/roof/door) -> indeks warna, 0/nil = asli
 	items: { [string]: string }, -- nomor slot halaman (teks) -> id hiasan
 }

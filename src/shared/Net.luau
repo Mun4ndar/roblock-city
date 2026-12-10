@@ -12,7 +12,8 @@ local Net = {}
 Net.Names = table.freeze({
 	ClaimDailyReward = "ClaimDailyReward", -- RemoteFunction: client -> server, tanpa argumen
 	KlinikMulai = "KlinikMulai", -- RemoteEvent: server -> client, (token, ikon, judul, jumlahKetuk, detik) mulai mini-game periksa
-	KlinikSelesai = "KlinikSelesai", -- RemoteEvent: client -> server, (token, jumlahKetuk)
+	KlinikSelesai = "KlinikSelesai",
+	MaskapaiAksi = "MaskapaiAksi", -- RemoteEvent: client -> server, (aksi: string) tombol kokpit pesawat AWAN AIR -- RemoteEvent: client -> server, (token, jumlahKetuk)
 	Notify = "Notify", -- RemoteEvent: server -> client, (message: string)
 	VehicleBuy = "VehicleBuy", -- RemoteFunction: (vehicleId: string) -> VehicleResult
 	VehicleSpawn = "VehicleSpawn", -- RemoteFunction: (vehicleId: string) -> VehicleResult
@@ -22,6 +23,7 @@ Net.Names = table.freeze({
 	VehicleModPreview = "VehicleModPreview", -- RemoteFunction: ("kategori:pilihan" atau "reset") -> { ok } pratinjau tampilan tanpa biaya
 	ShopPrompt = "ShopPrompt", -- RemoteFunction: (kunci produk atau "vip") -> { ok, message }; Roblox yang menampilkan jendela beli
 	FashionAction = "FashionAction", -- RemoteFunction: ("buy"|"wear", outfitId) -> { ok, message }
+	SkinAction = "SkinAction", -- RemoteFunction: ("wear", skinId; "" = warna asli) -> { ok, message }
 	BusinessAction = "BusinessAction", -- RemoteFunction: ("buy"|"collect"|"serve") -> { ok, message }
 	JobSelect = "JobSelect", -- RemoteFunction: (jobId: string, "" = berhenti) -> JobResult
 	JobStep = "JobStep", -- RemoteFunction: (taskId: number, stepIndex: number) -> JobResult
@@ -34,18 +36,20 @@ Net.Names = table.freeze({
 	HouseItem = "HouseItem", -- RemoteFunction: (yardSlot: number, itemId: string, "" = kosongkan) -> HouseResult
 	HouseDecor = "HouseDecor", -- RemoteFunction: (action: "buy"|"sell"|"place"|"move"|"remove", ...) -> HouseResult (tata isi rumah)
 	HouseGoHome = "HouseGoHome", -- RemoteFunction: () -> HouseResult (pulang ke depan rumah)
+	HouseUpgrade = "HouseUpgrade", -- RemoteFunction: () -> HouseResult (beli tingkat upgrade berikutnya)
+	HouseLock = "HouseLock", -- RemoteFunction: (locked: boolean?) -> HouseResult (kunci/buka rumah)
 	MissionClaim = "MissionClaim", -- RemoteFunction: (missionId: string) -> { ok, message }
 	FarmBuySeed = "FarmBuySeed", -- RemoteFunction: (cropId: string) -> { ok, message } (beli 1 bibit)
 	FarmPlant = "FarmPlant", -- RemoteFunction: (plotIndex: number, cropId: string) -> { ok, message }
 	FarmHarvest = "FarmHarvest", -- RemoteFunction: (plotIndex: number) -> { ok, message }
 	RetentionAction = "RetentionAction", -- RemoteFunction: ("streak"|"mission"|"buy", id) -> { ok, message }
 	OnboardingAction = "OnboardingAction", -- RemoteFunction: ("teleport", idTempat) -> { ok, message }
-	FarmSell = "FarmSell", -- RemoteFunction: () -> { ok, message } (jual semua hasil panen)
 	HotelLiftMenu = "HotelLiftMenu", -- RemoteEvent: server -> client, (lampuSekarang: number) buka pemilih lantai lift
 	HotelLiftGo = "HotelLiftGo", -- RemoteEvent: client -> server, (lantai: number 1..8; 1 = lobi)
 	HotelWake = "HotelWake", -- RemoteEvent: client -> server, tanpa argumen (bangun dari kasur hotel)
 	MasjidAction = "MasjidAction", -- RemoteEvent: client -> server, ("leave") berhenti ikut sholat berjamaah
-	SetLanguage = "SetLanguage", -- RemoteEvent: client -> server, ("id"|"en") simpan pilihan bahasa pemain
+	SetLanguage = "SetLanguage", -- RemoteEvent: client -> server, ("id"|"en")
+	FarmSell = "FarmSell", -- RemoteFunction: () -> { ok, message } (jual semua hasil panen)
 })
 
 local function getFolder(): Folder

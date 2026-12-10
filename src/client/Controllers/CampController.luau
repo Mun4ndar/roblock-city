@@ -4,6 +4,9 @@
 	  * Panel "Warung Kemah" (beli pancing/tenda/mie, jual ikan, pasang tenda) dan panel api unggun/panggangan
 	    (bakar ikan, masak mie, makan). Semua tombol hanya mengirim aksi; server yang memutuskan.
 	  * Tombol besar "TARIK!" muncul saat ikan menggigit (event CampFish dari server).
+	  * "Tas Kemah": panel isi barang kemah (tenda, mie, ikan) dengan tombol Pasang/Bongkar/Masak/Makan. Dibuka
+	    lewat tombol tepi kiri (hanya di sekitar perkemahan) atau dengan mengetuk Tool "Ember Ikan" di hotbar.
+	  * Pratinjau tenda: selama Tool "Tenda" dipegang, petak hijau/merah menunjukkan tempat tenda akan berdiri.
 	  * Gerak gitaris Kak Bagas: duduk memetik gitar lewat Motor6D.Transform lokal (tanpa animasi dari server),
 	    hanya untuk model dalam POSE_DISTANCE dari kamera (hemat HP).
 ]]
@@ -20,6 +23,7 @@ local Format = require(Shared:WaitForChild("Format"))
 local Config = require(Shared:WaitForChild("CampConfig"))
 
 local HudController = require(script.Parent:WaitForChild("HudController"))
+local UiScale = require(script.Parent.Parent:WaitForChild("Util"):WaitForChild("UiScale"))
 local PromptTidyController = require(script.Parent:WaitForChild("PromptTidyController"))
 
 type CampView = Config.CampView
@@ -52,6 +56,8 @@ local fireKind = "unggun"
 local busy = false
 local refreshPanel: () -> ()
 local biteToken = 0
+local bagButton: TextButton
+local preview: Part? = nil
 
 -- ---------------------------------------------------------------- util
 
@@ -287,23 +293,27 @@ local function buildShop(view: CampView)
 	end
 	if view.tent then
 		header("Tendaku")
-		row("⛺ Tenda Kemah", "Pasang di depanmu, di tanah lapang mana saja, atau bongkar.", {
+		row(
+			"⛺ Tenda Kemah",
+			"Ada di hotbar dan Tas Kemah. Pasang di tanah lapang, atau bongkar.",
 			{
-				text = "Pasang",
-				enabled = true,
-				onClick = function()
-					act("place")
-				end,
-			},
-			{
-				text = "Bongkar",
-				color = COLORS.close,
-				enabled = true,
-				onClick = function()
-					act("pack")
-				end,
-			},
-		})
+				{
+					text = "Pasang",
+					enabled = true,
+					onClick = function()
+						act("place")
+					end,
+				},
+				{
+					text = "Bongkar",
+					color = COLORS.close,
+					enabled = true,
+					onClick = function()
+						act("pack")
+					end,
+				},
+			}
+		)
 	end
 end
 
@@ -383,6 +393,100 @@ local function buildFire(view: CampView)
 	end
 end
 
+local function buildBag(view: CampView)
+	titleLabel.Text = "🎒 Tas Kemah"
+	local empty = true
+	if view.tent then
+		empty = false
+		header("Tenda")
+		row("⛺ Tenda Kemah", "Hadap ke tanah lapang, lalu Pasang. Tenda berdiri di depanmu.", {
+			{
+				text = "Pasang",
+				enabled = true,
+				onClick = function()
+					act("place")
+				end,
+			},
+			{
+				text = "Bongkar",
+				color = COLORS.close,
+				enabled = true,
+				onClick = function()
+					act("pack")
+				end,
+			},
+		})
+	end
+	if view.rod ~= "" then
+		empty = false
+		header("Pancing")
+		row(
+			if view.rod == "fiber" then "🎣 Pancing Fiber" else "🎣 Pancing Kayu",
+			"Ke dermaga, lalu tekan Memancing atau pegang pancing di hotbar dan ketuk.",
+			{}
+		)
+	end
+	if view.mie > 0 or view.mieMasak > 0 then
+		empty = false
+		header("Makanan")
+		if view.mie > 0 then
+			row(`🍜 Mie Cup x{view.mie}`, "Masak di dekat api unggun (5 detik).", {
+				{
+					text = "Masak",
+					enabled = true,
+					onClick = function()
+						act("cook")
+					end,
+				},
+			})
+		end
+		if view.mieMasak > 0 then
+			row(`🍜 Mie rebus x{view.mieMasak}`, "Makan: lari lebih cepat sebentar.", {
+				{
+					text = "Makan",
+					enabled = true,
+					onClick = function()
+						act("eat", "mie")
+					end,
+				},
+			})
+		end
+	end
+	local anyFish = false
+	for _, fish in Config.FISH do
+		local raw = view.fish[fish.id] or 0
+		local grilled = view.grilled[fish.id] or 0
+		if raw > 0 or grilled > 0 then
+			if not anyFish then
+				anyFish = true
+				empty = false
+				header("Ember ikan")
+			end
+			if raw > 0 then
+				row(
+					`{fish.icon} {fish.name} x{raw}`,
+					"Bakar di api unggun atau jual ke Kak Sari di Warung Kemah.",
+					{}
+				)
+			end
+			if grilled > 0 then
+				row(`🔥 {fish.name} bakar x{grilled}`, "Makan sekarang, atau jual ke Kak Sari.", {
+					{
+						text = "Makan",
+						enabled = true,
+						onClick = function()
+							act("eat", fish.id)
+						end,
+					},
+				})
+			end
+		end
+	end
+	if empty then
+		note("Tasmu masih kosong. Beli pancing, tenda, atau mie di Warung Kemah ya! 🏕️")
+	end
+end
+
 refreshPanel = function()
 	if mode == nil then
 		return
@@ -391,6 +495,8 @@ refreshPanel = function()
 	local view = getView()
 	if mode == "shop" then
 		buildShop(view)
+	elseif mode == "bag" then
+		buildBag(view)
 	else
 		buildFire(view)
 	end
@@ -441,6 +547,112 @@ local function onFishEvent(state: any, a: any)
 		showWait(nil)
 		PromptTidyController.releaseAll()
 	end
+end
+
+-- ---------------------------------------------------------------- barang di hotbar
+
+local hooked: { [Tool]: boolean } = {}
+
+local function hookTool(child: Instance)
+	if not child:IsA("Tool") or hooked[child] then
+		return
+	end
+	if child:GetAttribute(Config.ATTR_TOOL) ~= "ember" then
+		return
+	end
+	hooked[child] = true
+	child.Activated:Connect(function()
+		openPanel("bag", "🎒 Tas Kemah", nil)
+	end)
+	child.Destroying:Connect(function()
+		hooked[child] = nil
+	end)
+end
+
+local function watchContainer(container: Instance)
+	for _, child in container:GetChildren() do
+		hookTool(child)
+	end
+	container.ChildAdded:Connect(hookTool)
+end
+
+local function heldKind(): string?
+	local character = player.Character
+	local tool = character and character:FindFirstChildOfClass("Tool")
+	if tool then
+		local kind = tool:GetAttribute(Config.ATTR_TOOL)
+		return if type(kind) == "string" then kind else nil
+	end
+	return nil
+end
+
+-- Pratinjau tempat tenda (hanya tampilan; server tetap memeriksa ulang saat memasang).
+local function stepPreview()
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if heldKind() ~= "tenda" or root == nil or not root:IsA("BasePart") then
+		if preview then
+			preview.Parent = nil
+		end
+		return
+	end
+	local ignore: { Instance } = {}
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(ignore, p.Character)
+		end
+	end
+	for _, name in { "TendaPemain", "NpcKemah" } do
+		local folder = Workspace:FindFirstChild(name)
+		if folder then
+			table.insert(ignore, folder)
+		end
+	end
+	if preview == nil then
+		local p = Instance.new("Part")
+		p.Name = "PratinjauTenda"
+		p.Anchored = true
+		p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = false, false, false, false
+		p.Material = Enum.Material.Neon
+		p.Transparency = 0.55
+		p.Size = Vector3.new(12, 0.3, 10)
+		preview = p
+	end
+	local part = preview :: Part
+	table.insert(ignore, part)
+	local hit, flat = Config.tentGround(root.CFrame, ignore)
+	if hit == nil then
+		part.Parent = nil
+		return
+	end
+	local ok = hit.Material ~= Enum.Material.Water
+		and hit.Normal.Y >= 0.85
+		and math.abs(hit.Position.Y - root.Position.Y) <= 9
+	if ok then
+		local overlap = OverlapParams.new()
+		overlap.FilterType = Enum.RaycastFilterType.Exclude
+		overlap.FilterDescendantsInstances = ignore
+		for _, other in
+			Workspace:GetPartBoundsInBox(
+				CFrame.new(hit.Position + Vector3.new(0, 0.8 + Config.TENT_CLEAR.Y / 2, 0)),
+				Config.TENT_CLEAR,
+				overlap
+			)
+		do
+			if
+				other.CanCollide
+				and other ~= hit.Instance
+				and not other:IsA("Terrain")
+				and other.Size.Y > 0.6
+			then
+				ok = false
+				break
+			end
+		end
+	end
+	part.Color = if ok then rgb(90, 220, 110) else rgb(235, 80, 70)
+	part.CFrame = CFrame.lookAt(hit.Position, hit.Position - flat) + Vector3.new(0, 0.2, 0)
+	part.Parent = Workspace.CurrentCamera
 end
 
 -- ---------------------------------------------------------------- gitaris
@@ -612,6 +824,26 @@ local function buildGui()
 	})
 	waitLabel.Parent = gui
 
+	-- tombol Tas Kemah di tepi kiri (urutan 3, di bawah Rumah); hanya tampil di sekitar perkemahan
+	bagButton = button({
+		Name = "TasKemah",
+		Size = UDim2.fromOffset(132, 42),
+		TextSize = 17,
+		Text = "🎒 Tas Kemah",
+		BackgroundColor3 = rgb(196, 128, 64),
+		Visible = false,
+	})
+	corner(bagButton, 12)
+	UiScale.sideButton(bagButton, 3)
+	bagButton.Parent = gui
+	bagButton.Activated:Connect(function()
+		if mode == "bag" then
+			closePanel()
+		else
+			openPanel("bag", "🎒 Tas Kemah", nil)
+		end
+	end)
+
 	local function rescale()
 		local camera = Workspace.CurrentCamera
 		if camera then
@@ -643,12 +875,43 @@ function CampController.start()
 		end
 	end)
 	-- tutup panel bila pemain menjauh dari lapak / api
+	local backpack = player:WaitForChild("Backpack", 10)
+	if backpack then
+		watchContainer(backpack)
+	end
+	player.ChildAdded:Connect(function(child)
+		if child:IsA("Backpack") then
+			watchContainer(child)
+		end
+	end)
+	if player.Character then
+		watchContainer(player.Character)
+	end
+	player.CharacterAdded:Connect(watchContainer)
+	RunService.RenderStepped:Connect(stepPreview)
 	task.spawn(function()
 		while true do
 			task.wait(1)
-			if mode then
-				local character = player.Character
-				local root = character and character:FindFirstChild("HumanoidRootPart")
+			-- tombol Tas Kemah hanya di sekitar perkemahan
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			local nearCamp = false
+			if root and root:IsA("BasePart") then
+				for _, part in CollectionService:GetTagged(Config.TAG_CENTER) do
+					if
+						part:IsA("BasePart")
+						and (part.Position - root.Position).Magnitude <= Config.BAG_RANGE
+					then
+						nearCamp = true
+						break
+					end
+				end
+			end
+			bagButton.Visible = nearCamp
+			if mode == "bag" and not nearCamp and heldKind() ~= "ember" then
+				closePanel()
+			end
+			if mode and mode ~= "bag" then
 				local tag = if mode == "shop" then Config.TAG_VENDOR else Config.TAG_FIRE
 				local near = false
 				if root and root:IsA("BasePart") then

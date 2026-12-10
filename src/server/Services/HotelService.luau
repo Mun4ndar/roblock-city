@@ -332,6 +332,11 @@ local function sleep(player: Player, bed: BasePart, prompt: ProximityPrompt)
 	EconomyService.notify(player, "Selamat tidur! Tekan Bangun kalau sudah cukup istirahat.")
 end
 
+-- Dipakai juga oleh kasur di rumah pemain (HouseService: pelat bertag HotelBed di ruang dalam).
+function HotelService.wake(player: Player, silent: boolean?)
+	wake(player, silent)
+end
+
 local function registerBed(bed: Instance)
 	if not bed:IsA("BasePart") then
 		return

@@ -4,11 +4,14 @@
 
 	Masalah lama: ranjang, Meja Dokter, troli obat, dan apotek berdesakan di sudut timur ruang tunggu, dan Apoteker
 	berdiri hanya ~6 stud dari Meja Dokter. Skrip ini:
-	  * memotong ranjang, Meja Dokter, dan troli obat dari mesh perabot gabungan (PerabotBaru, satu MeshPart per
-	    bahan) dengan GeometryService:SubtractAsync; apotek, ruang tunggu, dan pendaftaran tetap.
+	  * mengganti mesh perabot gabungan (PerabotBaru, satu MeshPart per bahan) dengan versi tata ulang dari Blender
+	    (tools/blender/rs_tata_ulang.py -> assets/blender/interior_rs_tata_ulang.fbx -> aset Model 93779487266452,
+	    templat ServerStorage.InteriorRSTataUlangMentah): ruang tunggu, pendaftaran, dan apotek tetap; ranjang,
+	    Meja Dokter, dan troli lama dibuang. JANGAN pakai GeometryService untuk ini: hasil CSG dari MeshPart
+	    hanya ada di memori Studio dan hilang setelah Publish (ruangan jadi kosong di HP, 2026-12-02).
 	  * membuka dinding timur lama (z 154..176) ke sayap baru "Ruang Dokter" (x 74..110, Folder SayapDokter):
-	    3 ranjang bertirai kaca, Meja Dokter + kursi periksa + troli obat (potongan mesh asli lewat IntersectAsync,
-	    digeser), lampu redup, papan "PANDUAN DOKTER".
+	    3 ranjang bertirai, Meja Dokter + kursi periksa + troli obat (semuanya ada di mesh tata ulang yang sama),
+	    lampu redup, papan "PANDUAN DOKTER".
 	  * Apoteker tetap di apotek (x ~64), Meja Dokter kini di x ~92: Apoteker berjalan ~35 stud mengantar obat.
 	Koordinat dipakai juga oleh src/server/Services/ClinicService.luau (BEDS, DESK_*, PHARMACIST_*).
 
@@ -17,7 +20,6 @@
 	dipulihkan dulu setiap dijalankan.
 ]]
 
-local GeometryService = game:GetService("GeometryService")
 local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -25,26 +27,19 @@ local rgb = Color3.fromRGB
 local BACKUP_NAME = "RumahSakitSebelumTataUlang"
 local WING = "SayapDokter"
 
--- geser potongan mesh asli ke sayap baru
-local DESK_OFFSET = Vector3.new(34, 0, 6) -- Meja Dokter (58, 173) -> (92, 179)
-local CART_OFFSET = Vector3.new(31, 0, 7) -- troli obat (~53, 175) -> (~84, 182)
-local BED_X = { 80, 92, 104 } -- mesh ranjang timur asli berpusat di x 63, z 166 -> z 162
-local BED_SOURCE_X = 63
+local TEMPLATE_NAME = "InteriorRSTataUlangMentah"
+local TEMPLATE_ASSET = 93779487266452
+-- mesh Blender diimpor di sekitar titik asal; dunia = PLACE * CFrame bagian (sama dengan mesh asli: diputar pi)
+local PLACE = CFrame.new(40, 2000, 176) * CFrame.Angles(0, math.pi, 0)
+local DESK_OFFSET = Vector3.new(34, 0, 6) -- kursi periksa (model terpisah) ikut Meja Dokter
+local BED_X = { 80, 92, 104 } -- ranjang di mesh tata ulang (z 162), untuk collider
 local BED_DZ = -4
 
--- kotak potong (dunia): semua yang di sini dihapus dari mesh lama
+-- area perabot lama yang dibuang (dipakai untuk menyimpan collider tak terlihatnya)
 local CUTS = {
 	{ min = Vector3.new(49.6, 1999, 154), max = Vector3.new(68.4, 2016, 172.6) },
 	{ min = Vector3.new(49.6, 1999, 172.6), max = Vector3.new(61.2, 2016, 177.2) },
 }
-
-local function box(minV: Vector3, maxV: Vector3): Part
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.Size = maxV - minV
-	p.CFrame = CFrame.new((minV + maxV) / 2)
-	return p
-end
 
 local function inBox(position: Vector3, minV: Vector3, maxV: Vector3): boolean
 	return position.X >= minV.X
@@ -77,48 +72,6 @@ local function P(
 	p.CastShadow = false
 	p.Parent = parent
 	return p
-end
-
-local function finishMesh(result: BasePart, template: BasePart)
-	result.Name = template.Name
-	result.Anchored = true
-	result.CanCollide = false
-	result.CanQuery = false
-	result.CanTouch = false
-	result.CastShadow = template.CastShadow
-	result.Color = template.Color
-	result.Material = template.Material
-	result.Transparency = template.Transparency
-	result.Reflectance = template.Reflectance
-end
-
-local CSG_OPTIONS = {
-	CollisionFidelity = Enum.CollisionFidelity.Box,
-	RenderFidelity = Enum.RenderFidelity.Precise,
-	SplitApart = false,
-}
-
--- potongan mesh asli di dalam kotak, digeser offset (satu bagian per bahan)
-local function piece(
-	meshes: { BasePart },
-	minV: Vector3,
-	maxV: Vector3,
-	offset: Vector3,
-	parent: Instance
-)
-	for _, mesh in meshes do
-		local cutter = box(minV, maxV)
-		local ok, result = pcall(function()
-			return GeometryService:IntersectAsync(mesh, { cutter }, CSG_OPTIONS)
-		end)
-		cutter:Destroy()
-		if ok and result and result[1] and result[1].Size.Magnitude > 0.05 then
-			local part = result[1] :: BasePart
-			finishMesh(part, mesh)
-			part.CFrame = part.CFrame + offset
-			part.Parent = parent
-		end
-	end
 end
 
 local function sign(
@@ -244,38 +197,41 @@ return function()
 		end
 	end
 	local colliderBackup = (backup :: Folder).Collider :: Folder
-	local originals: { BasePart } = {}
-	for _, mesh in ((backup :: Folder).PerabotBaru :: Model):GetChildren() do
-		if mesh:IsA("BasePart") then
-			table.insert(originals, mesh)
-		end
-	end
 
-	-- 2. buang ranjang, Meja Dokter, troli dari mesh gabungan
+	-- 2. ganti mesh perabot dengan versi tata ulang (warna/bahan dari mesh asli bernama sama)
+	local template = ServerStorage:FindFirstChild(TEMPLATE_NAME)
+	if template == nil then
+		local loaded = game:GetService("InsertService"):LoadAsset(TEMPLATE_ASSET)
+		loaded.Name = TEMPLATE_NAME
+		loaded.Parent = ServerStorage
+		template = loaded
+	end
 	local furniture = hospital.PerabotBaru :: Model
+	local originalFurniture = (backup :: Folder).PerabotBaru :: Model
 	for _, mesh in furniture:GetChildren() do
-		if not mesh:IsA("BasePart") then
+		mesh:Destroy()
+	end
+	for _, source in (template :: Instance):GetDescendants() do
+		if not source:IsA("MeshPart") then
 			continue
 		end
-		local cutters = {}
-		for _, c in CUTS do
-			table.insert(cutters, box(c.min, c.max))
+		local part = source:Clone()
+		part:ClearAllChildren()
+		part.CFrame = PLACE * source.CFrame
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		local ref = originalFurniture:FindFirstChild(source.Name) :: MeshPart?
+		if ref then
+			part.Color = ref.Color
+			part.Material = ref.Material
+			part.MaterialVariant = ref.MaterialVariant
+			part.Transparency = ref.Transparency
+			part.Reflectance = ref.Reflectance
+			part.CastShadow = ref.CastShadow
 		end
-		local ok, result = pcall(function()
-			return GeometryService:SubtractAsync(mesh, cutters, CSG_OPTIONS)
-		end)
-		for _, c in cutters do
-			c:Destroy()
-		end
-		if ok and result and result[1] then
-			local part = result[1] :: BasePart
-			finishMesh(part, mesh)
-			part.Parent = furniture
-			mesh:Destroy()
-		else
-			warn("[TataUlangRS] gagal memotong " .. mesh.Name .. ": " .. tostring(result))
-		end
-		task.wait()
+		part.Parent = furniture
 	end
 	-- collider tak terlihat lama di area potong ikut disimpan lalu dihapus
 	for _, part in hospital:GetChildren() do
@@ -396,27 +352,8 @@ return function()
 		end
 	end
 
-	-- 4. perabot dari potongan mesh asli
-	local furnitureWing = Instance.new("Model")
-	furnitureWing.Name = "PerabotRuangDokter"
-	furnitureWing.Parent = wing
+	-- 4. collider ranjang (mesh tidak bertabrakan)
 	for _, x in BED_X do
-		local offset = Vector3.new(x - BED_SOURCE_X, 0, BED_DZ)
-		-- tirai kaca (sisi barat) + ranjang + tiang infus
-		piece(
-			originals,
-			Vector3.new(59.4, 1999, 158.9),
-			Vector3.new(68.2, 2016, 171.3),
-			offset,
-			furnitureWing
-		)
-		piece(
-			originals,
-			Vector3.new(66.2, 1999, 157.4),
-			Vector3.new(68.2, 2016, 158.9),
-			offset,
-			furnitureWing
-		)
 		local bedCollider = P(
 			wing,
 			"RanjangCollider",
@@ -427,22 +364,7 @@ return function()
 			true
 		)
 		bedCollider.Transparency = 1
-		task.wait()
 	end
-	piece(
-		originals,
-		Vector3.new(55.5, 1999, 171.4),
-		Vector3.new(61.2, 2016, 177.2),
-		DESK_OFFSET,
-		furnitureWing
-	)
-	piece(
-		originals,
-		Vector3.new(49.6, 1999, 172.6),
-		Vector3.new(55.5, 2016, 177.2),
-		CART_OFFSET,
-		furnitureWing
-	)
 	-- kursi periksa (model terpisah) ikut digeser bersama meja
 	local chair = hospital:FindFirstChild("KursiPeriksa") :: Model?
 	if chair then
@@ -470,16 +392,7 @@ return function()
 	)
 	cartCollider.Transparency = 1
 
-	-- 5. tanaman (potongan mesh pot asli di (63.7, 156.6)) dan papan panduan
-	for _, at in { Vector3.new(77, 0, 195), Vector3.new(107, 0, 195), Vector3.new(52.5, 0, 156.6) } do
-		piece(
-			originals,
-			Vector3.new(61.2, 1999, 154.3),
-			Vector3.new(66.2, 2009, 158.85),
-			Vector3.new(at.X - 63.7, 0, at.Z - 156.6),
-			furnitureWing
-		)
-	end
+	-- 5. papan panduan
 	guideBoard(wing)
 
 	hospital:SetAttribute("TataUlang", 1)

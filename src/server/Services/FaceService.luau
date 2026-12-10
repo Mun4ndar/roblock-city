@@ -6,7 +6,6 @@
 	Berlaku juga untuk NPC yang dibuat belakangan (staf Balai Kota, resor, templat yang di-clone).
 ]]
 
-local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
@@ -55,6 +54,22 @@ local function addFace(head: BasePart)
 	gui.Parent = head
 end
 
+-- Senyum ramah lewat FaceControls (sudut bibir naik, pipi sedikit terangkat).
+local SMILE: { [string]: number } = {
+	LeftLipCornerPuller = 0.85,
+	RightLipCornerPuller = 0.85,
+	LeftCheekRaiser = 0.45,
+	RightCheekRaiser = 0.45,
+}
+
+local function smile(controls: FaceControls)
+	for property, value in SMILE do
+		pcall(function()
+			(controls :: any)[property] = value
+		end)
+	end
+end
+
 local function consider(head: Instance)
 	if head.Name ~= "Head" or not head:IsA("BasePart") then
 		return
@@ -66,11 +81,20 @@ local function consider(head: Instance)
 	if Players:GetPlayerFromCharacter(model) then
 		return
 	end
-	if head:FindFirstChild("Wajah") or head:FindFirstChildWhichIsA("Decal") then
+	if model:GetAttribute("TanpaWajah") then
 		return
 	end
-	-- jangan gambar wajah di model yang sengaja tanpa wajah atau yang sedang dalam templat tak terlihat
-	if model:GetAttribute("TanpaWajah") then
+	-- kepala dinamis (avatar modern berFaceControls): wajah aslinya dibuat tersenyum, tanpa gambar tambahan
+	local controls = head:FindFirstChildOfClass("FaceControls")
+	if controls then
+		smile(controls)
+		local drawn = head:FindFirstChild("Wajah")
+		if drawn then
+			drawn:Destroy()
+		end
+		return
+	end
+	if head:FindFirstChild("Wajah") or head:FindFirstChildWhichIsA("Decal") then
 		return
 	end
 	addFace(head)
@@ -91,15 +115,13 @@ function FaceService.start()
 			task.defer(consider, d)
 		end
 	end)
-	-- NPC dibuat belakangan lewat CreateHumanoidModelFromDescription lalu diberi Parent: tertangani DescendantAdded.
-	-- Sapu ulang berkala untuk kepala yang Humanoid-nya masuk terlambat.
+	-- sapu ulang berkala untuk kepala yang Humanoid-nya masuk terlambat
 	task.spawn(function()
 		while true do
 			task.wait(20)
 			scan(Workspace)
 		end
 	end)
-	local _ = CollectionService
 end
 
 return FaceService

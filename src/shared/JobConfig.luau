@@ -191,8 +191,10 @@ JobConfig.PLACES = {
 	bandara = place("Terminal Bandara", -975, 0.4, 392),
 	parkirBandara = place("Parkir Bandara", -990, 0.3, 299, 90),
 	parkirBandaraTimur = place("Parkir Bandara Timur", -900, 0.3, 284),
-	papanPilot = place("Landasan Bandara", -1262, 0.4, 811),
-	landasan = place("Landasan Bandara", -1010, 0.4, 844),
+	gerbangMaskapai = place("Gerbang 2 Bandara", -1040, 1, 540),
+	-- Lapangan Terbang Desa (map/BuildLapanganDesa): pesawat kecil pekerjaan Pilot
+	papanPilot = place("Lapangan Terbang Desa", -1404, 0.4, 375),
+	landasan = place("Lapangan Terbang Desa", -1430, 0.4, 450),
 	-- Countryside
 	lumbung = place("Lumbung", -830, 0, 129),
 	kincirAngin = place("Kincir Angin", -960, 0, 164),
@@ -571,8 +573,8 @@ JobConfig.LIST = {
 		name = "Pilot",
 		icon = "✈️",
 		color = Color3.fromRGB(70, 150, 230),
-		description = "Terbangkan pesawat wisata keliling Kota ROBLOCK. Ambil pesawat di papan Pilot di tepi landasan bandara.",
-		workplace = "Landasan Bandara",
+		description = "Terbangkan pesawat wisata keliling Kota ROBLOCK. Ambil pesawat di papan Pilot di Lapangan Terbang Desa.",
+		workplace = "Lapangan Terbang Desa",
 		uniform = {
 			hat = "peaked",
 			hatColor = Color3.fromRGB(250, 250, 250),
@@ -651,6 +653,40 @@ JobConfig.LIST = {
 						hold = 0,
 						fly = 300,
 						landed = true,
+					},
+				},
+			},
+		},
+	},
+	{
+		id = "maskapai",
+		name = "Pilot Maskapai",
+		icon = "🛫",
+		color = Color3.fromRGB(0, 150, 150),
+		description = "Terbangkan pesawat besar AWAN AIR dari Gerbang 2 Bandara. Duduk di kursi Kapten, ikuti aba-aba ATC dan peringatan kokpit, lalu antar penumpang mendarat dengan selamat.",
+		workplace = "Gerbang 2 Bandara",
+		uniform = {
+			hat = "peaked",
+			hatColor = Color3.fromRGB(250, 250, 250),
+			vest = Color3.fromRGB(20, 45, 95),
+			trim = Color3.fromRGB(240, 196, 80),
+			badge = Color3.fromRGB(240, 196, 80),
+		},
+		tasks = {
+			{
+				-- Hanya penunjuk jalan ke pesawat: saat pemain dekat pesawat, AirlineService menyembunyikan
+				-- tugas ini (JobService.setClinicMode) dan gaji dibayar setelah mendarat (payExternal).
+				id = "terbang",
+				title = "Penerbangan AWAN AIR",
+				weight = 1,
+				basePay = 5,
+				payPerStud = 0,
+				steps = {
+					{
+						place = "gerbangMaskapai",
+						action = "Naik pesawat",
+						text = "Naik tangga pesawat AWAN AIR di {tempat}, lalu duduk di kursi Kapten",
+						hold = 2,
 					},
 				},
 			},

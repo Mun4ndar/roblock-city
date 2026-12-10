@@ -138,7 +138,7 @@ local function buildLabels(
 	tag.Adornee = head
 	tag.Size = UDim2.fromOffset(150, 38)
 	tag.StudsOffset = Vector3.new(0, 1.7 * s + 0.4, 0)
-	tag.MaxDistance = 26
+	tag.MaxDistance = 16
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1

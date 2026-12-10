@@ -20,10 +20,13 @@ local DragConfig = require(Shared:WaitForChild("DragConfig"))
 local VehicleConfig = require(Shared:WaitForChild("VehicleConfig"))
 local ModConfig = require(Shared:WaitForChild("VehicleModConfig"))
 local SocialConfig = require(Shared:WaitForChild("SocialConfig"))
+local UniformClothing = require(Shared:WaitForChild("UniformClothing"))
+local VehicleBuilder = require(Shared:WaitForChild("VehicleBuilder"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local EconomyService = require(script.Parent:WaitForChild("EconomyService"))
 local SocialService = require(script.Parent:WaitForChild("SocialService"))
+local VehicleModService = require(script.Parent:WaitForChild("VehicleModService"))
 
 local DragService = {}
 
@@ -62,7 +65,32 @@ type Bot = {
 	start: CFrame, -- CFrame akar saat bagian depan mobil tepat di belakang garis start
 	et: number,
 	goAt: number?,
+	driver: Gaul?,
+	won: boolean,
+	parked: GaulCar?,
 }
+-- Mobil modifikasi milik anak tongkrongan (DragConfig.GAUL_CARS), diparkir dekat paddock.
+type GaulCar = {
+	id: string,
+	owner: string,
+	model: Model,
+	def: VehicleConfig.VehicleDef,
+	parent: Instance,
+	away: boolean,
+}
+local gaulCars: { GaulCar } = {}
+-- Anak tongkrongan (DragConfig.GAUL): nongkrong di plaza, dan jadi pembalap rival.
+type Gaul = {
+	name: string,
+	model: Model,
+	root: BasePart,
+	home: CFrame,
+	tracks: { [string]: AnimationTrack },
+	idle: string,
+	say: (string) -> (),
+	racing: boolean,
+}
+local gaul: { Gaul } = {}
 local bot: Bot? = nil
 local botConnection: RBXScriptConnection? = nil
 local cheerTracks: { AnimationTrack } = {}
@@ -277,12 +305,356 @@ local function cheer()
 	end
 end
 
+-- ---------------------------------------------------------------- anak tongkrongan gaul
+
+local function gaulPlay(g: Gaul, name: string)
+	for key, track in g.tracks do
+		if key ~= name and track.IsPlaying then
+			track:Stop(0.2)
+		end
+	end
+	local track = g.tracks[name]
+	if track and not track.IsPlaying then
+		track:Play(0.2)
+	end
+end
+
+-- Pulang ke tempat nongkrong setelah balapan (bersorak sebentar kalau menang).
+local function gaulHome(g: Gaul, won: boolean)
+	g.racing = false
+	if g.root.Parent == nil then
+		return
+	end
+	g.root.CFrame = g.home
+	if won then
+		gaulPlay(g, "sorak")
+		task.delay(4, function()
+			if not g.racing then
+				gaulPlay(g, g.idle)
+			end
+		end)
+	else
+		gaulPlay(g, g.idle)
+	end
+end
+
+local function gaulPart(
+	head: BasePart,
+	name: string,
+	size: Vector3,
+	offset: CFrame,
+	color: Color3
+): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.Color = color
+	p.Material = Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.Massless = true
+	p.CastShadow = false
+	p.CFrame = head.CFrame * offset
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = head
+	weld.Part1 = p
+	weld.Parent = p
+	p.Parent = head.Parent
+	return p
+end
+
+local function gaulBubble(head: BasePart, name: string): (string) -> ()
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Sapaan"
+	gui.Adornee = head
+	gui.Size = UDim2.fromOffset(230, 60)
+	gui.StudsOffset = Vector3.new(0, 3.4, 0)
+	gui.MaxDistance = 60
+	gui.AlwaysOnTop = true
+	gui.Enabled = false
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.fromScale(1, 1)
+	frame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	frame.BackgroundTransparency = 0.05
+	frame.BorderSizePixel = 0
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 14)
+	corner.Parent = frame
+	local nameLabel = Instance.new("TextLabel")
+	nameLabel.Size = UDim2.new(1, -16, 0, 16)
+	nameLabel.Position = UDim2.fromOffset(8, 3)
+	nameLabel.BackgroundTransparency = 1
+	nameLabel.Font = Enum.Font.FredokaOne
+	nameLabel.TextSize = 13
+	nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+	nameLabel.TextColor3 = Color3.fromRGB(214, 90, 30)
+	nameLabel.Text = name
+	nameLabel:SetAttribute("NoLoc", true)
+	nameLabel.Parent = frame
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(1, -16, 1, -24)
+	label.Position = UDim2.fromOffset(8, 20)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = Color3.fromRGB(40, 60, 80)
+	label.Text = ""
+	label.Parent = frame
+	frame.Parent = gui
+	gui.Parent = head
+	local token = 0
+	return function(text: string)
+		token += 1
+		local mine = token
+		label.Text = text
+		gui.Enabled = true
+		task.delay(4, function()
+			if mine == token then
+				gui.Enabled = false
+			end
+		end)
+	end
+end
+
+local function buildGaul()
+	local map = Workspace:FindFirstChild("Map")
+	local arena = if map then map:FindFirstChild("ArenaDrag") else nil
+	if arena == nil then
+		return
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "AnakTongkrongan"
+	folder.Parent = arena
+	local skins = {
+		Color3.fromRGB(255, 214, 170),
+		Color3.fromRGB(234, 184, 146),
+		Color3.fromRGB(196, 140, 100),
+	}
+	for index, spec: any in DragConfig.GAUL :: { any } do
+		local description = Instance.new("HumanoidDescription")
+		local skin = skins[(index - 1) % #skins + 1]
+		description.HeadColor = skin
+		description.LeftArmColor = skin
+		description.RightArmColor = skin
+		description.TorsoColor = skin
+		description.LeftLegColor = skin
+		description.RightLegColor = skin
+		description.HeightScale = if spec.woman then 0.95 else 1
+		local ok, model = pcall(function(): Model
+			return Players:CreateHumanoidModelFromDescription(description, Enum.HumanoidRigType.R15)
+		end)
+		if not ok or typeof(model) ~= "Instance" then
+			continue
+		end
+		local humanoid = model:FindFirstChildOfClass("Humanoid")
+		local root = model:FindFirstChild("HumanoidRootPart")
+		local head = model:FindFirstChild("Head")
+		if
+			humanoid == nil
+			or root == nil
+			or head == nil
+			or not root:IsA("BasePart")
+			or not head:IsA("BasePart")
+		then
+			model:Destroy()
+			continue
+		end
+		model.Name = spec.name
+		-- pakaian: atribut Seragam diisi supaya NpcOutfitService tidak menimpanya
+		local clothing = (UniformClothing :: any)[spec.outfit]
+		if clothing then
+			local shirt = Instance.new("Shirt")
+			shirt.Name = "SeragamBaju"
+			shirt.ShirtTemplate = clothing.shirt
+			shirt.Parent = model
+			local pants = Instance.new("Pants")
+			pants.Name = "SeragamCelana"
+			pants.PantsTemplate = clothing.pants
+			pants.Parent = model
+		end
+		model:SetAttribute("Seragam", spec.outfit)
+		humanoid.DisplayName = spec.name
+		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
+		humanoid.NameDisplayDistance = 45
+		humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+		humanoid:SetStateEnabled(Enum.HumanoidStateType.Dead, false)
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CanCollide = false
+				d.CanTouch = false
+			elseif d:IsA("BaseScript") then
+				d:Destroy()
+			end
+		end
+		local home = CFrame.new(spec.x, 0.4 + humanoid.HipHeight + root.Size.Y / 2, spec.z)
+			* CFrame.Angles(0, math.rad(-spec.yaw), 0)
+		model:PivotTo(home)
+		root.Anchored = true
+		-- aksesori gaul dari part sederhana (tanpa aset luar)
+		local h = head.Size.Y
+		if spec.cap then
+			gaulPart(
+				head,
+				"Topi",
+				Vector3.new(h * 1.12, h * 0.5, h * 1.12),
+				CFrame.new(0, h * 0.36, 0),
+				spec.cap
+			)
+			-- lidah topi di belakang: gaya snapback terbalik
+			gaulPart(
+				head,
+				"LidahTopi",
+				Vector3.new(h * 0.86, h * 0.08, h * 0.5),
+				CFrame.new(0, h * 0.2, h * 0.72),
+				spec.cap
+			)
+		elseif spec.hair then
+			gaulPart(
+				head,
+				"Rambut",
+				Vector3.new(h * 1.14, h * 0.46, h * 1.14),
+				CFrame.new(0, h * 0.4, 0.02),
+				spec.hair
+			)
+			gaulPart(
+				head,
+				"RambutBelakang",
+				Vector3.new(h * 1.14, h * (if spec.woman then 0.9 else 0.4), h * 0.3),
+				CFrame.new(0, if spec.woman then -h * 0.1 else h * 0.1, h * 0.5),
+				spec.hair
+			)
+		end
+		if spec.glasses then
+			gaulPart(
+				head,
+				"Kacamata",
+				Vector3.new(h * 0.98, h * 0.2, h * 0.08),
+				CFrame.new(0, h * 0.08, -h * 0.52),
+				Color3.fromRGB(16, 16, 20)
+			)
+		end
+		if spec.headphone then
+			gaulPart(
+				head,
+				"Headphone",
+				Vector3.new(h * 1.3, h * 0.12, h * 0.9),
+				CFrame.new(0, -h * 0.62, 0.05),
+				spec.headphone
+			)
+		end
+		local animator = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator")
+		animator.Parent = humanoid
+		model.Parent = folder
+		local tracks: { [string]: AnimationTrack } = {}
+		for key, id in DragConfig.GAUL_ANIMS :: { [string]: string } do
+			local animation = Instance.new("Animation")
+			animation.AnimationId = id
+			local okTrack, track = pcall(function(): AnimationTrack
+				return animator:LoadAnimation(animation)
+			end)
+			if okTrack then
+				track.Looped = true
+				track.Priority = if key == "santai"
+					then Enum.AnimationPriority.Idle
+					else Enum.AnimationPriority.Action
+				tracks[key] = track
+			end
+		end
+		local say = gaulBubble(head, spec.name)
+		local entry: Gaul = {
+			name = spec.name,
+			model = model,
+			root = root,
+			home = home,
+			tracks = tracks,
+			idle = spec.anim,
+			say = say,
+			racing = false,
+		}
+		table.insert(gaul, entry)
+		gaulPlay(entry, entry.idle)
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "Sapa"
+		prompt.ActionText = "Sapa"
+		prompt.ObjectText = spec.name
+		prompt.HoldDuration = 0
+		prompt.MaxActivationDistance = 9
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = root
+		prompt.Triggered:Connect(function()
+			if not entry.racing then
+				say(DragConfig.GAUL_LINES[math.random(#DragConfig.GAUL_LINES)])
+				gaulPlay(entry, "sapa")
+				task.delay(2.5, function()
+					if not entry.racing then
+						gaulPlay(entry, entry.idle)
+					end
+				end)
+			end
+		end)
+		task.wait(0.1)
+	end
+end
+
+local function buildGaulCars()
+	local map = Workspace:FindFirstChild("Map")
+	local arena = if map then map:FindFirstChild("ArenaDrag") else nil
+	if arena == nil then
+		return
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "MobilTongkrongan"
+	folder.Parent = arena
+	for _, spec: any in DragConfig.GAUL_CARS :: { any } do
+		local def = VehicleConfig.get(spec.id)
+		if def == nil then
+			continue
+		end
+		local ok, err = pcall(function()
+			local model = VehicleBuilder.build(def, { static = true })
+			model.Name = "Mobil" .. spec.owner
+			model:PivotTo(CFrame.new(spec.x, 0.4, spec.z) * CFrame.Angles(0, math.rad(spec.yaw), 0))
+			model.Parent = folder
+			VehicleModService.apply(model, def, spec.mods)
+			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") then
+					d.Anchored = true
+				end
+			end
+			table.insert(gaulCars, {
+				id = spec.id,
+				owner = spec.owner,
+				model = model,
+				def = def,
+				parent = folder,
+				away = false,
+			})
+		end)
+		if not ok then
+			warn("[Drag] mobil tongkrongan gagal: " .. tostring(err))
+		end
+		task.wait(0.1)
+	end
+end
+
 local function removeBot()
 	if botConnection then
 		botConnection:Disconnect()
 		botConnection = nil
 	end
 	if bot then
+		local driver = bot.driver
+		if driver then
+			gaulHome(driver, bot.won)
+		end
+		local parked = bot.parked
+		if parked then
+			parked.away = false
+			parked.model.Parent = parked.parent -- mobil kembali ke tempat parkirnya
+		end
 		bot.model:Destroy()
 		bot = nil
 	end
@@ -307,7 +679,7 @@ end
 local function botLabel(parent: BasePart, name: string)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "NamaRival"
-	gui.Size = UDim2.fromOffset(160, 32)
+	gui.Size = UDim2.fromScale(6, 1.2) -- ukuran dalam stud: mengecil saat jauh
 	gui.StudsOffsetWorldSpace = Vector3.new(0, 7, 0)
 	gui.MaxDistance = 260
 	gui.LightInfluence = 0
@@ -329,50 +701,73 @@ end
 -- Menyiapkan mobil rival di jalur `lane` dengan waktu tempuh yang setara mobil pemain `opponent`.
 local function spawnBot(opponent: Racer, lane: number)
 	removeBot()
-	local displays = Workspace:FindFirstChild("DealerDisplays")
-	if displays == nil then
+	-- rival = salah satu anak tongkrongan yang mobilnya sedang terparkir dan orangnya sedang nongkrong
+	local options: { { car: GaulCar, driver: Gaul } } = {}
+	for _, car in gaulCars do
+		if not car.away then
+			for _, g in gaul do
+				if g.name == car.owner and not g.racing and g.root.Parent then
+					table.insert(options, { car = car, driver = g })
+				end
+			end
+		end
+	end
+	if #options == 0 then
 		return
 	end
-	local carId = DragConfig.BOT_CARS[math.random(#DragConfig.BOT_CARS)]
-	local source = displays:FindFirstChild("Display_" .. carId)
-	local def = VehicleConfig.get(carId)
-	if source == nil or not source:IsA("Model") or def == nil then
-		return
-	end
-	local model = source:Clone()
+	local pick = options[math.random(#options)]
+	local def = pick.car.def
+	local driver: Gaul? = pick.driver
+	local model = pick.car.model:Clone()
 	local root = model:FindFirstChild("Chassis")
 	if root == nil or not root:IsA("BasePart") then
 		model:Destroy()
 		return
 	end
+	-- mobil menghadap +X; pivot model = titik tanah di bawah mobil
+	local half = def.body.length / 2
+	local ground = Vector3.new(-half - 1, 0.4, DragConfig.laneZ(lane))
+	local pivot = CFrame.lookAt(ground, ground + Vector3.xAxis)
+	model.Name = "RivalDrag"
+	model.Parent = Workspace
+	model:PivotTo(pivot)
+	-- Semua bagian dilas ke sasis SETELAH berada di Workspace pada posisi akhirnya (las yang dibuat
+	-- sebelum itu tidak ikut pindah: mobil rival dulu tertinggal di dealer dan tidak terlihat).
 	for _, d in model:GetDescendants() do
-		if d:IsA("ProximityPrompt") or d:IsA("BaseScript") then
+		if d:IsA("ProximityPrompt") or d:IsA("BaseScript") or d:IsA("BillboardGui") then
 			d:Destroy()
-		elseif d:IsA("BasePart") then
+		end
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
 			d.CanCollide = false
 			d.CanTouch = false
 			d.CanQuery = false
 			d.Massless = true
 			if d ~= root then
-				d.Anchored = false
 				local weld = Instance.new("WeldConstraint")
 				weld.Part0 = root
 				weld.Part1 = d
 				weld.Parent = d
+				d.Anchored = false
 			end
 		end
 	end
 	root.Anchored = true
-	-- mobil menghadap +X (sama seperti VehicleBuilder: LookVector sasis = arah maju)
-	local half = def.body.length / 2
-	local y = root.Position.Y - 0.3 -- pajangan berdiri di alas setinggi 0,3 stud
-	local position = Vector3.new(-half - 1, y, DragConfig.laneZ(lane))
-	local start = CFrame.lookAt(position, position + Vector3.xAxis)
-	root.CFrame = start
-	model.Name = "RivalDrag"
-	local name = DragConfig.BOT_NAMES[math.random(#DragConfig.BOT_NAMES)]
+	local start = root.CFrame
+	pick.car.away = true
+	pick.car.model.Parent = nil -- mobilnya "keluar" dari tempat parkir selama balapan
+	local name = pick.driver.name
 	botLabel(root, name)
-	model.Parent = Workspace
+	-- letak pengemudi relatif sasis (setir kanan); NPC digerakkan bersama mobil tiap langkah
+	local seatY = 0.9 + (def.body.seatY or 1) + 1.6
+	local seatOffset = root.CFrame:ToObjectSpace(pivot * CFrame.new(0.6, seatY, 0.2))
+	if driver then
+		driver.racing = true
+		gaulPlay(driver, "duduk")
+		driver.root.CFrame = start * seatOffset
+		driver.say("Ayo, aku lawanmu!")
+	end
 
 	local tier = ModConfig.engineTier(opponent.model:GetAttribute(ModConfig.ATTR_ENGINE))
 	local typical = DragConfig.BOT_ET_FACTOR
@@ -388,6 +783,9 @@ local function spawnBot(opponent: Racer, lane: number)
 		start = start,
 		et = typical * spread,
 		goAt = nil,
+		driver = driver,
+		won = false,
+		parked = pick.car,
 	}
 	bot = current
 	botConnection = RunService.Heartbeat:Connect(function()
@@ -397,6 +795,9 @@ local function spawnBot(opponent: Racer, lane: number)
 		end
 		current.root.CFrame = current.start
 			+ Vector3.new(botFront(current, os.clock() - goAt), 0, 0)
+		if driver and driver.root.Parent then
+			driver.root.CFrame = current.root.CFrame * seatOffset
+		end
 	end)
 end
 
@@ -531,7 +932,7 @@ local function buildPortals()
 
 		local gui = Instance.new("BillboardGui")
 		gui.Name = "Papan"
-		gui.Size = UDim2.fromOffset(230, 62)
+		gui.Size = UDim2.fromScale(8, 2.2) -- ukuran dalam stud supaya tidak memenuhi layar HP
 		gui.StudsOffsetWorldSpace = Vector3.new(0, 7.5, 0)
 		gui.MaxDistance = 140
 		gui.LightInfluence = 0
@@ -670,6 +1071,14 @@ local function finishRace()
 	end
 	if winner == nil and rival and rivalWins then
 		setText("gerbang", "Judul", string.format("%s  %.2f", rival.name, rival.et))
+	end
+	if rival then
+		rival.won = rivalWins
+		if rival.driver then
+			rival.driver.say(
+				if rivalWins then "Yes! Aku menang. Coba lagi ya!" else "Wah, kamu kencang banget!"
+			)
+		end
 	end
 	refreshBoard()
 	cheer()
@@ -870,7 +1279,7 @@ end
 
 -- ---------------------------------------------------------------- paddock klub
 
-type Claim = { crewId: string, name: string }
+type Claim = { crewId: string, name: string, solo: boolean }
 local claims: { [number]: Claim } = {}
 
 local function paddockSign(index: number): BasePart?
@@ -895,13 +1304,15 @@ local function showPaddock(index: number)
 		nameLabel.Text = if claim then string.upper(claim.name) else "PADDOCK " .. index
 	end
 	if infoLabel and infoLabel:IsA("TextLabel") then
-		infoLabel.Text = if claim then "Paddock klub" else "Kosong: untuk klub (kru)"
+		infoLabel.Text = if claim
+			then (if claim.solo then "Paddock tim" else "Paddock klub")
+			else "Kosong: tekan tombol untuk pakai"
 	end
 end
 
-local function claimOf(crewId: string): number?
+local function claimOf(ownerId: string): number?
 	for index, claim in claims do
-		if claim.crewId == crewId then
+		if claim.crewId == ownerId then
 			return index
 		end
 	end
@@ -917,36 +1328,56 @@ local function crewOnline(crewId: string, except: Player?): boolean
 	return false
 end
 
-local function onPaddockPrompt(player: Player, index: number)
+-- Pemilik paddock: klub (kru) kalau pemain punya, kalau tidak "tim" pribadinya sendiri.
+-- Mengembalikan (kunci pemilik, nama tampil, boleh ganti nama?, nama tersimpan, perorangan?).
+local function paddockOwner(player: Player): (string, string, boolean, string?, boolean)
 	local crewId, crewName, isLeader, paddockName = SocialService.crewInfo(player)
-	if crewId == nil or crewName == nil then
-		EconomyService.notify(
-			player,
-			"Paddock untuk klub. Buat atau gabung klub (kru) dulu di HP > Sosial > Kru."
-		)
-		return
+	if crewId and crewName then
+		return crewId, crewName, isLeader, paddockName, false
 	end
+	local data: any = DataService.getData(player)
+	local saved = if data and type(data.paddock) == "string" then data.paddock else nil
+	return "solo:" .. player.UserId, "Tim " .. player.DisplayName, true, saved, true
+end
+
+local function onPaddockPrompt(player: Player, index: number)
+	local ownerId, ownerName, canRename, savedName, solo = paddockOwner(player)
 	local claim = claims[index]
 	if claim == nil then
-		local mine = claimOf(crewId)
+		local mine = claimOf(ownerId)
 		if mine then
-			EconomyService.notify(player, `Klubmu sudah memakai Paddock {mine}.`)
+			EconomyService.notify(
+				player,
+				if solo
+					then `Kamu sudah memakai Paddock {mine}.`
+					else `Klubmu sudah memakai Paddock {mine}.`
+			)
 			return
 		end
-		claims[index] = { crewId = crewId, name = paddockName or crewName }
+		claims[index] = { crewId = ownerId, name = savedName or ownerName, solo = solo }
 		showPaddock(index)
-		EconomyService.notify(player, `Paddock {index} sekarang milik klub "{crewName}"!`)
-		if isLeader then
+		if solo then
+			EconomyService.notify(
+				player,
+				`Paddock {index} sekarang punyamu! Tulis nama timmu. Mau paddock klub? Tombol Sosial > tab Kru > Buat Kru, lalu undang teman.`
+			)
+		else
+			EconomyService.notify(player, `Paddock {index} sekarang milik klub "{ownerName}"!`)
+		end
+		if canRename then
 			send(player, "rename", claims[index].name)
 		end
-	elseif claim.crewId == crewId then
-		if isLeader then
+	elseif claim.crewId == ownerId then
+		if canRename then
 			send(player, "rename", claim.name)
 		else
 			EconomyService.notify(player, "Hanya ketua klub yang bisa mengganti nama paddock.")
 		end
 	else
-		EconomyService.notify(player, `Paddock ini dipakai klub "{claim.name}".`)
+		EconomyService.notify(
+			player,
+			`Paddock ini dipakai "{claim.name}". Pilih tenda lain yang kosong.`
+		)
 	end
 end
 
@@ -981,15 +1412,15 @@ local function renamePaddock(player: Player, raw: any): { ok: boolean, message: 
 		return { ok = false, message = "Pelan-pelan ya, coba lagi sebentar." }
 	end
 	lastAction[player] = now
-	local crewId, _, isLeader = SocialService.crewInfo(player)
-	if crewId == nil or not isLeader then
+	local ownerId, _, canRename, _, solo = paddockOwner(player)
+	if not canRename then
 		return { ok = false, message = "Hanya ketua klub yang bisa mengganti nama paddock." }
 	end
-	local index = claimOf(crewId)
+	local index = claimOf(ownerId)
 	if index == nil then
 		return {
 			ok = false,
-			message = "Klubmu belum memakai paddock. Datangi tenda paddock yang kosong.",
+			message = "Kamu belum memakai paddock. Datangi tenda paddock yang kosong.",
 		}
 	end
 	local name = filterPaddockName(raw, player)
@@ -999,7 +1430,13 @@ local function renamePaddock(player: Player, raw: any): { ok: boolean, message: 
 			message = `Nama paddock {DragConfig.PADDOCK_NAME_MIN}-{DragConfig.PADDOCK_NAME_MAX} huruf/angka, tanpa kata terlarang.`,
 		}
 	end
-	if not SocialService.setPaddock(player, name) then
+	if solo then
+		local data: any = DataService.getData(player)
+		if data == nil then
+			return { ok = false, message = "Gagal menyimpan nama paddock, coba lagi nanti." }
+		end
+		data.paddock = name
+	elseif not SocialService.setPaddock(player, name) then
 		return { ok = false, message = "Gagal menyimpan nama paddock, coba lagi nanti." }
 	end
 	claims[index].name = name
@@ -1079,6 +1516,11 @@ function DragService.start()
 		rewardLog[player] = nil
 		lastPortal[player] = nil
 		lastAction[player] = nil
+		local own = claimOf("solo:" .. player.UserId)
+		if own then
+			claims[own] = nil
+			showPaddock(own)
+		end
 		local crewId = player:GetAttribute(SocialConfig.ATTR_CREW_ID)
 		if type(crewId) == "string" and crewId ~= "" and not crewOnline(crewId, player) then
 			local index = claimOf(crewId)
@@ -1091,6 +1533,11 @@ function DragService.start()
 	task.spawn(runMusic)
 	buildPortals()
 	task.spawn(buildSpectators)
+	task.spawn(buildGaul)
+	task.spawn(buildGaulCars)
+	for index = 1, DragConfig.PADDOCKS do
+		showPaddock(index)
+	end
 end
 
 return DragService

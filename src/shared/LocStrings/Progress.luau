@@ -1,7 +1,4 @@
 --!strict
--- LocStrings.Progress: koleksi langka, peringkat, kode tukar, grup Roblox, seragam bertingkat.
--- (Satu berkas per fitur besar supaya beberapa orang bisa menambah kamus tanpa bentrok.)
-
 local exact: { [string]: string } = {
 	["Koleksi"] = "Collection",
 	["Peringkat"] = "Leaderboard",
@@ -41,14 +38,11 @@ local exact: { [string]: string } = {
 	["Perak"] = "Silver",
 	["Pemain"] = "Player",
 }
-
 local patterns: { { string } } = {
 	{
 		"Koleksi langka: {}/{}. Dapatkan dari tugas pekerjaan (makin tinggi level, makin sering) atau kode tukar. Lengkap = hadiah {}!",
 		"Rare collection: {}/{}. Get them from job tasks (the higher your level, the more often) or redeem codes. Complete set = {} reward!",
 	},
-	{ "???\n{} · {}", "???\n{} · {}" },
-	{ "{}\n{} · {}", "{}\n{} · {}" },
 	{ "Kamu: {}", "You: {}" },
 	{
 		'Gabung grup "{}" di Roblox dulu, lalu coba lagi.',
@@ -65,7 +59,6 @@ local patterns: { { string } } = {
 	{ "🏆 Koleksi lengkap! Hadiah ${}.", "🏆 Collection complete! Reward ${}." },
 	{ "🎖️ Seragam baru: tingkat {}!", "🎖️ New uniform: {} tier!" },
 }
-
 return {
 	exact = exact,
 	patterns = patterns,

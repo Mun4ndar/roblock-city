@@ -50,7 +50,8 @@ M.CATEGORIES = {
 -- width/length untuk skala sayap dan lampu RGB di kolong.
 M.MOUNTS = {
 	kancil = {
-		head = Vector3.new(2.28, 2.89, -6.2),
+		head = Vector3.new(2.15, 2.76, -6.52),
+		rake = 0.5,
 		tail = Vector3.new(2.09, 4.36, 6.08),
 		spoiler = Vector3.new(0, 5.39, 4.98),
 		exh = Vector3.new(1.5, 0.95, 7.3),
@@ -68,7 +69,8 @@ M.MOUNTS = {
 		glow = 0.35,
 	},
 	jelajah = {
-		head = Vector3.new(2.3, 3.22, -8.27),
+		head = Vector3.new(1.9, 3.09, -8.3),
+		rake = 0.37,
 		tail = Vector3.new(2.48, 4.45, 8.28),
 		spoiler = Vector3.new(0, 6.09, 6.5),
 		exh = Vector3.new(1.7, 1.3, 8.8),
@@ -77,7 +79,8 @@ M.MOUNTS = {
 		glow = 0.85,
 	},
 	kilat = {
-		head = Vector3.new(2.41, 2.6, -7.16),
+		head = Vector3.new(2.37, 2.48, -7.36),
+		rake = 0.68,
 		tail = Vector3.new(2.05, 3.44, 7.77),
 		spoiler = Vector3.new(0, 4.78, 7.3),
 		exh = Vector3.new(1.6, 0.9, 8.2),
@@ -86,7 +89,8 @@ M.MOUNTS = {
 		glow = 0.45,
 	},
 	lanser9 = {
-		head = Vector3.new(2.0, 2.32, -7.05),
+		head = Vector3.new(1.85, 2.18, -7.33),
+		rake = 0.64,
 		tail = Vector3.new(2.0, 3.0, 7.57),
 		spoiler = Vector3.new(0, 3.71, 6.88),
 		exh = Vector3.new(1.5, 0.85, 8.2),
@@ -95,7 +99,8 @@ M.MOUNTS = {
 		glow = 0.45,
 	},
 	innofa = {
-		head = Vector3.new(2.01, 2.71, -8.11),
+		head = Vector3.new(2.43, 2.9, -7.81),
+		rake = 0.78,
 		tail = Vector3.new(2.01, 3.79, 8.39),
 		spoiler = Vector3.new(0, 6.13, 7.13),
 		exh = Vector3.new(1.5, 1.0, 8.75),
@@ -104,7 +109,8 @@ M.MOUNTS = {
 		glow = 0.6,
 	},
 	briyo = {
-		head = Vector3.new(2.23, 2.25, -6.63),
+		head = Vector3.new(2.41, 2.68, -6.19),
+		rake = 0.87,
 		tail = Vector3.new(2.9, 3.49, 6.27),
 		spoiler = Vector3.new(0, 5.37, 5.4),
 		exh = Vector3.new(1.5, 0.8, 7.0),
@@ -113,7 +119,8 @@ M.MOUNTS = {
 		glow = 0.45,
 	},
 	afansa = {
-		head = Vector3.new(2.19, 2.91, -6.9),
+		head = Vector3.new(2.4, 3.28, -6.49),
+		rake = 0.61,
 		tail = Vector3.new(2.41, 2.79, 7.49),
 		spoiler = Vector3.new(0, 6.2, 6.15),
 		exh = Vector3.new(1.5, 0.9, 7.75),
@@ -122,7 +129,8 @@ M.MOUNTS = {
 		glow = 0.6,
 	},
 	sienti = {
-		head = Vector3.new(2.26, 2.64, -6.96),
+		head = Vector3.new(2.34, 2.73, -6.92),
+		rake = 0.82,
 		tail = Vector3.new(2.26, 3.52, 7.27),
 		spoiler = Vector3.new(0, 6.18, 6.27),
 		exh = Vector3.new(1.5, 0.8, 7.9),
@@ -131,7 +139,8 @@ M.MOUNTS = {
 		glow = 0.45,
 	},
 	serfi = {
-		head = Vector3.new(2.25, 2.49, -7.42),
+		head = Vector3.new(2.29, 2.76, -7.33),
+		rake = 0.68,
 		tail = Vector3.new(2.25, 3.53, 7.81),
 		spoiler = Vector3.new(0, 5.36, 6.86),
 		exh = Vector3.new(1.6, 0.9, 8.45),
@@ -307,28 +316,28 @@ M.ENGINES = {
 		name = "Stage 1",
 		desc = "Filter udara dan ECU. Tenaga naik sedikit.",
 		price = 600,
-		data = { speed = 1.05, accel = 1.15, pitch = 0.04 },
+		data = { speed = 1.12, accel = 1.2, pitch = 0.04 },
 	},
 	{
 		id = "2",
 		name = "Stage 2",
 		desc = "Knalpot free-flow dan injektor besar.",
 		price = 1500,
-		data = { speed = 1.1, accel = 1.3, pitch = 0.08 },
+		data = { speed = 1.25, accel = 1.45, pitch = 0.08 },
 	},
 	{
 		id = "3",
 		name = "Stage 3 Turbo",
 		desc = "Turbo besar. Desisnya terdengar jelas.",
 		price = 3200,
-		data = { speed = 1.18, accel = 1.55, pitch = 0.12 },
+		data = { speed = 1.4, accel = 1.75, pitch = 0.12 },
 	},
 	{
 		id = "4",
 		name = "Drag Pro",
 		desc = "Mesin balap penuh. Start paling meledak!",
 		price = 6500,
-		data = { speed = 1.28, accel = 1.9, pitch = 0.16 },
+		data = { speed = 1.6, accel = 2.1, pitch = 0.16 },
 	},
 } :: { Item }
 

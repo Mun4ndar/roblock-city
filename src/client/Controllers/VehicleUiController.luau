@@ -92,7 +92,7 @@ local function refresh()
 		local def = card.def
 		local button = card.button
 		if owned[def.id] then
-			button.Text = "Keluarkan"
+			button.Text = "Keluarkan mobil"
 			button.BackgroundColor3 = COLORS.spawn
 			button.TextColor3 = Color3.new(1, 1, 1)
 		elseif card.confirmUntil > now then
@@ -104,10 +104,12 @@ local function refresh()
 			-- uang kurang: tunjukkan sisa yang perlu dikumpulkan supaya pemain punya target jelas
 			button.Text = if affordable or type(money) ~= "number"
 				then "Beli " .. Format.money(def.price)
-				else `{Format.money(def.price)} (kurang {Format.money(def.price - money)})`
+				else Format.money(def.price) .. "\nkurang " .. Format.money(def.price - money)
 			button.BackgroundColor3 = if affordable then COLORS.buy else COLORS.locked
 			button.TextColor3 = COLORS.text
 		end
+		-- dua baris (harga + kekurangan) memakai huruf lebih kecil agar muat di tombol HP
+		button.TextSize = if string.find(button.Text, "\n", 1, true) then 14 else 18
 	end
 end
 
@@ -280,6 +282,7 @@ local function buildGui()
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.fromScale(0.5, 0.5)
 	panel.Size = UDim2.fromOffset(470, 430)
+	UiScale.fitPanel(panel, 470, 430)
 	panel.BackgroundColor3 = COLORS.panel
 	panel.Visible = false
 	corner(panel, 18)

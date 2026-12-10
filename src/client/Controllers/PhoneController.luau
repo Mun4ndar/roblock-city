@@ -65,6 +65,8 @@ local gpsInfo: TextLabel
 
 local busy = false
 local distanceLabels: { [TextLabel]: Vector3 } = {}
+local filterCat: string? = nil -- nil = semua, "pemula", atau id kategori
+local nearestIds: { [string]: boolean } = {}
 
 -- ---------------------------------------------------------------- util
 
@@ -195,6 +197,8 @@ local function allDestinations(): { DestinationConfig.Destination }
 			position = home,
 			major = true,
 			arrive = 30,
+			cat = "rumah",
+			starter = true,
 		})
 	end
 	for _, d in DestinationConfig.LIST do
@@ -218,22 +222,31 @@ local function refreshPlaces()
 		end
 	end
 	table.clear(distanceLabels)
+	table.clear(nearestIds)
 	local query = string.lower(searchBox.Text)
 	local order = 0
-	for _, dest in allDestinations() do
-		if query == "" or string.find(string.lower(dest.name), query, 1, true) then
+	local all = allDestinations()
+	for index = 1, math.min(3, #all) do
+		nearestIds[all[index].id] = true
+	end
+	for _, dest in all do
+		if
+			DestinationConfig.matches(dest, filterCat)
+			and (query == "" or DestinationConfig.matchesQuery(dest, query))
+		then
 			order += 1
 			local zone = DestinationConfig.zone(dest.zone)
+			local cat = DestinationConfig.category(dest.cat)
 			local row = button({
 				Name = "Tujuan_" .. dest.id,
 				LayoutOrder = order,
-				Size = UDim2.new(1, -6, 0, 40),
+				Size = UDim2.new(1, -6, 0, 44),
 				BackgroundColor3 = COLORS.card,
 				Text = "",
 			})
 			corner(row, 10)
 			local badgeLabel = label({
-				Position = UDim2.fromOffset(5, 5),
+				Position = UDim2.fromOffset(5, 7),
 				Size = UDim2.fromOffset(30, 30),
 				BackgroundTransparency = 0,
 				BackgroundColor3 = dest.color or zone.color,
@@ -244,21 +257,31 @@ local function refreshPlaces()
 			corner(badgeLabel, 15)
 			badgeLabel.Parent = row
 			label({
-				Position = UDim2.fromOffset(42, 0),
-				Size = UDim2.new(1, -108, 1, 0),
+				Position = UDim2.fromOffset(42, 4),
+				Size = UDim2.new(1, -118, 0, 20),
 				Font = Enum.Font.GothamBold,
 				TextTruncate = Enum.TextTruncate.AtEnd,
-				Text = dest.name,
+				Text = if dest.starter then dest.name .. " ⭐" else dest.name,
+			}).Parent =
+				row
+			label({
+				Position = UDim2.fromOffset(42, 24),
+				Size = UDim2.new(1, -118, 0, 16),
+				TextSize = 11,
+				TextColor3 = COLORS.subtle,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				Text = cat.icon .. " " .. cat.name,
 			}).Parent =
 				row
 			local distance = label({
 				AnchorPoint = Vector2.new(1, 0),
 				Position = UDim2.new(1, -8, 0, 0),
-				Size = UDim2.new(0, 60, 1, 0),
+				Size = UDim2.new(0, 70, 1, 0),
 				TextColor3 = COLORS.subtle,
 				TextXAlignment = Enum.TextXAlignment.Right,
 				Text = "",
 			})
+			distance.Name = if nearestIds[dest.id] then "Terdekat" else "Jarak"
 			distance.Parent = row
 			distanceLabels[distance] = dest.position
 			row.Parent = placeList
@@ -274,12 +297,28 @@ local function refreshPlaces()
 			end)
 		end
 	end
+	if order == 0 then
+		label({
+			Name = "Kosong",
+			Size = UDim2.new(1, -6, 0, 40),
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextColor3 = COLORS.subtle,
+			Text = "Tidak ada tempat yang cocok.",
+		}).Parent =
+			placeList
+	end
 end
 
 local function updateDistances(root: BasePart)
 	for distance, position in distanceLabels do
 		local offset = position - root.Position
-		distance.Text = NavController.formatDistance(Vector3.new(offset.X, 0, offset.Z).Magnitude)
+		local text = NavController.formatDistance(Vector3.new(offset.X, 0, offset.Z).Magnitude)
+		if distance.Name == "Terdekat" then
+			distance.Text = "📍 " .. text
+			distance.TextColor3 = COLORS.done
+		else
+			distance.Text = text
+		end
 	end
 end
 
@@ -412,7 +451,9 @@ local function refreshMenu()
 			BackgroundColor3 = COLORS.card,
 			TextColor3 = COLORS.text,
 			TextSize = 14,
-			Text = app.icon .. "\n" .. app.name,
+			Text = app.icon .. "\n" .. (if type(app.name) == "function"
+				then app.name()
+				else app.name),
 		})
 		corner(b, 12)
 		b.Parent = page
@@ -626,6 +667,7 @@ local function buildGui()
 	phone.AnchorPoint = Vector2.new(1, 0.5)
 	phone.Position = UDim2.new(1, -78, 0.5, 0)
 	phone.Size = UDim2.fromOffset(290, 500)
+	UiScale.fitPanel(phone, 290, 500)
 	phone.BackgroundColor3 = COLORS.body
 	phone.Visible = false
 	corner(phone, 28)
@@ -664,7 +706,16 @@ local function buildGui()
 	end)
 
 	for index, name in { "Peta", "Misi", "Menu" } do
-		local page = Instance.new("Frame")
+		-- Halaman Menu berisi banyak aplikasi: dibuat bisa digulir supaya tidak menembus tombol tab.
+		local page: Frame =
+			Instance.new(if name == "Menu" then "ScrollingFrame" else "Frame") :: any
+		if name == "Menu" then
+			local scroll: ScrollingFrame = page :: any
+			scroll.ScrollBarThickness = 4
+			scroll.BorderSizePixel = 0
+			scroll.CanvasSize = UDim2.new()
+			scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		end
 		page.Name = name
 		page.Position = UDim2.fromOffset(8, 40)
 		page.Size = UDim2.new(1, -16, 1, -92)
@@ -729,7 +780,58 @@ local function buildGui()
 	searchPad.Parent = searchBox
 	searchBox.Parent = pages.Peta
 	searchBox:GetPropertyChangedSignal("Text"):Connect(refreshPlaces)
-	placeList = buildList(pages.Peta, UDim2.fromOffset(0, 84), UDim2.new(1, 0, 1, -84))
+	-- chip kategori (geser ke samping): Semua, Pemula, lalu tiap kategori
+	local chipRow = Instance.new("ScrollingFrame")
+	chipRow.Name = "Kategori"
+	chipRow.Position = UDim2.fromOffset(0, 82)
+	chipRow.Size = UDim2.new(1, 0, 0, 30)
+	chipRow.BackgroundTransparency = 1
+	chipRow.BorderSizePixel = 0
+	chipRow.ScrollBarThickness = 0
+	chipRow.AutomaticCanvasSize = Enum.AutomaticSize.X
+	chipRow.CanvasSize = UDim2.new()
+	chipRow.ScrollingDirection = Enum.ScrollingDirection.X
+	chipRow.Parent = pages.Peta
+	local chipLayout = Instance.new("UIListLayout")
+	chipLayout.FillDirection = Enum.FillDirection.Horizontal
+	chipLayout.Padding = UDim.new(0, 5)
+	chipLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	chipLayout.Parent = chipRow
+	local function addChip(id: string?, text: string, order: number)
+		local chip = button({
+			Name = "Kategori_" .. (id or "semua"),
+			LayoutOrder = order,
+			AutomaticSize = Enum.AutomaticSize.X,
+			Size = UDim2.fromOffset(0, 28),
+			BackgroundColor3 = if id == nil then COLORS.accent else COLORS.card,
+			TextColor3 = if id == nil then Color3.new(1, 1, 1) else COLORS.text,
+			TextSize = 12,
+			Text = text,
+		})
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft = UDim.new(0, 10)
+		pad.PaddingRight = UDim.new(0, 10)
+		pad.Parent = chip
+		corner(chip, 14)
+		chip.Parent = chipRow
+		chip.Activated:Connect(function()
+			filterCat = id
+			for _, other in chipRow:GetChildren() do
+				if other:IsA("TextButton") then
+					local on = other == chip
+					other.BackgroundColor3 = if on then COLORS.accent else COLORS.card
+					other.TextColor3 = if on then Color3.new(1, 1, 1) else COLORS.text
+				end
+			end
+			refreshPlaces()
+		end)
+	end
+	addChip(nil, "✨ Semua", 0)
+	addChip("pemula", "⭐ Pemula", 1)
+	for index, cat in DestinationConfig.CATEGORIES do
+		addChip(cat.id, cat.icon .. " " .. cat.name, index + 1)
+	end
+	placeList = buildList(pages.Peta, UDim2.fromOffset(0, 118), UDim2.new(1, 0, 1, -118))
 	placeList.Name = "Places"
 
 	label({
@@ -818,7 +920,6 @@ function PhoneController.start()
 	PhoneController.addApp("🗺️", "Peta", function()
 		openMap(nil)
 	end)
-	-- Tombol bahasa (ID/EN). Namanya sengaja tidak ada di kamus supaya tidak ikut diterjemahkan.
 	PhoneController.addApp("🌐", function(): string
 		return if Loc.getLanguage() == "id" then "Bahasa: ID  ⇄  EN" else "Language: EN  ⇄  ID"
 	end, function()

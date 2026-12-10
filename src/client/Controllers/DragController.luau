@@ -180,7 +180,7 @@ local function buildGui()
 	head.TextSize = 18
 	head.TextXAlignment = Enum.TextXAlignment.Left
 	head.TextColor3 = WHITE
-	head.Text = "Nama Paddock Klub"
+	head.Text = "Nama Paddock"
 	head.Parent = renameFrame
 
 	renameBox = Instance.new("TextBox")

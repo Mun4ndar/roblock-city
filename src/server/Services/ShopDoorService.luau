@@ -2,6 +2,7 @@
 -- ShopDoorService: pintu kaca berengsel otomatis. Model bertag "AutoDoor" berisi bagian "Engsel*" (Part tak
 -- terlihat, di sumbu engsel, atribut OpenAngle dalam derajat) yang di-weld ke daun pintu. Pintu membuka sendiri
 -- (berayun) saat ada pemain dalam jarak Radius (atribut model) dan menutup lagi sesudah mereka menjauh.
+-- Pintu geser: bagian "Engsel*" memakai atribut SlideX (stud, sepanjang sumbu X lokal) sebagai ganti OpenAngle.
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -14,7 +15,7 @@ local DEFAULT_RADIUS = 11
 local CLOSE_DELAY = 1.2
 local SWING = TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
-type Hinge = { part: BasePart, closed: CFrame, angle: number }
+type Hinge = { part: BasePart, closed: CFrame, opened: CFrame }
 type Door = {
 	model: Model,
 	hinges: { Hinge },
@@ -34,8 +35,14 @@ local function setup(model: Model)
 	local sum = Vector3.zero
 	for _, child in model:GetChildren() do
 		local angle = child:GetAttribute("OpenAngle")
+		local slide = child:GetAttribute("SlideX")
 		if child:IsA("BasePart") and type(angle) == "number" then
-			table.insert(hinges, { part = child, closed = child.CFrame, angle = math.rad(angle) })
+			local opened = child.CFrame * CFrame.Angles(0, math.rad(angle), 0)
+			table.insert(hinges, { part = child, closed = child.CFrame, opened = opened })
+			sum += child.Position
+		elseif child:IsA("BasePart") and type(slide) == "number" then
+			local opened = child.CFrame * CFrame.new(slide, 0, 0)
+			table.insert(hinges, { part = child, closed = child.CFrame, opened = opened })
 			sum += child.Position
 		end
 	end
@@ -56,7 +63,7 @@ end
 local function swing(door: Door, open: boolean)
 	door.open = open
 	for _, hinge in door.hinges do
-		local goal = if open then hinge.closed * CFrame.Angles(0, hinge.angle, 0) else hinge.closed
+		local goal = if open then hinge.opened else hinge.closed
 		TweenService:Create(hinge.part, SWING, { CFrame = goal }):Play()
 	end
 end

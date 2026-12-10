@@ -3,7 +3,7 @@
 	CampService: Perkemahan tepi danau (lihat Shared.CampConfig dan map/BuildKemah).
 	  * Memancing lengkap di server: beli pancing -> lempar di dermaga -> ikan menggigit -> tarik tepat waktu.
 	    Client hanya mengirim aksi ("cast", "reel", "buy", ...); jarak, waktu gigitan, jenis ikan, harga, dan uang
-	    ditentukan di sini. Ikan -> dibakar di api unggun / panggangan (lebih mahal) atau dijual ke Kak Sari.
+	    ditentukan di sini. Ikan -> dibakar di api unggun / panggangan atau dijual ke Kak Sari.
 	  * NPC: Kak Sari (penjual pancing, tenda, mie) dan Kak Bagas (gitaris, lagu ceria + gelembung nyanyi bareng).
 	    NPC dan musik hanya ada bila ada pemain dalam SPAWN_RANGE (hemat HP). Semua NPC menyapa dengan "Kak".
 	  * Tenda pemain: satu per pemain, maksimal MAX_TENTS di server, hilang saat pemain keluar.
@@ -96,8 +96,13 @@ local function getCamp(data: Types.PlayerData): CampView
 	return camp
 end
 
+local syncTools: (Player, CampView) -> ()
+
 local function publish(player: Player, camp: CampView)
 	player:SetAttribute(Config.ATTR_PLAYER, HttpService:JSONEncode(camp))
+	if syncTools then
+		syncTools(player, camp)
+	end
 end
 
 local function result(ok: boolean, message: string): Result
@@ -421,7 +426,6 @@ local function spawnGuitarist()
 	end
 	placeAt(person, spot, true)
 	local upper = person.model:FindFirstChild("UpperTorso") :: BasePart
-	-- gitar: badan + lubang suara + leher + kepala gitar
 	local wood = rgb(176, 110, 60)
 	attach(
 		person.model,
@@ -462,7 +466,6 @@ local function spawnGuitarist()
 	person.model:SetAttribute("Gitaris", true)
 	CollectionService:AddTag(person.model, Config.TAG_GUITAR)
 	guitarist = person
-	-- musik gitar berlisensi (APM Music via Roblox), tanpa vokal; 3D supaya hanya terdengar di sekitar api unggun
 	local head = person.model:FindFirstChild("Head") :: BasePart
 	local sound = Instance.new("Sound")
 	sound.Name = "MusikGitar"
@@ -488,7 +491,6 @@ local function spawnGuitarist()
 				or (not sound.IsPlaying and os.clock() - started > 4)
 		end
 	end)
-	-- gelembung nyanyi bareng
 	task.spawn(function()
 		local i = 0
 		task.wait(2)
@@ -657,7 +659,6 @@ local function buildRig(player: Player, spot: BasePart): (Part?, Part?)
 	splash.Acceleration = Vector3.new(0, -24, 0)
 	splash.Parent = bobber
 	bobber.Parent = Workspace
-	-- joran di tangan kanan + tali
 	local rod = Instance.new("Part")
 	rod.Name = "Joran"
 	rod.Shape = CYL
@@ -666,7 +667,6 @@ local function buildRig(player: Player, spot: BasePart): (Part?, Part?)
 	rod.Material = Enum.Material.Wood
 	rod.CanCollide, rod.CanTouch, rod.CanQuery, rod.CastShadow, rod.Massless =
 		false, false, false, false, true
-	-- ujung joran menjauh ke depan-atas dari tangan
 	rod.CFrame = hand.CFrame
 		* CFrame.new(0, -0.3, -2.6)
 		* CFrame.Angles(0, math.rad(90), math.rad(20))
@@ -976,23 +976,18 @@ local function placeTent(player: Player, camp: CampView): Result
 	if root.Position.Y > 1000 then
 		return result(false, "Tenda tidak bisa dipasang di dalam gedung.")
 	end
-	local flat = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
-	if flat.Magnitude < 0.1 then
-		flat = Vector3.new(0, 0, -1)
-	end
-	local target = root.Position + flat.Unit * 13
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
 	local ignore: { Instance } = { tentsFolder, npcFolder }
 	for _, p in Players:GetPlayers() do
 		if p.Character then
 			table.insert(ignore, p.Character)
 		end
 	end
-	params.FilterDescendantsInstances = ignore
-	local hit = Workspace:Raycast(target + Vector3.new(0, 30, 0), Vector3.new(0, -80, 0), params)
+	local hit, flat = Config.tentGround(root.CFrame, ignore)
 	if hit == nil or hit.Material == Enum.Material.Water or hit.Normal.Y < 0.85 then
-		return result(false, "Tempat itu tidak cocok untuk tenda.")
+		return result(false, "Tanah di depanmu tidak rata. Hadap ke tanah lapang lalu coba lagi.")
+	end
+	if math.abs(hit.Position.Y - root.Position.Y) > 9 then
+		return result(false, "Tanah di depanmu terlalu tinggi atau rendah. Cari tempat datar ya.")
 	end
 	if hit.Position.Y > 1000 then
 		return result(false, "Tenda tidak bisa dipasang di dalam gedung.")
@@ -1017,12 +1012,17 @@ local function placeTent(player: Player, camp: CampView): Result
 	overlap.FilterDescendantsInstances = ignore
 	for _, part in
 		Workspace:GetPartBoundsInBox(
-			CFrame.new(hit.Position + Vector3.new(0, 3.3, 0)),
-			Vector3.new(9, 5, 9),
+			CFrame.new(hit.Position + Vector3.new(0, 0.8 + Config.TENT_CLEAR.Y / 2, 0)),
+			Config.TENT_CLEAR,
 			overlap
 		)
 	do
-		if part.CanCollide and part ~= hit.Instance and part.Size.Y > 0.6 then
+		if
+			part.CanCollide
+			and part ~= hit.Instance
+			and not part:IsA("Terrain")
+			and part.Size.Y > 0.6
+		then
 			return result(false, "Ada benda menghalangi. Pindah ke tempat yang lebih lapang ya.")
 		end
 	end
@@ -1147,6 +1147,129 @@ local function handle(player: Player, action: any, a: any, b: any): Result
 	return result(false, "Aksi tidak dikenal.")
 end
 
+-- ---------------------------------------------------------------- barang di hotbar
+-- Barang kemah yang dimiliki tampil sebagai Tool di hotbar (tanpa Handle, jadi tidak ada benda di tangan):
+--   pancing -> lempar / tarik di dermaga, tenda -> pasang di depan pemain, mie -> masak di api unggun,
+--   mierebus -> makan, ember -> client membuka panel "Tas Kemah" (isi ikan).
+-- Data tetap di PlayerData.camp; Tool hanya cerminan dan dipasang ulang setiap respawn.
+
+local TOOL_ACTIONS: { [string]: string } = {
+	pancing = "fish",
+	tenda = "place",
+	mie = "cook",
+	mierebus = "eatmie",
+}
+
+local function campTools(player: Player): { [string]: Tool }
+	local found: { [string]: Tool } = {}
+	for _, container in { player:FindFirstChildOfClass("Backpack"), player.Character } do
+		if container then
+			for _, child in container:GetChildren() do
+				local kind = child:GetAttribute(Config.ATTR_TOOL)
+				if child:IsA("Tool") and type(kind) == "string" then
+					if found[kind] then
+						child:Destroy() -- duplikat
+					else
+						found[kind] = child
+					end
+				end
+			end
+		end
+	end
+	return found
+end
+
+local function useTool(player: Player, kind: string)
+	local action = TOOL_ACTIONS[kind]
+	if action == nil then
+		return
+	end
+	local res: Result
+	if action == "fish" then
+		res = handle(player, if sessions[player] then "reel" else "cast")
+	elseif action == "eatmie" then
+		res = handle(player, "eat", "mie")
+	else
+		res = handle(player, action)
+	end
+	EconomyService.notify(player, res.message)
+end
+
+local function newTool(player: Player, kind: string): Tool
+	local tool = Instance.new("Tool")
+	tool.RequiresHandle = false
+	tool.CanBeDropped = false
+	tool:SetAttribute(Config.ATTR_TOOL, kind)
+	tool.Activated:Connect(function()
+		if tool.Parent == player.Character then
+			useTool(player, kind)
+		end
+	end)
+	return tool
+end
+
+syncTools = function(player: Player, camp: CampView)
+	local backpack = player:FindFirstChildOfClass("Backpack")
+	if backpack == nil then
+		return
+	end
+	local fishCount = 0
+	for _, n in camp.fish do
+		fishCount += n
+	end
+	for _, n in camp.grilled do
+		fishCount += n
+	end
+	local want: { [string]: { name: string, tip: string } } = {}
+	if camp.rod ~= "" then
+		want.pancing = {
+			name = if camp.rod == "fiber" then "🎣 Pancing Fiber" else "🎣 Pancing Kayu",
+			tip = "Pegang lalu ketuk di dermaga untuk memancing",
+		}
+	end
+	if camp.tent then
+		want.tenda =
+			{ name = "⛺ Tenda", tip = "Pegang, hadap ke tanah lapang, lalu ketuk untuk memasang" }
+	end
+	if camp.mie > 0 then
+		want.mie =
+			{ name = `🍜 Mie Cup x{camp.mie}`, tip = "Ketuk di dekat api unggun untuk memasak" }
+	end
+	if camp.mieMasak > 0 then
+		want.mierebus = { name = `🍜 Mie Rebus x{camp.mieMasak}`, tip = "Ketuk untuk makan" }
+	end
+	if fishCount > 0 then
+		want.ember =
+			{ name = `🪣 Ember Ikan ({fishCount})`, tip = "Ketuk untuk melihat isi ember" }
+	end
+	local have = campTools(player)
+	for kind, tool in have do
+		local spec = want[kind]
+		if spec == nil then
+			tool:Destroy()
+		else
+			tool.Name = spec.name
+			tool.ToolTip = spec.tip
+		end
+	end
+	for _, kind in { "pancing", "tenda", "mie", "mierebus", "ember" } do
+		local spec = want[kind]
+		if spec and have[kind] == nil then
+			local tool = newTool(player, kind)
+			tool.Name = spec.name
+			tool.ToolTip = spec.tip
+			tool.Parent = backpack
+		end
+	end
+end
+
+local function syncFromData(player: Player)
+	local data = DataService.getData(player)
+	if data then
+		syncTools(player, getCamp(data))
+	end
+end
+
 -- ---------------------------------------------------------------- prompt
 
 local function addPrompt(
@@ -1262,7 +1385,20 @@ function CampService.start()
 	DataService.ProfileLoaded:Connect(function(player: Player, data: Types.PlayerData)
 		publish(player, getCamp(data))
 	end)
+	local function watchPlayer(player: Player)
+		player.CharacterAdded:Connect(function()
+			-- Backpack baru dibuat saat respawn: pasang lagi barang kemah ke hotbar
+			player:WaitForChild("Backpack", 10)
+			task.wait(0.2)
+			syncFromData(player)
+		end)
+		if player.Character then
+			syncFromData(player)
+		end
+	end
+	Players.PlayerAdded:Connect(watchPlayer)
 	for _, player in Players:GetPlayers() do
+		watchPlayer(player)
 		local data = DataService.getData(player)
 		if data then
 			publish(player, getCamp(data))

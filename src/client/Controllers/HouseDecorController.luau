@@ -17,6 +17,7 @@ local Format = require(Shared:WaitForChild("Format"))
 local Types = require(Shared:WaitForChild("Types"))
 local HouseConfig = require(Shared:WaitForChild("HouseConfig"))
 local HouseDecor = require(Shared:WaitForChild("HouseDecor"))
+local HouseFurnish = require(Shared:WaitForChild("HouseFurnish"))
 
 local HudController = require(script.Parent:WaitForChild("HudController"))
 local UiScale = require(script.Parent.Parent:WaitForChild("Util"):WaitForChild("UiScale"))
@@ -214,6 +215,14 @@ local function makeGhost(id: string): Model?
 	return model
 end
 
+-- Perabot bawaan rumah ini (server menaruh tipe rumah di atribut Player "RumahTemplat").
+local function fixedBlocks(): { HouseDecor.Fixed }
+	local template = Players.LocalPlayer:GetAttribute("RumahTemplat")
+	return HouseFurnish.blocks(
+		if type(template) == "string" and template ~= "" then template else nil
+	)
+end
+
 local function placedList(): { Piece }
 	local _, placed = getState()
 	return placed
@@ -229,7 +238,7 @@ local function updatePose(localX: number, localZ: number)
 	end
 	local x, z, r = HouseDecor.resolve(def, localX, localZ, sel.r)
 	sel.x, sel.z, sel.r = x, z, r
-	sel.ok = HouseDecor.fits(def, x, z, r, placedList(), sel.u)
+	sel.ok = HouseDecor.fits(def, x, z, r, placedList(), sel.u, fixedBlocks())
 	if ghost then
 		ghost:PivotTo(
 			center * CFrame.new(x, def.mountY or 0, z) * CFrame.Angles(0, r * math.pi / 2, 0)
@@ -618,7 +627,8 @@ local function buildGui()
 		Visible = false,
 	})
 	corner(enterButton, 12)
-	UiScale.sideButton(enterButton, 3) -- di bawah tombol Rumah (tepi kiri)
+	-- Di atas tombol Kendaraan (tepi kiri): di bawah Rumah tombol ini menimpa joystick di HP.
+	UiScale.sideButton(enterButton, -1)
 	enterButton.Parent = gui
 
 	ui = Instance.new("Frame")

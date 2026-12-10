@@ -10,9 +10,15 @@
 	                rumah_e (modern, atap miring satu arah)
 	  dua lantai  : rumah_f (pelana depan + balkon), rumah_g (atap curam + jendela atap + teras),
 	                rumah_h (modern kubus, lantai atas menjorok)
+	  kit modular 7,5 stud (tools/blender/rumah_kit.py), tipe baru:
+	    satu lantai : rumah_i (rumah desa kayu), rumah_j (vila pantai), rumah_k (toko roti, ramah anak),
+	                  rumah_l (rumah main + perosotan, ramah anak)
+	    dua lantai  : rumah_m (townhouse bata), rumah_n (rumah pohon, ramah anak), rumah_o (perpustakaan mini)
 	  (rumah_a dan rumah_b, model kotak lama, hanya cadangan)
 	  rumah_garasi: garasi di samping rumah yang punya part Garage
 	Tiap templat berisi MeshPart ShellWall, ShellRoof, ShellTrim, ShellGlass, ShellDoor dan ShellRef
+	(templat kit juga: ShellBrick, ShellStone, ShellWood, ShellAccent, ShellLeaf; warna/bahan tetap dari
+	atribut templat: WallColor RoofColor DoorColor BrickColor WoodColor AccentColor WallMaterial)
 	(titik acuan = tengah rumah di tanah; depan rumah = arah -Z; pintu di x = -3). Warna dinding/atap/
 	pintu diambil dari rumah lama; HouseService mengecat part Shell* saat pemain mengganti cat.
 
@@ -42,6 +48,22 @@ local HIDE = {
 local TRIM = rgb(246, 246, 242)
 local GLASS = rgb(150, 205, 235)
 
+local function colorOf(value: any, default: Color3): Color3
+	return if typeof(value) == "Color3" then value else default
+end
+
+local function materialOf(name: any, default: Enum.Material): Enum.Material
+	if type(name) == "string" then
+		local ok, material = pcall(function()
+			return (Enum.Material :: any)[name]
+		end)
+		if ok and material then
+			return material
+		end
+	end
+	return default
+end
+
 local function place(
 	template: Model,
 	base: CFrame,
@@ -62,16 +84,40 @@ local function place(
 			clone.CanCollide = false
 			clone.CanTouch = false
 			clone.CanQuery = false
+			clone.CollisionFidelity = Enum.CollisionFidelity.Box
+			clone.RenderFidelity = Enum.RenderFidelity.Automatic
 			clone.Material = Enum.Material.SmoothPlastic
+			-- Sebagian mesh kit Blender ber-normal terbalik (sisi luar menghadap ke dalam): tanpa DoubleSided
+			-- dinding yang paling dekat kamera tidak tergambar dan rumah terlihat tembus pandang.
+			clone.DoubleSided = true
 			clone:SetAttribute(ATTR, true)
 			if piece.Name == "ShellWall" then
 				clone.Name = if garage then "ShellGarage" else "ShellWall"
 				clone.Color = if garage
 					then colors.wall:Lerp(Color3.new(1, 1, 1), 0.25)
 					else colors.wall
-				clone.Material = Enum.Material.Plaster
+				clone.Material =
+					materialOf(template:GetAttribute("WallMaterial"), Enum.Material.Plaster)
+			elseif piece.Name == "ShellBrick" then
+				clone.Color = colors.brick
+				clone.Material = Enum.Material.Brick
 			elseif piece.Name == "ShellRoof" then
 				clone.Color = colors.roof
+				clone.Material =
+					materialOf(template:GetAttribute("RoofMaterial"), Enum.Material.SmoothPlastic)
+			elseif piece.Name == "ShellStone" then
+				clone.Color = colorOf(template:GetAttribute("StoneColor"), rgb(176, 176, 170))
+				clone.Material = Enum.Material.Concrete
+				clone.CastShadow = false
+			elseif piece.Name == "ShellWood" then
+				clone.Color = colorOf(template:GetAttribute("WoodColor"), rgb(150, 105, 66))
+				clone.Material = Enum.Material.WoodPlanks
+			elseif piece.Name == "ShellAccent" then
+				clone.Color = colorOf(template:GetAttribute("AccentColor"), rgb(206, 78, 92))
+			elseif piece.Name == "ShellLeaf" then
+				clone.Color = colorOf(template:GetAttribute("LeafColor"), rgb(84, 148, 72))
+				clone.Material = Enum.Material.Grass
+				clone.CastShadow = false
 			elseif piece.Name == "ShellDoor" then
 				if garage then
 					clone.Name = "ShellGarageDoor"
@@ -102,9 +148,27 @@ local OWN_BASE = {
 	rumah_f = true,
 	rumah_g = true,
 	rumah_h = true,
+	rumah_i = true,
+	rumah_j = true,
+	rumah_k = true,
+	rumah_l = true,
+	rumah_m = true,
+	rumah_n = true,
+	rumah_o = true,
 }
 -- Templat yang bagian depannya menjorok: semak di depan jendela digeser maju supaya tidak tertanam.
-local FRONT_WING = { rumah_d = 2.8, rumah_g = 3.6, rumah_h = 2.4 }
+local FRONT_WING = {
+	rumah_d = 2.8,
+	rumah_g = 3.6,
+	rumah_h = 2.4,
+	rumah_i = 5.4,
+	rumah_j = 6.6,
+	rumah_k = 5.4,
+	rumah_l = 4.2,
+	rumah_m = 4.2,
+	rumah_n = 1.2,
+	rumah_o = 5.4,
+}
 local DOOR_X = -3 -- letak pintu semua templat (ruang lokal rumah)
 
 local function styleHouse(
@@ -130,11 +194,21 @@ local function styleHouse(
 	then
 		return false
 	end
-	local list = if body.Size.Y > 12 then two else one
+	local source = if body.Size.Y > 12 then two else one
+	-- templat bertanda NoGarage (perosotan / dek lebar) tidak dipakai di rumah yang punya garasi
+	local list: { Model } = {}
+	for _, candidate in source do
+		if not (house:FindFirstChild("Garage") and candidate:GetAttribute("NoGarage")) then
+			table.insert(list, candidate)
+		end
+	end
 	if #list == 0 then
 		return false
 	end
-	local template = list[(number * 3 + (if body.Size.Y > 12 then 1 else 0)) % #list + 1]
+	-- +3 tiap nomor: tetangga beda; number // #list menggeser putaran supaya semua tipe kebagian merata
+	local template =
+		list[(number * 3 + number // #list + (if body.Size.Y > 12 then 1 else 0)) % #list + 1]
+	house:SetAttribute("Templat", template.Name)
 	for _, child in house:GetChildren() do
 		if child:GetAttribute(ATTR) then
 			child:Destroy()
@@ -171,7 +245,13 @@ local function styleHouse(
 			bush:SetAttribute("Maju", want)
 		end
 	end
-	local colors = { wall = body.Color, roof = roof.Color, door = door.Color }
+	-- templat bertema membawa warna sendiri (atribut); selain itu warna dari rumah lama
+	local colors = {
+		wall = colorOf(template:GetAttribute("WallColor"), body.Color),
+		roof = colorOf(template:GetAttribute("RoofColor"), roof.Color),
+		door = colorOf(template:GetAttribute("DoorColor"), door.Color),
+		brick = colorOf(template:GetAttribute("BrickColor"), rgb(150, 72, 58)),
+	}
 	local base = body.CFrame * CFrame.new(0, -body.Size.Y / 2 - FOUNDATION, 0)
 	place(template, base, house, colors, false)
 	local garage = house:FindFirstChild("Garage")
@@ -205,8 +285,9 @@ return function(): number
 		return list
 	end
 	-- rumah_a dan rumah_b (kotak sederhana) tidak dipakai lagi; hanya cadangan bila templat baru tidak ada
-	local one = templates({ "rumah_c", "rumah_d", "rumah_e" })
-	local two = templates({ "rumah_f", "rumah_g", "rumah_h" })
+	local one =
+		templates({ "rumah_c", "rumah_d", "rumah_e", "rumah_i", "rumah_j", "rumah_k", "rumah_l" })
+	local two = templates({ "rumah_f", "rumah_g", "rumah_h", "rumah_m", "rumah_n", "rumah_o" })
 	if #one == 0 then
 		one = templates({ "rumah_a" })
 	end

@@ -1,9 +1,5 @@
 --!strict
--- LocStrings.Game: isi permainan (pekerjaan + tugas, misi, kendaraan, barang toko, makanan, event).
--- Format sama dengan LocStrings.Ui. Fitur baru: tambahkan nama/deskripsi barangnya di sini.
-
 local exact: { [string]: string } = {
-	-- ===== Pekerjaan: nama & deskripsi =====
 	["Kurir"] = "Courier",
 	["Ambil paket lalu antar ke alamat tujuan. Makin jauh, makin besar upahnya!"] = "Pick up a package and deliver it to its address. The farther it goes, the higher the pay!",
 	["Kantor Pos, Toko, dan Mall"] = "Post Office, Shops, and Mall",
@@ -91,8 +87,6 @@ local exact: { [string]: string } = {
 	["Bawa angkot keliling kota: naikkan banyak penumpang di halte dan turunkan di tujuan mereka."] = "Drive the angkot around the city: pick up many passengers at stops and drop them at their destinations.",
 	["Terminal dan halte di seluruh kota"] = "Terminals and bus stops all over the city",
 	["Trayek angkot"] = "Angkot route",
-
-	-- ===== Misi =====
 	["Selesaikan 3 tugas pekerjaan"] = "Complete 3 job tasks",
 	["Selesaikan 6 tugas pekerjaan"] = "Complete 6 job tasks",
 	["Kumpulkan gaji $400"] = "Earn $400 in pay",
@@ -120,14 +114,11 @@ local exact: { [string]: string } = {
 	["Panen 40 tanaman"] = "Harvest 40 plants",
 	["Selesaikan 40 tugas pekerjaan"] = "Complete 40 job tasks",
 	["Kumpulkan gaji $5000"] = "Earn $5000 in pay",
-
-	-- ===== Event =====
 	["HUT Kemerdekaan RI"] = "Indonesian Independence Day",
 	["Hari Raya Lebaran"] = "Eid al-Fitr (Lebaran)",
 	["Natal"] = "Christmas",
 	["Tahun Baru"] = "New Year",
 	["Merdeka"] = "Independence",
-	["Lebaran"] = "Lebaran",
 	["Juara 1"] = "1st Place",
 	["Juara 2"] = "2nd Place",
 	["Juara 3"] = "3rd Place",
@@ -136,15 +127,11 @@ local exact: { [string]: string } = {
 	["Baju Lebaran"] = "Lebaran Outfit",
 	["Kostum Natal"] = "Christmas Costume",
 	["Kostum Pesta Tahun Baru"] = "New Year Party Costume",
-
-	-- ===== Kendaraan =====
 	["Motor Skuter"] = "Scooter",
 	["Motor skuter mungil untuk berdua. Murah dan gesit di jalan kota!"] = "A tiny scooter for two. Cheap and nimble on city streets!",
 	["Mobil Kota"] = "City Car",
 	["Mungil, irit, dan lincah. Cocok untuk mobil pertama!"] = "Small, economical, and agile. Perfect for a first car!",
-	["Sedan"] = "Sedan",
 	["Sedan keluarga yang nyaman untuk jalan-jalan keliling kota."] = "A comfortable family sedan for cruising around the city.",
-	["SUV"] = "SUV",
 	["Tinggi dan tangguh. Siap diajak ke pedesaan dan pantai."] = "Tall and tough. Ready for the countryside and the beach.",
 	["Mobil Sport"] = "Sports Car",
 	["Rendah, ramping, dan paling kencang di Kota ROBLOCK."] = "Low, sleek, and the fastest in ROBLOCK City.",
@@ -161,21 +148,18 @@ local exact: { [string]: string } = {
 	["PEMADAM"] = "FIRE DEPT",
 	["Truk Tangga"] = "Ladder Truck",
 	["Truk pemadam besar dengan tangga panjang untuk gedung tinggi."] = "A big fire truck with a long ladder for tall buildings.",
-	["TRUK TANGGA"] = "LADDER TRUCK",
 	["Mobil Patroli"] = "Patrol Car",
+	["Mini Car"] = "Mini Car",
+	["Mio Karbu"] = "Mio Karbu",
+	["Sedan"] = "Sedan",
+	["SUV"] = "SUV",
+	["Sport"] = "Sport",
 	["Mobil polisi untuk berpatroli menjaga kota."] = "A police car for patrolling the city.",
 	["POLISI"] = "POLICE",
 	["Motor Ojek"] = "Ojek Motorbike",
 	["Motor skuter oranye untuk mengantar penumpang dan pesanan."] = "An orange scooter for carrying passengers and orders.",
 	["Angkot"] = "Angkot (City Minibus)",
 	["Angkot hijau untuk mengangkut banyak penumpang keliling kota."] = "A green angkot for carrying many passengers around the city.",
-	["ANGKOT 07"] = "ANGKOT 07",
-	["Mini Car"] = "Mini Car",
-	["Mio Karbu"] = "Mio Karbu",
-	["Sport"] = "Sport",
-	["BUS KOTA"] = "CITY BUS",
-
-	-- ===== Rumah: jenis, cat, hiasan =====
 	["Rumah Mungil"] = "Tiny House",
 	["Satu lantai, pas untuk rumah pertamamu."] = "One floor, just right for your first home.",
 	["Rumah Keluarga"] = "Family House",
@@ -196,24 +180,17 @@ local exact: { [string]: string } = {
 	["Bangku Taman"] = "Park Bench",
 	["Kolam Ikan"] = "Fish Pond",
 	["Trampolin"] = "Trampoline",
-
-	-- ===== Toko Koin & VIP =====
 	["Kantong Koin"] = "Bag of Coins",
 	["Peti Koin"] = "Chest of Coins",
 	["Brankas Koin"] = "Coin Vault",
 	["VIP ROBLOCK"] = "ROBLOCK VIP",
-	["Tanda VIP di papan nama rumah dan hadiah harian dua kali lipat."] = "A VIP tag on your house nameplate and double daily rewards.",
+	["Tanda VIP di papan nama rumah, hadiah harian dua kali lipat, dan gaji kerja +10%."] = "A VIP tag on your house nameplate, double daily rewards, and +10% job pay.",
 	["Boombox Neon"] = "Neon Boombox",
 	["Skateboard Rocket"] = "Rocket Skateboard",
-
-	-- ===== Costume =====
 	["Sayap Malaikat"] = "Angel Wings",
 	["Naga Api"] = "Fire Dragon",
-	["Mecha Wing"] = "Mecha Wing",
 	["Penyihir Galaksi"] = "Galaxy Wizard",
 	["Raja Petir"] = "Thunder King",
-
-	-- ===== Skin =====
 	["Hijau Lumut"] = "Moss Green",
 	["Segar seperti taman kota."] = "Fresh like a city park.",
 	["Biru Langit"] = "Sky Blue",
@@ -232,8 +209,6 @@ local exact: { [string]: string } = {
 	["Dingin dan berkilau."] = "Cold and sparkling.",
 	["Kulit Lava"] = "Lava Skin",
 	["Panas membara!"] = "Blazing hot!",
-
-	-- ===== Tanaman =====
 	["Padi"] = "Rice",
 	["Gandum"] = "Wheat",
 	["Jagung"] = "Corn",
@@ -243,8 +218,6 @@ local exact: { [string]: string } = {
 	["Kembang Kol"] = "Cauliflower",
 	["Semangka"] = "Watermelon",
 	["Labu"] = "Pumpkin",
-
-	-- ===== Makanan & minuman =====
 	["Nasi Goreng"] = "Fried Rice (Nasi Goreng)",
 	["Mie Ayam"] = "Chicken Noodles (Mie Ayam)",
 	["Sate Ayam"] = "Chicken Satay",
@@ -262,10 +235,7 @@ local exact: { [string]: string } = {
 	["Kopi Susu"] = "Milk Coffee",
 	["Radio Koplo"] = "Koplo Radio",
 	["Dangdut Santai"] = "Easy Dangdut",
-	["Campursari"] = "Campursari",
 	["Gamelan Santai"] = "Relaxing Gamelan",
-
-	-- ===== Sosial =====
 	["Terbuka"] = "Open",
 	["Siapa saja boleh masuk."] = "Anyone can enter.",
 	["Teman & kru"] = "Friends & crew",
@@ -289,13 +259,8 @@ local exact: { [string]: string } = {
 	["Sejuk"] = "Cool",
 	["Cerah"] = "Bright",
 	["Hitam Putih"] = "Black & White",
-
-	-- ===== Pasar malam: menu =====
-	["Kopi & Roti"] = "Coffee & Bread",
 }
-
 local patterns: { { string } } = {
-	-- ===== Tugas pekerjaan (teks langkah) =====
 	{ "Ambil paket di {}", "Pick up the package at {}" },
 	{ "Antar paket ke {}", "Deliver the package to {}" },
 	{ "Ambil paket kilat di {}", "Pick up the express package at {}" },
@@ -341,13 +306,10 @@ local patterns: { { string } } = {
 	{ "Antar pesanan ke {}", "Deliver the order to {}" },
 	{ "Naikkan penumpang di halte {}", "Board passengers at the {} stop" },
 	{ "Turunkan penumpang di {}", "Drop passengers off at {}" },
-
-	-- ===== Misi dinamis =====
 	{ "{}: selesaikan 8 tugas pekerjaan", "{}: complete 8 job tasks" },
 	{ "{}: isi bensin 4 kali", "{}: refuel 4 times" },
 	{ "{}: kumpulkan gaji ${}", "{}: earn ${} in pay" },
 }
-
 return {
 	exact = exact,
 	patterns = patterns,

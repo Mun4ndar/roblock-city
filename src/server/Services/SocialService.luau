@@ -890,4 +890,10 @@ function SocialService.start()
 	end
 end
 
+-- Dipakai HouseExtrasService: kunci/buka kunci pintu dari dalam rumah (sama dengan pilihan di panel Sosial).
+function SocialService.setHouseAccess(player: Player, mode: string): (boolean, string)
+	local res = setAccess(player, mode)
+	return res.ok, res.message
+end
+
 return SocialService

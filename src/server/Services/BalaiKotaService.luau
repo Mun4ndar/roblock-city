@@ -1,13 +1,5 @@
 --!strict
---[[
-	BalaiKotaService: staf berjas di dalam Balai Kota (aula, loket, ruang walikota, sayap pelayanan).
-	Tiap staf = avatar R15 yang dibuat dari kode (jas, kemeja, dasi, rambut) dengan animasi kerja dari
-	Studio (generate_animation: mengetik, menyapa, mencatat, mencap, menandatangani). Hanya ada saat
-	ada pemain dalam SPAWN_RANGE stud (hemat HP) dan dihapus lagi saat semua pemain lebih dari DESPAWN_RANGE.
-	Koordinat dalam Blender (x, y, z) -> dunia: ORIGIN + (x, z, -y), sama dengan map/BuildBalaiKotaDalam.
-	Satu staf (kurir dokumen) berjalan bolak-balik di aula.
-]]
-
+-- BalaiKotaService: staf berjas di dalam Balai Kota (salinan Studio dari src/server/Services/BalaiKotaService.luau).
 local PhysicsService = game:GetService("PhysicsService")
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
@@ -15,19 +7,19 @@ local Workspace = game:GetService("Workspace")
 local BalaiKotaService = {}
 
 local ORIGIN = Vector3.new(160, 1, 135)
-local FLOOR = 1.3 -- tinggi lantai dalam (Blender z)
-local CENTER = ORIGIN + Vector3.new(0, 10, 2) -- tengah aula (Blender y -2)
+local FLOOR = 1.3
+local CENTER = ORIGIN + Vector3.new(0, 10, 2)
 local SPAWN_RANGE = 110
 local DESPAWN_RANGE = 160
 local CHECK_SECONDS = 3
 local GROUP_NPC = "Npc"
 
 local ANIM = {
-	ketik = "rbxassetid://75023251394352", -- duduk mengetik
-	sapa = "rbxassetid://139976582794074", -- berdiri menyapa, tangan bergerak
-	catat = "rbxassetid://120301783800111", -- berdiri mencatat di papan jepit
-	cap = "rbxassetid://133709150452002", -- berdiri mencap dokumen
-	tanda = "rbxassetid://78524220707329", -- duduk membaca dan menandatangani
+	ketik = "rbxassetid://75023251394352",
+	sapa = "rbxassetid://139976582794074",
+	catat = "rbxassetid://120301783800111",
+	cap = "rbxassetid://133709150452002",
+	tanda = "rbxassetid://78524220707329",
 	jalan = "rbxassetid://913402848",
 	diam = "rbxassetid://507766388",
 }
@@ -37,8 +29,8 @@ local rgb = Color3.fromRGB
 type Staff = {
 	name: string,
 	title: string,
-	at: Vector3, -- (x, y, z) Blender, z = tinggi lantai
-	face: Vector2, -- arah hadap (x, y) Blender
+	at: Vector3,
+	face: Vector2,
 	anim: string,
 	seated: boolean?,
 	skin: Color3,
@@ -239,7 +231,6 @@ local function build(info: Staff): Model?
 			child:Destroy()
 		end
 	end
-	-- jas: badan + lengan; celana/rok: kaki; sepatu hitam
 	for _, part in model:GetChildren() do
 		if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
 			local n = part.Name
@@ -255,7 +246,6 @@ local function build(info: Staff): Model?
 			end
 		end
 	end
-	-- kemeja putih + dasi/syal + kancing
 	attach(
 		model,
 		torso,
@@ -305,7 +295,6 @@ local function build(info: Staff): Model?
 		Enum.PartType.Ball,
 		Enum.Material.Metal
 	)
-	-- rambut
 	local smooth, ball, block = Enum.Material.SmoothPlastic, Enum.PartType.Ball, Enum.PartType.Block
 	attach(
 		model,
@@ -354,7 +343,6 @@ local function build(info: Staff): Model?
 			lens.Transparency = 0.5
 		end
 	end
-	-- papan nama kecil
 	local board = Instance.new("BillboardGui")
 	board.Size = UDim2.fromOffset(150, 40)
 	board.StudsOffsetWorldSpace = Vector3.new(0, 1.9, 0)
@@ -410,7 +398,7 @@ local function patrol(model: Model, humanoid: Humanoid, points: { Vector2 })
 			index = index % #points + 1
 			local target = points[index]
 			local goal = world(target.X, target.Y, FLOOR)
-			goal = Vector3.new(goal.X, model.PrimaryPart.Position.Y, goal.Z)
+			goal = Vector3.new(goal.X, (model.PrimaryPart :: BasePart).Position.Y, goal.Z)
 			idle:Stop(0.2)
 			walk:Play(0.2)
 			walk:AdjustSpeed(humanoid.WalkSpeed / 14.5)
@@ -419,7 +407,7 @@ local function patrol(model: Model, humanoid: Humanoid, points: { Vector2 })
 			while
 				model.Parent
 				and (
-					model.PrimaryPart.Position * Vector3.new(1, 0, 1)
+					(model.PrimaryPart :: BasePart).Position * Vector3.new(1, 0, 1)
 					- goal * Vector3.new(1, 0, 1)
 				).Magnitude > 2
 				and waited < 14
@@ -441,7 +429,6 @@ local function spawnStaff(info: Staff)
 	local humanoid = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 	local root = model.PrimaryPart or model:FindFirstChild("HumanoidRootPart") :: BasePart
 	local floor = world(info.at.X, info.at.Y, info.at.Z)
-	-- pusat akar: tinggi lantai + pinggul + setengah akar; duduk = turun sedikit (animasi menurunkan panggul)
 	local rootY = floor.Y
 		+ humanoid.HipHeight
 		+ root.Size.Y / 2
@@ -480,7 +467,6 @@ function BalaiKotaService.init()
 end
 
 function BalaiKotaService.start()
-	-- grup tabrakan "Npc" didaftarkan NpcService.init(); kalau belum ada, daftarkan sendiri
 	pcall(function()
 		PhysicsService:RegisterCollisionGroup(GROUP_NPC)
 	end)

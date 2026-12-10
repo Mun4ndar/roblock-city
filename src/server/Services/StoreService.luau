@@ -905,35 +905,45 @@ local function registerShelf(inst: Instance)
 	end
 	local label = inst:GetAttribute("Label")
 	local labelText = if type(label) == "string" then label else "Rak"
+	-- Papan nama kecil (benda fisik, tertutup dinding): ikon + nama rak, terlihat dari dua sisi.
 	if inst:FindFirstChild("PenandaRak") == nil then
 		local firstItem = StoreConfig.get(ids[1])
-		local gui = Instance.new("BillboardGui")
-		gui.Name = "PenandaRak"
-		gui.Adornee = inst
-		gui.Size = UDim2.fromOffset(170, 64)
-		gui.StudsOffsetWorldSpace = Vector3.new(0, inst.Size.Y / 2 + 1.2, 0)
-		gui.MaxDistance = 45
-		gui.LightInfluence = 0
-		local icon = Instance.new("TextLabel")
-		icon.Size = UDim2.new(1, 0, 0.55, 0)
-		icon.BackgroundTransparency = 1
-		icon.Text = if firstItem then firstItem.icon else "🛒"
-		icon.TextScaled = true
-		icon.Parent = gui
-		local name = Instance.new("TextLabel")
-		name.Position = UDim2.fromScale(0, 0.55)
-		name.Size = UDim2.new(1, 0, 0.45, 0)
-		name.BackgroundColor3 = Color3.fromRGB(35, 110, 210)
-		name.BackgroundTransparency = 0.1
-		name.Font = Enum.Font.FredokaOne
-		name.Text = labelText
-		name.TextScaled = true
-		name.TextColor3 = Color3.new(1, 1, 1)
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, 8)
-		corner.Parent = name
-		name.Parent = gui
-		gui.Parent = inst
+		local sign = Instance.new("Part")
+		sign.Name = "PenandaRak"
+		sign.Size = Vector3.new(3.4, 1.1, 0.12)
+		sign.Color = Color3.fromRGB(35, 110, 210)
+		sign.Material = Enum.Material.SmoothPlastic
+		sign.Anchored = true
+		sign.CanCollide = false
+		sign.CanQuery = false
+		sign.CanTouch = false
+		sign.CFrame = CFrame.new(inst.Position + Vector3.new(0, inst.Size.Y / 2 + 0.7, 0))
+			* (inst.CFrame - inst.CFrame.Position)
+		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+			local gui = Instance.new("SurfaceGui")
+			gui.Face = face
+			gui.SizingMode = Enum.SurfaceGuiSizingMode.FixedSize
+			gui.CanvasSize = Vector2.new(340, 110)
+			gui.LightInfluence = 0
+			gui.MaxDistance = 40
+			local icon = Instance.new("TextLabel")
+			icon.Size = UDim2.new(0, 90, 1, 0)
+			icon.BackgroundTransparency = 1
+			icon.Text = if firstItem then firstItem.icon else "🛒"
+			icon.TextScaled = true
+			icon.Parent = gui
+			local name = Instance.new("TextLabel")
+			name.Position = UDim2.fromOffset(90, 0)
+			name.Size = UDim2.new(1, -96, 1, 0)
+			name.BackgroundTransparency = 1
+			name.Font = Enum.Font.FredokaOne
+			name.Text = labelText
+			name.TextScaled = true
+			name.TextColor3 = Color3.new(1, 1, 1)
+			name.Parent = gui
+			gui.Parent = sign
+		end
+		sign.Parent = inst
 	end
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "RakPrompt"
