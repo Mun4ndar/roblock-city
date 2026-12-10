@@ -281,8 +281,15 @@ local function update()
 	end
 end
 
+-- Peta kecil tampil bila peta penuh tertutup DAN pemain tidak di dalam pesawat (atribut lokal DiPesawat).
+local wanted = true
+local function applyVisible()
+	frame.Visible = wanted and player:GetAttribute("DiPesawat") ~= true
+end
+
 function MinimapController.setVisible(visible: boolean)
-	frame.Visible = visible
+	wanted = visible
+	applyVisible()
 end
 
 function MinimapController.init()
@@ -290,6 +297,7 @@ function MinimapController.init()
 end
 
 function MinimapController.start()
+	player:GetAttributeChangedSignal("DiPesawat"):Connect(applyVisible)
 	addMarker(rgb(255, 92, 120), "🏠", function(): Vector3?
 		return HouseUiController.getHomePosition()
 	end)

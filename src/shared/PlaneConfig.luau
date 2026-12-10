@@ -9,12 +9,14 @@
 local PlaneConfig = {}
 
 PlaneConfig.JOB = "pilot" -- hanya pemain dengan pekerjaan ini yang bisa mengambil pesawat
-PlaneConfig.HANGAR_POSITION = Vector3.new(-1262, 0, 800) -- papan "PESAWAT PILOT" di tepi landasan
+-- Lapangan Terbang Desa (map/BuildLapanganDesa): landasan rumput di pedesaan barat Pertanian, x -1430,
+-- z 225..670 membujur utara-selatan. Papan "PESAWAT PILOT" di depan hanggar desa (sisi timur landasan).
+PlaneConfig.HANGAR_POSITION = Vector3.new(-1402, 0, 375)
 PlaneConfig.HANGAR_RANGE = 34
 PlaneConfig.SPAWN_COOLDOWN = 5
 
--- Ujung barat landasan, menghadap timur. Pemain berikutnya digeser ke belakang garis start.
-PlaneConfig.SPAWN = CFrame.new(-1270, 0.4, 844) * CFrame.Angles(0, -math.pi / 2, 0)
+-- Ujung selatan landasan desa, menghadap utara (+Z). Pemain berikutnya digeser ke belakang garis start.
+PlaneConfig.SPAWN = CFrame.new(-1430, 0.4, 340) * CFrame.Angles(0, math.pi, 0)
 PlaneConfig.GROUND_Y = 0.4
 
 PlaneConfig.MAX_SPEED = 100 -- stud/detik

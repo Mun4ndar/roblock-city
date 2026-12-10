@@ -907,7 +907,7 @@ local function buildBodyUniform(model: Model, character: Model, uniform: Uniform
 		buildMechanicUniform(model, torso, lower, character, uniform)
 	elseif jobId == "sopir" or jobId == "angkot" or jobId == "ojol" then
 		buildDriverUniform(model, torso, character, uniform)
-	elseif jobId == "pilot" then
+	elseif jobId == "pilot" or jobId == "maskapai" then
 		buildPilotUniform(model, torso, character, uniform)
 	elseif jobId == "polisi" then
 		buildPoliceUniform(model, torso, lower, character, uniform)
@@ -1067,12 +1067,12 @@ local function buildHat(model: Model, character: Model, uniform: Uniform, jobId:
 		piece(
 			model,
 			head,
-			jobId == "pilot" and "PilotHatWings" or "OfficerHatBadge",
+			(jobId == "pilot" or jobId == "maskapai") and "PilotHatWings" or "OfficerHatBadge",
 			Vector3.new(width * 0.22, width * 0.18, 0.06),
 			CFrame.new(0, top + 0.12, -width * 0.52),
 			uniform.badge
 		)
-		if jobId == "pilot" then
+		if jobId == "pilot" or jobId == "maskapai" then
 			piece(
 				model,
 				head,

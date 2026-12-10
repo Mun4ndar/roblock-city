@@ -18,6 +18,10 @@ local exact: { [string]: string } = {
 	["Pilih"] = "Select",
 	["✔ Dipilih"] = "✔ Selected",
 	["Beli"] = "Buy",
+	-- ===== Tas (pengganti hotbar) =====
+	["Tas"] = "Bag",
+	["🎒 Perlengkapanku"] = "🎒 My Gear",
+	["Tas masih kosong. Beli payung, mainan, atau jajanan di toko!"] = "Your bag is empty. Buy an umbrella, toys, or snacks at the store!",
 	["Pakai"] = "Wear",
 	["Lepas"] = "Remove",
 	["Terima"] = "Accept",
@@ -484,8 +488,8 @@ local patterns: { { string } } = {
 		'You are now {}! Find an open spot, then press "Take out {}" in the Jobs menu.',
 	},
 	{
-		"Kamu sekarang {}! Ambil pesawat di papan Pilot di landasan bandara.",
-		"You are now {}! Get the plane at the Pilot board on the airport runway.",
+		"Kamu sekarang {}! Ambil pesawat di papan Pilot di Lapangan Terbang Desa.",
+		"You are now {}! Get the plane at the Pilot board at the Village Airstrip.",
 	},
 	{ "Kamu sekarang {}! Ikuti penanda kuning.", "You are now {}! Follow the yellow marker." },
 	{ "Tugas bisa diganti lagi dalam {} detik.", "You can change the task again in {} seconds." },

@@ -14,6 +14,7 @@ local UniformClothing: { [string]: Clothing } = {
 	-- pekerjaan lain
 	sopir = { shirt = "rbxassetid://112267876783526", pants = "rbxassetid://105264195078793" },
 	pilot = { shirt = "rbxassetid://81067117992556", pants = "rbxassetid://135587474374984" },
+	maskapai = { shirt = "rbxassetid://81067117992556", pants = "rbxassetid://135587474374984" }, -- Pilot Maskapai = seragam pilot
 	petani = { shirt = "rbxassetid://117127197298807", pants = "rbxassetid://91079786641724" },
 	ojol = { shirt = "rbxassetid://92633711449848", pants = "rbxassetid://81914298784314" },
 	angkot = { shirt = "rbxassetid://74461088830923", pants = "rbxassetid://88660543087538" },
