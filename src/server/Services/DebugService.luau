@@ -20,6 +20,7 @@ local ShopService = require(script.Parent:WaitForChild("ShopService"))
 local RetentionService = require(script.Parent:WaitForChild("RetentionService"))
 local OnboardingService = require(script.Parent:WaitForChild("OnboardingService"))
 local UniformService = require(script.Parent:WaitForChild("UniformService"))
+local HouseService = require(script.Parent:WaitForChild("HouseService"))
 
 local DebugService = {}
 
@@ -167,6 +168,13 @@ local function handle(command: any, a: any, b: any, c: any): any
 	elseif command == "event" and type(a) == "string" then
 		RetentionService.forceEvent(a)
 		return true
+	elseif
+		command == "rumahlevel"
+		and typeof(a) == "Instance"
+		and a:IsA("Player")
+		and type(b) == "number"
+	then
+		return HouseService.debugSetLevel(a, b)
 	elseif command == "clock" and type(a) == "number" then
 		TimeService.setClock(a)
 		return true

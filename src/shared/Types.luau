@@ -91,6 +91,7 @@ export type HouseData = {
 	id: number, -- nomor rumah di peta, 0 = belum punya
 	tier: string,
 	boughtAt: number,
+	level: number?, -- tingkat upgrade halaman belakang (HouseConfig.UPGRADES), nil/0 = belum
 	paint: { [string]: number }, -- bagian (wall/roof/door) -> indeks warna, 0/nil = asli
 	items: { [string]: string }, -- nomor slot halaman (teks) -> id hiasan
 }

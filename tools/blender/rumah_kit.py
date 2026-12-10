@@ -19,6 +19,11 @@ F = 0.8  # tinggi alas
 DX = -3.0  # tengah pintu
 S1 = 9.0  # tinggi dinding rumah satu lantai (dari atas alas)
 S2 = 17.0  # dua lantai
+# Varian "Lantai Dua" (upgrade rumah tingkat 4) untuk tipe satu lantai i, j, k, l: dinding dan atap naik L2 stud,
+# bagian lantai dasar (serambi, kanopi, papan nama) tetap di tempatnya, jendela lantai atas + lis antar lantai ditambah.
+# Diatur oleh bangun(key + "2"); jangan ubah langsung.
+L2 = 0.0
+LIFT = 8.0
 
 
 def bx(m, cx, cy, z0, sx, sy, sz):
@@ -135,6 +140,14 @@ def steps(m, u, face_y, n=2, w=5.0, rise=0.4, run=1.0):
         bx(m, u, face_y + run * (n - 1 - i) + run / 2, 0, w, run, rise * (i + 1) + 0.2)
 
 
+def belt(z, th=0.5, out=0.4):
+    """Lis antar lantai keliling rumah (hanya varian Lantai Dua)."""
+    for face in ("f", "b"):
+        fbox("ShellTrim", face, HY, 0, z, W + 2 * out, th, 0.0, out)
+    for face in ("l", "r"):
+        fbox("ShellTrim", face, HX, 0, z, D, th, 0.0, out)
+
+
 def base_slab(extra=0.6):
     bx("ShellStone", 0, 0, 0, W + extra * 2, D + extra * 2, F)
 
@@ -149,8 +162,9 @@ def ref():
 def rumah_i():
     """Rumah Desa: kayu, atap pelana, serambi bertiang, cerobong batu."""
     base_slab(0.6)
-    bx("ShellWall", 0, 0, F, W, D, S1)
-    top = F + S1
+    bx("ShellWall", 0, 0, F, W, D, S1 + L2)
+    top = F + S1 + L2
+    gtop = F + S1
     gable("ShellRoof", "ShellWall", -HX - 1.5, HX + 1.5, top, 5.6, HY + 1.8, 0.7, -HX - 0.35, HX + 0.35)
     # cerobong
     bx("ShellStone", 7.6, -2.6, top - 2.5, 2.8, 2.8, 11.0)
@@ -161,7 +175,7 @@ def rumah_i():
     for x in (-9.9, -6.6, 0.6, 3.9):
         post("ShellWood", x, HY + py - 0.5, F + 0.4, 7.3)
     bx("ShellWood", (px0 + px1) / 2, HY + py - 0.5, F + 7.6, px1 - px0, 0.9, 0.8)
-    shed("ShellRoof", px0 - 0.4, px1 + 0.4, HY - 0.1, HY + py + 0.6, top - 0.9, F + 7.2, 0.55)
+    shed("ShellRoof", px0 - 0.4, px1 + 0.4, HY - 0.1, HY + py + 0.6, gtop - 0.9, F + 7.2, 0.55)
     for x0, x1 in ((-9.9, -6.6), (0.6, 3.9)):
         bx("ShellWood", (x0 + x1) / 2, HY + py - 0.5, F + 1.9, x1 - x0, 0.25, 0.25)
         bx("ShellWood", (x0 + x1) / 2, HY + py - 0.5, F + 3.4, x1 - x0, 0.25, 0.25)
@@ -176,13 +190,23 @@ def rumah_i():
     for u in (-3.0, 3.0):
         win("r", u, 3.7, 3.2, 4.2)
         win("l", u, 3.7, 3.2, 4.2)
+    if L2:
+        belt(gtop - 0.2)
+        for u in (-8.2, DX + 1.4, 6.4):
+            win("f", u, 3.7 + L2, 3.4, 4.2)
+            shutters("f", u, 3.7 + L2, 3.4, 4.2)
+        for u in (-5.0, 5.0):
+            win("b", u, 3.7 + L2, 3.6, 4.2)
+        for u in (-3.0, 3.0):
+            win("r", u, 3.7 + L2, 3.2, 4.2)
+            win("l", u, 3.7 + L2, 3.2, 4.2)
 
 
 def rumah_j():
     """Vila Pantai: modern, atap miring satu arah, kaca besar, dek kayu dan pergola."""
     base_slab(0.5)
-    bx("ShellWall", 0, 0, F, W, D, S1 + 1.0)
-    top = F + S1 + 1.0
+    bx("ShellWall", 0, 0, F, W, D, S1 + 1.0 + L2)
+    top = F + S1 + 1.0 + L2
     # atap miring satu arah, tinggi di depan
     shed("ShellRoof", -HX - 1.8, HX + 1.8, -HY - 1.6, HY + 3.0, top + 0.6, top + 4.2, 0.8)
     # dinding penutup miring di sisi
@@ -200,6 +224,19 @@ def rumah_j():
     for u in (-3.0, 3.0):
         win("l", u, 4.2, 3.0, 4.2, cross=False)
         win("r", u, 4.2, 3.0, 4.2, cross=False)
+    if L2:
+        belt(F + S1 + 0.4)
+        # lantai atas: jendela pita lebar di depan, kaca biasa di sisi lain
+        fbox("ShellGlass", "f", HY, 1.5, F + S1 + 2.2, 15.0, 4.8, 0.0, 0.18)
+        for u in (-6.0, -1.0, 4.0, 9.0):
+            fbox("ShellTrim", "f", HY, u, F + S1 + 2.0, 0.35, 5.2, 0.0, 0.5)
+        fbox("ShellTrim", "f", HY, 1.5, F + S1 + 7.0, 15.8, 0.45, 0.0, 0.5)
+        fbox("ShellTrim", "f", HY, 1.5, F + S1 + 1.75, 15.8, 0.45, 0.0, 0.9)
+        for u in (-4.5, 4.5):
+            win("b", u, 4.2 + L2, 5.0, 4.2, cross=False)
+        for u in (-3.0, 3.0):
+            win("l", u, 4.2 + L2, 3.0, 4.2, cross=False)
+            win("r", u, 4.2 + L2, 3.0, 4.2, cross=False)
     # dek kayu depan + tangga
     bx("ShellWood", 0, HY + 2.6, F, W + 4.0, 5.2, 0.35)
     for i in range(12):
@@ -219,8 +256,9 @@ def rumah_j():
 def rumah_k():
     """Toko Roti: ramah anak. Kanopi bergaris, jendela etalase, papan nama, roti di ambang jendela."""
     base_slab(0.5)
-    bx("ShellWall", 0, 0, F, W, D, S1 + 1.0)
-    top = F + S1 + 1.0
+    bx("ShellWall", 0, 0, F, W, D, S1 + 1.0 + L2)
+    top = F + S1 + 1.0 + L2
+    gtop = F + S1 + 1.0
     # tepi atap datar (parapet) + atap pelana rendah di tengah
     for s in (-1, 1):
         bx("ShellTrim", 0, s * (HY + 0.25), top, W + 1.0, 0.5, 1.6)
@@ -228,11 +266,11 @@ def rumah_k():
         bx("ShellTrim", s * (HX + 0.25), 0, top, 0.5, D + 1.0, 1.6)
     bx("ShellRoof", 0, 0, top - 0.1, W - 0.4, D - 0.4, 0.4)
     # papan nama di atas kanopi
-    bx("ShellWood", 0, HY + 0.3, top + 0.2, 13.0, 0.6, 3.6)
-    bx("ShellAccent", 0, HY + 0.75, top + 0.45, 12.2, 0.3, 3.1)
+    bx("ShellWood", 0, HY + 0.3, gtop + 0.2, 13.0, 0.6, 3.6)
+    bx("ShellAccent", 0, HY + 0.75, gtop + 0.45, 12.2, 0.3, 3.1)
     # tulisan ROTI sederhana dari balok krem di papan
     for i, x in enumerate((-4.2, -1.4, 1.4, 4.2)):
-        bx("ShellTrim", x, HY + 1.05, top + 1.0, 1.9, 0.12, 2.0)
+        bx("ShellTrim", x, HY + 1.05, gtop + 1.0, 1.9, 0.12, 2.0)
     # cerobong
     bx("ShellStone", 7.6, -3.0, top, 2.6, 2.6, 5.0)
     bx("ShellTrim", 7.6, -3.0, top + 5.0, 3.2, 3.2, 0.5)
@@ -270,6 +308,17 @@ def rumah_k():
     for u in (-3.0, 3.0):
         win("r", u, 4.2, 3.0, 4.0)
         win("l", u, 4.2, 3.0, 4.0)
+    if L2:
+        belt(gtop - 0.3)
+        # papan nama tetap di atas kanopi; jendela lantai atas di kiri-kanannya
+        for u in (-9.0, 9.0):
+            win("f", u, gtop + 1.6, 2.6, 4.2)
+            shutters("f", u, gtop + 1.6, 2.6, 4.2)
+        for u in (-5.0, 5.0):
+            win("b", u, 4.2 + L2, 4.0, 4.0)
+        for u in (-3.0, 3.0):
+            win("r", u, 4.2 + L2, 3.0, 4.0)
+            win("l", u, 4.2 + L2, 3.0, 4.0)
     # pot bunga
     for x in (-HX + 2.6, HX - 2.6):
         cyl("ShellAccent", x, HY + 2.2, F, 0.8, 1.3, seg=10)
@@ -279,20 +328,22 @@ def rumah_k():
 def rumah_l():
     """Rumah Main: ramah anak. Menara pojok beratap kerucut, perosotan, jendela besar berwarna."""
     base_slab(0.6)
-    bx("ShellWall", 0, 0, F, W, D, S1)
-    top = F + S1
+    bx("ShellWall", 0, 0, F, W, D, S1 + L2)
+    top = F + S1 + L2
     gable("ShellRoof", "ShellWall", -HX - 1.4, HX + 1.4, top, 5.0, HY + 1.6, 0.7, -HX - 0.3, HX + 0.3)
     # menara pojok kiri depan
     tx, ty, tw = -HX + 1.0, HY - 0.2, 6.4
-    bx("ShellAccent", tx, ty, F, tw, tw, S1 + 5.0)
-    frustum("ShellRoof", tx, ty, F + S1 + 5.0, tw + 1.4, tw + 1.4, 0.3, 0.3, 5.6)
-    bx("ShellTrim", tx, ty, F + S1 + 5.0 - 0.3, tw + 0.8, tw + 0.8, 0.4)
-    win("f", tx, F + S1 + 0.8, 2.6, 3.2, wp=ty + tw / 2, trim="ShellTrim")
-    win("l", ty, F + S1 + 0.8, 2.6, 3.2, wp=-tx + tw / 2 if False else abs(tx) + tw / 2)
+    bx("ShellAccent", tx, ty, F, tw, tw, S1 + 5.0 + L2)
+    frustum("ShellRoof", tx, ty, F + S1 + 5.0 + L2, tw + 1.4, tw + 1.4, 0.3, 0.3, 5.6)
+    bx("ShellTrim", tx, ty, F + S1 + 5.0 + L2 - 0.3, tw + 0.8, tw + 0.8, 0.4)
+    win("f", tx, F + S1 + 0.8 + L2, 2.6, 3.2, wp=ty + tw / 2, trim="ShellTrim")
+    win("l", ty, F + S1 + 0.8 + L2, 2.6, 3.2, wp=-tx + tw / 2 if False else abs(tx) + tw / 2)
     win("f", tx, 3.2, 2.6, 3.0, wp=ty + tw / 2)
+    if L2:
+        win("f", tx, 3.2 + L2, 2.6, 3.0, wp=ty + tw / 2)
     # bendera di puncak
-    cyl("ShellTrim", tx, ty, F + S1 + 10.4, 0.12, 3.0, seg=8)
-    bx("ShellAccent", tx + 0.9, ty, F + S1 + 12.2, 1.6, 0.1, 1.0)
+    cyl("ShellTrim", tx, ty, F + S1 + 10.4 + L2, 0.12, 3.0, seg=8)
+    bx("ShellAccent", tx + 0.9, ty, F + S1 + 12.2 + L2, 1.6, 0.1, 1.0)
     door()
     win("f", 4.0, 3.5, 3.0, 4.4, trim="ShellAccent")
     win("f", 9.0, 3.5, 3.0, 4.4, trim="ShellAccent")
@@ -300,6 +351,14 @@ def rumah_l():
         win("b", u, 3.6, 3.6, 4.2, trim="ShellAccent")
     win("r", 0.0, 3.6, 3.6, 4.2, trim="ShellAccent")
     win("l", -3.0, 3.6, 3.0, 4.2, trim="ShellAccent")
+    if L2:
+        belt(F + S1 - 0.2)
+        for u in (-1.0, 4.0, 9.0):
+            win("f", u, 3.5 + L2, 3.0, 4.0, trim="ShellAccent")
+        for u in (-5.0, 5.0):
+            win("b", u, 3.6 + L2, 3.6, 4.2, trim="ShellAccent")
+        win("r", 0.0, 3.6 + L2, 3.6, 4.2, trim="ShellAccent")
+        win("l", 0.0, 3.6 + L2, 3.0, 4.2, trim="ShellAccent")
     # lantai teras dan tangga pelangi kecil
     bx("ShellWood", DX + 3.2, HY + 1.6, F, 11.0, 3.2, 0.35)
     steps("ShellStone", DX, HY + 3.2, n=2, w=4.2)
@@ -493,12 +552,15 @@ TYPES = {
 
 
 def bangun(key, out_dir=None):
+    """key "i".."o", atau "i2".."l2" untuk varian Lantai Dua (nama FBX rumah_i2 dst)."""
+    global L2
+    L2 = LIFT if key.endswith("2") else 0.0
     # nama objek Blender global: buang sisa Shell* supaya nama bagian di FBX tidak berakhiran .001
     for o in list(bpy.data.objects):
         if o.name.startswith("Shell"):
             bpy.data.objects.remove(o, do_unlink=True)
     new_scene("rumah_" + key)
-    TYPES[key]()
+    TYPES[key[0]]()
     ref()
     if MIRROR:
         # Terukur: x Blender -> -x Roblox dan y Blender -> +z Roblox, jadi putar 180 derajat sekitar Z
