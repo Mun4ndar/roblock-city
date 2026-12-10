@@ -13,8 +13,6 @@ local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Net = require(Shared:WaitForChild("Net"))
 
-local player = Players.LocalPlayer
-
 local ConsumeAnimController = {}
 
 local rad = math.rad
