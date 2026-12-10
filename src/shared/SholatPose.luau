@@ -31,7 +31,6 @@ SholatPose.JOINTS = table.freeze({
 	"LeftAnkle",
 })
 
--- Turunan tinggi pinggul (stud) saat duduk/sujud; dihitung dari proporsi R15 standar lalu disetel lewat uji visual.
 local POSES: { [string]: Pose } = {
 	berdiri = {},
 
@@ -78,7 +77,7 @@ local POSES: { [string]: Pose } = {
 		LeftElbow = R(-40, 0, 0),
 	},
 
-	-- Duduk iftirasy (di antara dua sujud dan tasyahud): duduk di atas tumit kiri, tangan di paha.
+	-- Duduk iftirasy (di antara dua sujud dan tasyahud): duduk di atas tumit, tangan di paha.
 	duduk = {
 		Root = CFrame.new(0, -1.45, 0.45),
 		RightHip = R(86, 0, 3),
@@ -91,36 +90,6 @@ local POSES: { [string]: Pose } = {
 		LeftShoulder = R(18, 0, 6),
 		RightElbow = R(52, 0, 0),
 		LeftElbow = R(52, 0, 0),
-	},
-
-	salamKanan = {
-		Root = CFrame.new(0, -1.45, 0.45),
-		RightHip = R(86, 0, 3),
-		LeftHip = R(86, 0, -3),
-		RightKnee = R(-150, 0, 0),
-		LeftKnee = R(-150, 0, 0),
-		RightAnkle = R(-35, 0, 0),
-		LeftAnkle = R(-35, 0, 0),
-		RightShoulder = R(18, 0, -6),
-		LeftShoulder = R(18, 0, 6),
-		RightElbow = R(52, 0, 0),
-		LeftElbow = R(52, 0, 0),
-		Neck = R(0, -72, 0),
-	},
-
-	salamKiri = {
-		Root = CFrame.new(0, -1.45, 0.45),
-		RightHip = R(86, 0, 3),
-		LeftHip = R(86, 0, -3),
-		RightKnee = R(-150, 0, 0),
-		LeftKnee = R(-150, 0, 0),
-		RightAnkle = R(-35, 0, 0),
-		LeftAnkle = R(-35, 0, 0),
-		RightShoulder = R(18, 0, -6),
-		LeftShoulder = R(18, 0, 6),
-		RightElbow = R(52, 0, 0),
-		LeftElbow = R(52, 0, 0),
-		Neck = R(0, 72, 0),
 	},
 
 	-- Duduk bersila untuk mendengarkan tausiah atau menunggu.
@@ -148,6 +117,16 @@ local POSES: { [string]: Pose } = {
 		LeftElbow = R(30, 0, 0),
 	},
 }
+
+-- Salam: duduk dengan kepala menoleh.
+do
+	local salamKanan: Pose = table.clone(POSES.duduk)
+	salamKanan.Neck = R(0, -72, 0)
+	POSES.salamKanan = salamKanan
+	local salamKiri: Pose = table.clone(POSES.duduk)
+	salamKiri.Neck = R(0, 72, 0)
+	POSES.salamKiri = salamKiri
+end
 
 SholatPose.POSES = POSES
 

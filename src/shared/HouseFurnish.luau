@@ -223,14 +223,12 @@ function HouseFurnish.blocks(template: string?): { Block }
 	local extraHeight = if template then EXTRA_HEIGHT[template] else nil
 	if extraHeight then
 		table.insert(list, floorBlock("khas", 0, -9.2, 3.4, 1.6, extraHeight))
-		if template == "rumah_l" then
-			-- ranjang tingkat lebih tinggi dari ranjang biasa
-			list[#list + 1] = floorBlock("ranjangTingkat", -9.8, -5.0, 3.2, 2.4, 5.8)
-		end
 	end
-	if template ~= "rumah_l" then
-		table.insert(list, floorBlock("ranjang", -9.8, -5.0, 3.2, 2.4, 2.5))
-	end
+	-- ranjang tingkat (rumah main) lebih tinggi dari ranjang biasa
+	table.insert(
+		list,
+		floorBlock("ranjang", -9.8, -5.0, 3.2, 2.4, if template == "rumah_l" then 5.8 else 2.5)
+	)
 	table.freeze(list)
 	cache[key] = list
 	return list

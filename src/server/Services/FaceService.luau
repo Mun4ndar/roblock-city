@@ -6,7 +6,6 @@
 	Berlaku juga untuk NPC yang dibuat belakangan (staf Balai Kota, resor, templat yang di-clone).
 ]]
 
-local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
@@ -82,7 +81,6 @@ local function consider(head: Instance)
 	if Players:GetPlayerFromCharacter(model) then
 		return
 	end
-	-- jangan gambar wajah di model yang sengaja tanpa wajah atau yang sedang dalam templat tak terlihat
 	if model:GetAttribute("TanpaWajah") then
 		return
 	end
@@ -117,15 +115,13 @@ function FaceService.start()
 			task.defer(consider, d)
 		end
 	end)
-	-- NPC dibuat belakangan lewat CreateHumanoidModelFromDescription lalu diberi Parent: tertangani DescendantAdded.
-	-- Sapu ulang berkala untuk kepala yang Humanoid-nya masuk terlambat.
+	-- sapu ulang berkala untuk kepala yang Humanoid-nya masuk terlambat
 	task.spawn(function()
 		while true do
 			task.wait(20)
 			scan(Workspace)
 		end
 	end)
-	local _ = CollectionService
 end
 
 return FaceService

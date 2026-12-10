@@ -291,13 +291,13 @@ local function buildGui()
 
 	-- chip zona
 	local chipRow = Instance.new("ScrollingFrame")
-	chipRow.Name = "Zona"
-	chipRow.BackgroundTransparency = 1
 	chipRow.BorderSizePixel = 0
 	chipRow.ScrollBarThickness = 0
 	chipRow.AutomaticCanvasSize = Enum.AutomaticSize.X
 	chipRow.CanvasSize = UDim2.new()
 	chipRow.ScrollingDirection = Enum.ScrollingDirection.X
+	chipRow.Name = "Zona"
+	chipRow.BackgroundTransparency = 1
 	chipRow.Position = UDim2.fromOffset(12, 60)
 	chipRow.Size = UDim2.new(1, -24, 0, 28)
 	chipRow.Parent = panel

@@ -684,16 +684,41 @@ table.insert(GROUPS, {
 		}),
 	},
 })
+-- terminal bandara yang dimasuki langsung (map/BuildTerminalDalam.luau); offset dari pusat terminal
 table.insert(GROUPS, {
-	folder = "InteriorGedung.TerminalModern",
-	radius = 90,
+	folder = "Airport.BandaraBaru.TerminalDalam",
+	origin = Vector3.new(-975, 1.8, 464),
+	radius = 140,
 	spots = {
-		spot("Mbak Intan", "checkin", { woman = true, at = V(-12, -8.7), face = "S" }),
-		spot("Pak Rizal", "checkin", { at = V(0, -8.7), face = "S" }),
-		spot("Bu Maharani", "checkin", { woman = true, at = V(12, -8.7), face = "S" }),
-		spot("Kak Prima", "penumpang", { seat = { part = "Kursi", near = V(-14.8, 5) } }),
-		spot("Bu Nurul", "penumpang", { woman = true, seat = { part = "Kursi", near = V(-3, 5) } }),
-		spot("Mas Teguh", "barista", { at = V(-30, 8.4), face = "E" }),
+		spot("Mbak Intan", "checkin", { woman = true, at = V(-132, -1.4), face = "N" }),
+		spot("Pak Rizal", "checkin", { at = V(-80, -1.4), face = "N" }),
+		spot("Bu Maharani", "checkin", { woman = true, at = V(-28, -1.4), face = "N" }),
+		spot("Mas Yoga", "checkin", { at = V(28, -1.4), face = "N" }),
+		spot("Mbak Sekar", "checkin", { woman = true, at = V(80, -1.4), face = "N" }),
+		spot("Pak Darto", "checkin", { at = V(132, -1.4), face = "N" }),
+		spot("Mas Teguh", "barista", { at = V(-113, -34.4), face = "S" }),
+		spot("Bu Lastri", "Kasir", { woman = true, at = V(-48, -34.4), face = "S" }),
+		spot("Kak Nina", "Kasir", { woman = true, at = V(42, -34.4), face = "S" }),
+		spot("Mas Adi", "Kasir", { at = V(107, -34.4), face = "S" }),
+		spot("Pak Joko", "satpam", { at = V(-8.5, 5.2), face = "N" }),
+		spot("Bu Yati", "penjualMakan", { woman = true, at = V(162, 37), face = "N" }),
+		spot("Mbak Dina", "checkin", { woman = true, at = V(-56.87, 35.2), face = "N" }),
+		spot("Kak Prima", "penumpang", { seat = { part = "Kursi", near = V(-102, 25.2) } }),
+		spot(
+			"Bu Nurul",
+			"penumpang",
+			{ woman = true, seat = { part = "Kursi", near = V(-47, 26.8) } }
+		),
+		spot("Pak Hasan", "penumpang", { seat = { part = "Kursi", near = V(52, 25.2) } }),
+		spot(
+			"Mbak Wulan",
+			"penumpang",
+			{ woman = true, seat = { part = "Kursi", near = V(97, 26.8) } }
+		),
+		spot("Kak Rendi", "pengunjungMakan", { seat = { part = "Kursi", near = V(130, 16.4) } }),
+		spot("Bu Ani", "penumpang", { woman = true, at = V(-80, -8.5), face = "N" }),
+		spot("Mas Bima", "penumpang", { at = V(28, -9), face = "N" }),
+		spot("Caca", "anak", { child = true, woman = true, at = V(-160, -22), face = "E" }),
 	},
 })
 table.insert(GROUPS, {

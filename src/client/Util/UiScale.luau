@@ -71,6 +71,35 @@ function UiScale.sideButton(button: GuiObject, index: number)
 	end)
 end
 
+-- Panel besar (ukuran tetap w x h): mengecil sampai muat penuh di layar pendek, tidak terpotong.
+function UiScale.fitPanel(panel: GuiObject, w: number, h: number, margin: number?)
+	local m = margin or 12
+	local scale = Instance.new("UIScale")
+	scale.Name = "FitScale"
+	scale.Parent = panel
+	-- ukuran area ScreenGui (sudah dikurangi bilah atas Roblox), bukan ukuran kamera
+	local watched: ScreenGui? = nil
+	local function update()
+		local gui = panel:FindFirstAncestorOfClass("ScreenGui")
+		local camera = Workspace.CurrentCamera
+		local size = if gui
+			then gui.AbsoluteSize
+			elseif camera then camera.ViewportSize
+			else Vector2.new(1100, 620)
+		if size.X <= 0 or size.Y <= 0 then
+			return
+		end
+		scale.Scale = math.clamp(math.min((size.X - m * 2) / w, (size.Y - m * 2) / h), 0.4, 1)
+		if gui and gui ~= watched then
+			watched = gui
+			gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(update)
+		end
+	end
+	update()
+	UiScale.onChange(update)
+	panel.AncestryChanged:Connect(update)
+end
+
 Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(watchCamera)
 watchCamera()
 

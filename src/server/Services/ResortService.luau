@@ -51,7 +51,7 @@ type Staff = {
 	hair: Color3,
 	hairStyle: string,
 	woman: boolean?,
-	hat: string?, -- "bellboy" | "chef" | "hijab"
+	hat: string?, -- "bellboy" | "chef"
 	extra: string?, -- "koper" | "nampan"
 	patrol: { Vector2 }?,
 	model: Model?,
@@ -245,7 +245,7 @@ local function build(info: Staff): Model?
 			end
 		end
 	end
-	-- rompi berwarna di dada + dasi kupu-kupu/dasi + lencana emas
+	-- rompi berwarna di dada + dasi + lencana emas
 	attach(
 		model,
 		torso,
@@ -324,15 +324,16 @@ local function build(info: Staff): Model?
 		base.CFrame = head.CFrame * CFrame.new(0, 0.7, 0) * CFrame.Angles(0, 0, math.rad(90))
 		attach(model, head, Vector3.new(1.5, 0.9, 1.5), CFrame.new(0, 1.2, 0), WHITE, BALL, SP)
 	end
-	-- kereta koper (bellboy) di depan badan: rangka, dua koper, roda
+	-- kereta koper (bellboy) di depan badan; nampan (pelayan)
 	if info.extra == "koper" then
 		local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
+		local gold = rgb(226, 172, 52)
 		local cart = attach(
 			model,
 			root,
 			Vector3.new(2.4, 0.2, 3.0),
 			CFrame.new(0, -2.2, -3.2),
-			rgb(226, 172, 52),
+			gold,
 			BLOCK,
 			METAL
 		)
@@ -341,7 +342,7 @@ local function build(info: Staff): Model?
 			cart,
 			Vector3.new(0.18, 3.4, 0.18),
 			CFrame.new(-1.1, 1.7, 1.4),
-			rgb(226, 172, 52),
+			gold,
 			BLOCK,
 			METAL
 		)
@@ -350,7 +351,7 @@ local function build(info: Staff): Model?
 			cart,
 			Vector3.new(0.18, 3.4, 0.18),
 			CFrame.new(1.1, 1.7, 1.4),
-			rgb(226, 172, 52),
+			gold,
 			BLOCK,
 			METAL
 		)
@@ -359,7 +360,7 @@ local function build(info: Staff): Model?
 			cart,
 			Vector3.new(2.4, 0.18, 0.18),
 			CFrame.new(0, 3.4, 1.4),
-			rgb(226, 172, 52),
+			gold,
 			BLOCK,
 			METAL
 		)

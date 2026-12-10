@@ -1,6 +1,6 @@
 --!strict
 -- LocStrings.Navigasi: tempat baru di Papan Info, Peta HP, dan Teleport Cepat
--- (butik, pos polisi, kantor pekerjaan, rumah unik, panggung konser).
+-- (butik, toko baru, pos polisi, kantor pekerjaan, rumah unik, panggung konser).
 
 local exact: { [string]: string } = {
 	-- nama tujuan
@@ -103,6 +103,8 @@ local exact: { [string]: string } = {
 	["Pusat kota dan kafe"] = "Downtown and the cafe",
 }
 
-local patterns: { { string } } = {}
+local patterns: { { string } } = {
+	{ "{} ⭐", "{} ⭐" },
+}
 
 return { exact = exact, patterns = patterns }

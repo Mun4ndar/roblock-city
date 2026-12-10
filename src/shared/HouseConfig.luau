@@ -42,6 +42,7 @@ export type HouseView = {
 	id: number, -- rumah yang dibeli (0 = belum punya)
 	live: number, -- rumah yang ditempati di server ini (bisa rumah pengganti)
 	tier: string,
+	locked: boolean, -- true = hanya pemilik yang bisa masuk
 	paint: { [string]: number },
 	items: { [string]: string },
 	pos: { number }, -- x, y, z depan pintu
@@ -1148,8 +1149,7 @@ end
 -- ---------------------------------------------------------------- lantai dua (upgrade tingkat 4)
 
 -- Templat rumah satu lantai -> versi dua lantainya (ServerStorage.AsetRumah, dari tools/blender/rumah_kit.py
--- bangun("i2") dst; c2/d2/e2 dari FBX lama lewat tools/blender/rumah_lama_dua.py). Tipe yang sudah dua lantai
--- tidak perlu varian; tipe tanpa varian hanya dapat kamar atas.
+-- bangun("i2") dst). Tipe yang sudah dua lantai tidak perlu varian; tipe tanpa varian hanya dapat kamar atas.
 HouseConfig.STORY_VARIANT = {
 	rumah_c = "rumah_c2",
 	rumah_d = "rumah_d2",

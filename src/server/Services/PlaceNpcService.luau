@@ -31,7 +31,8 @@ local ANIM_WAVE = "rbxassetid://128777973"
 
 local CHECK_SECONDS = 2
 local TICK_SECONDS = 0.7
-local GREET_DISTANCE = 10
+local GREET_DISTANCE = 12
+local REGREET_SECONDS = 25 -- pemain yang tetap di dekat NPC disapa lagi sesudah jeda ini
 local FORGET_DISTANCE = 18
 local TURN_DISTANCE = 14
 local SIT_OFFSET = 1.3
@@ -69,6 +70,8 @@ type Active = {
 	lines: number,
 	say: ((string, number) -> ())?,
 	greeted: boolean,
+	greetedAt: number,
+	nextLook: number,
 	lastTrigger: number,
 	wave: AnimationTrack?,
 }
@@ -520,9 +523,12 @@ local function bubbleFor(head: BasePart, name: string): (string, number) -> ()
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Sapaan"
 	gui.Adornee = head
-	gui.Size = UDim2.fromOffset(250, 66)
-	gui.StudsOffset = Vector3.new(0, 2.7, 0)
-	gui.MaxDistance = 36
+	-- ukuran dalam stud: mengecil saat jauh (dulu piksel tetap, tampak besar dan terlihat dari balik dinding kaca)
+	gui.Size = UDim2.fromScale(4.6, 1.2)
+	gui.StudsOffset = Vector3.new(0, 2.2, 0)
+	gui.MaxDistance = 22
+	gui.AlwaysOnTop = false
+	gui.LightInfluence = 0
 	gui.Enabled = false
 	local frame = Instance.new("Frame")
 	frame.Size = UDim2.fromScale(1, 1)
@@ -530,21 +536,21 @@ local function bubbleFor(head: BasePart, name: string): (string, number) -> ()
 	frame.BackgroundTransparency = 0.05
 	frame.BorderSizePixel = 0
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 14)
+	corner.CornerRadius = UDim.new(0.25, 0)
 	corner.Parent = frame
 	local nameLabel = Instance.new("TextLabel")
-	nameLabel.Size = UDim2.new(1, -16, 0, 16)
-	nameLabel.Position = UDim2.fromOffset(8, 3)
+	nameLabel.Size = UDim2.fromScale(0.92, 0.3)
+	nameLabel.Position = UDim2.fromScale(0.04, 0.04)
 	nameLabel.BackgroundTransparency = 1
 	nameLabel.Font = Enum.Font.FredokaOne
-	nameLabel.TextSize = 13
+	nameLabel.TextScaled = true
 	nameLabel.TextXAlignment = Enum.TextXAlignment.Left
 	nameLabel.TextColor3 = rgb(35, 110, 210)
 	nameLabel.Text = name
 	nameLabel.Parent = frame
 	local label = Instance.new("TextLabel")
-	label.Size = UDim2.new(1, -16, 1, -24)
-	label.Position = UDim2.fromOffset(8, 20)
+	label.Size = UDim2.fromScale(0.92, 0.58)
+	label.Position = UDim2.fromScale(0.04, 0.36)
 	label.BackgroundTransparency = 1
 	label.Font = Enum.Font.FredokaOne
 	label.TextScaled = true
@@ -703,10 +709,8 @@ local function spawnNpc(spot: RuntimeSpot): Active?
 	local idle = loadTrack(animator, idleId, Enum.AnimationPriority.Action, true)
 	idle:Play(0)
 	idle.TimePosition = (seed % 10) / 10 * math.max(idle.Length, 0.1) -- NPC tidak bergerak serempak
-	local wave: AnimationTrack? = nil
-	if not spot.sitting then
-		wave = loadTrack(animator, ANIM_WAVE, Enum.AnimationPriority.Action2, false)
-	end
+	local wave: AnimationTrack? =
+		loadTrack(animator, ANIM_WAVE, Enum.AnimationPriority.Action2, false)
 
 	local npc: Active = {
 		model = model,
@@ -719,6 +723,8 @@ local function spawnNpc(spot: RuntimeSpot): Active?
 		lines = seed % #roleDef.lines,
 		say = nil,
 		greeted = false,
+		greetedAt = 0,
+		nextLook = os.clock() + (seed % 50) / 10,
 		lastTrigger = 0,
 		wave = wave,
 	}
@@ -809,8 +815,15 @@ local function tickCluster(cluster: Cluster)
 				end
 			end
 		end
-		if nearest and nearestRoot and nearestDistance < GREET_DISTANCE and not npc.greeted then
+		local now = os.clock()
+		if
+			nearest
+			and nearestRoot
+			and nearestDistance < GREET_DISTANCE
+			and (not npc.greeted or now - npc.greetedAt > REGREET_SECONDS)
+		then
 			npc.greeted = true
+			npc.greetedAt = now
 			if npc.wave then
 				npc.wave:Play(0.2)
 			end
@@ -820,6 +833,12 @@ local function tickCluster(cluster: Cluster)
 			if not npc.sitting then
 				npc.model:PivotTo(npc.base)
 			end
+		end
+		if not npc.sitting and nearestDistance >= TURN_DISTANCE and now > npc.nextLook then
+			-- tidak diam seperti patung: sesekali menoleh ke kiri/kanan lalu kembali
+			npc.nextLook = now + 3 + math.random() * 4
+			local turn = if math.random() < 0.35 then 0 else (math.random() * 2 - 1) * math.rad(35)
+			npc.model:PivotTo(npc.base * CFrame.Angles(0, turn, 0))
 		end
 		if nearestRoot and not npc.sitting and nearestDistance < TURN_DISTANCE then
 			local here = npc.base.Position

@@ -1,12 +1,12 @@
 --!strict
 -- CafePantaiService: Kafe Pantai punya jam buka (jam permainan), musik khusus yang hanya terdengar
 -- di sekitar kafe saat buka, dan beberapa penari (NPC) di lantai dansa. Saat tutup: musik berhenti,
--- penari pulang (dipindah dari dunia), papan berubah jadi "TUTUP". Model bangunan kafe sendiri
--- diletakkan di Studio (Workspace.Map.Beach.KafePantai); layanan ini hanya mengurus kehidupannya.
+-- penari pulang (dihapus dari dunia), papan berubah jadi "TUTUP". Model bangunan kafe sendiri
+-- diletakkan di Studio (Workspace.Map.Beach.KafePantai + KafePantaiDeck); layanan ini hanya
+-- mengurus kehidupannya.
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
@@ -143,7 +143,6 @@ local function buildDancer(who: Dancer, position: Vector3, lookAt: Vector3, phas
 			end
 		end
 	end
-	-- rambut: bola kecil di kepala
 	local hair = Instance.new("Part")
 	hair.Name = "Rambut"
 	hair.Shape = Enum.PartType.Ball
@@ -170,7 +169,6 @@ local function buildDancer(who: Dancer, position: Vector3, lookAt: Vector3, phas
 	local animator = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator")
 	animator.Parent = humanoid
 	model.Parent = folder
-	-- tiap penari memulai dansa dengan jeda berbeda dan ganti gaya berkala
 	task.spawn(function()
 		task.wait(phase)
 		local current: AnimationTrack? = nil
@@ -187,9 +185,6 @@ local function buildDancer(who: Dancer, position: Vector3, lookAt: Vector3, phas
 			current = track
 			task.wait(18 + phase * 3)
 			index = (index % #Config.DANCE_ANIMATIONS) + 1
-		end
-		if current then
-			current:Stop(0)
 		end
 	end)
 	return model
@@ -215,7 +210,6 @@ end
 local function openCafe()
 	isOpen = true
 	setSign(true)
-	-- penari muncul
 	local center = Config.DANCE_CENTER
 	for i = 1, math.min(Config.DANCERS, #DANCERS) do
 		local angle = (i - 1) / Config.DANCERS * math.pi * 2
@@ -259,7 +253,6 @@ function CafePantaiService.init()
 	anchor.Position = Config.DANCE_CENTER + Vector3.new(0, 6, 0)
 	anchor.Parent = folder
 
-	-- musik 3D: penuh dekat kafe, hilang makin jauh (hanya terdengar di sekitar kafe)
 	music = Instance.new("Sound")
 	music.Name = "MusikKafe"
 	music.Volume = Config.VOLUME
@@ -279,7 +272,6 @@ function CafePantaiService.init()
 	gui.Size = UDim2.fromOffset(300, 70)
 	gui.StudsOffset = Vector3.new(0, 4, 0)
 	gui.MaxDistance = 140
-	gui.AlwaysOnTop = false
 	signLabel = Instance.new("TextLabel")
 	signLabel.Size = UDim2.fromScale(1, 1)
 	signLabel.BackgroundTransparency = 1
@@ -292,19 +284,15 @@ function CafePantaiService.init()
 end
 
 function CafePantaiService.start()
-	task.spawn(function()
-		while true do
-			local want = shouldBeOpen()
-			if want and not isOpen then
-				openCafe()
-			elseif not want and isOpen then
-				closeCafe()
-			end
-			task.wait(2)
+	while true do
+		local want = shouldBeOpen()
+		if want and not isOpen then
+			openCafe()
+		elseif not want and isOpen then
+			closeCafe()
 		end
-	end)
-	-- Sound.Looped=false di server: pemain yang baru masuk ikut mendengar dari posisi lagu sekarang.
-	RunService.Heartbeat:Wait()
+		task.wait(2)
+	end
 end
 
 return CafePantaiService

@@ -33,6 +33,7 @@ type House = {
 	base: CFrame, -- pusat rumah di tanah; depan rumah = -Z
 	tier: string,
 	owner: Player?,
+	locked: boolean,
 	groups: { [string]: { BasePart } }, -- bagian cat -> part
 	original: { [BasePart]: Color3 },
 	items: { [number]: Model },
@@ -103,7 +104,7 @@ local function isInteger(value: any, min: number, max: number): boolean
 end
 
 local function emptyHouse(): HouseData
-	return { id = 0, tier = "", boughtAt = 0, paint = {}, items = {} }
+	return { id = 0, tier = "", boughtAt = 0, locked = false, paint = {}, items = {} }
 end
 
 -- Data lama/rusak dirapikan supaya sisa kode boleh percaya pada bentuknya.
@@ -118,6 +119,9 @@ local function sanitize(data: Types.PlayerData): HouseData
 	end
 	if type(hd.items) ~= "table" then
 		hd.items = {}
+	end
+	if type(hd.locked) ~= "boolean" then
+		hd.locked = false
 	end
 	if not isInteger(hd.level, 0, #HouseConfig.UPGRADES) then
 		hd.level = 0
@@ -137,6 +141,7 @@ local function publish(player: Player)
 		id = hd.id,
 		live = if house then house.id else 0,
 		tier = hd.tier,
+		locked = hd.locked == true,
 		paint = hd.paint,
 		items = hd.items,
 		pos = { math.round(pos.X), math.round(pos.Y), math.round(pos.Z) },
@@ -791,9 +796,11 @@ local function setSign(house: House, owner: Player?)
 	label.TextScaled = true
 	label.TextColor3 = Color3.new(1, 1, 1)
 	label.TextStrokeTransparency = 0.3
+	local status = if house.locked then " 🔒" else " 🔓"
 	label.Text = (if owner:GetAttribute("VIP") == true then "⭐ " else "")
 		.. "Rumah "
 		.. owner.DisplayName
+		.. status
 	label.Parent = gui
 	gui.Parent = door
 	house.sign = gui
@@ -801,9 +808,16 @@ end
 
 local function claim(player: Player, house: House, hd: HouseData)
 	house.owner = player
+	house.locked = hd.locked == true
 	byPlayer[player] = house
 	house.model:SetAttribute(HouseConfig.ATTR_OWNER_ID, player.UserId)
 	house.model:SetAttribute(HouseConfig.ATTR_OWNER_NAME, player.DisplayName)
+	house.model:SetAttribute("HouseLocked", house.locked)
+	local door = house.model:FindFirstChild("Door")
+	if door and door:IsA("BasePart") then
+		door:SetAttribute("PortalOwnerId", player.UserId)
+		door:SetAttribute("PortalLocked", house.locked)
+	end
 	applyPaint(house, hd)
 	applyItems(house, hd)
 	applyUpgrade(house, hd)
@@ -818,8 +832,15 @@ local function release(player: Player)
 	end
 	byPlayer[player] = nil
 	house.owner = nil
+	house.locked = false
 	house.model:SetAttribute(HouseConfig.ATTR_OWNER_ID, 0)
 	house.model:SetAttribute(HouseConfig.ATTR_OWNER_NAME, "")
+	house.model:SetAttribute("HouseLocked", false)
+	local door = house.model:FindFirstChild("Door")
+	if door and door:IsA("BasePart") then
+		door:SetAttribute("PortalOwnerId", 0)
+		door:SetAttribute("PortalLocked", false)
+	end
 	applyPaint(house, nil)
 	applyItems(house, nil)
 	applyUpgrade(house, nil)
@@ -1072,6 +1093,31 @@ local function buyUpgrade(player: Player): HouseResult
 	)
 end
 
+local function setLocked(player: Player, locked: any): HouseResult
+	local data = DataService.getData(player)
+	local house = byPlayer[player]
+	if data == nil or data.house.id == 0 or house == nil then
+		return result(false, "Kamu belum punya rumah.")
+	end
+	local nextLocked = if type(locked) == "boolean" then locked else not (data.house.locked == true)
+	data.house.locked = nextLocked
+	house.locked = nextLocked
+	house.model:SetAttribute("HouseLocked", nextLocked)
+	local door = house.model:FindFirstChild("Door")
+	if door and door:IsA("BasePart") then
+		door:SetAttribute("PortalOwnerId", player.UserId)
+		door:SetAttribute("PortalLocked", nextLocked)
+	end
+	setSign(house, player)
+	publish(player)
+	return result(
+		true,
+		if nextLocked
+			then "Rumah dikunci. Hanya kamu yang bisa masuk."
+			else "Rumah dibuka. Teman bisa masuk lagi."
+	)
+end
+
 -- ---------------------------------------------------------------- API server
 
 -- Studio saja (DebugService "rumahlevel"): pasang tingkat upgrade tanpa membayar, untuk uji.
@@ -1140,6 +1186,7 @@ local function registerHouse(model: Model)
 		base = body.CFrame * CFrame.new(0, -body.Size.Y / 2 - FOUNDATION_HEIGHT, 0),
 		tier = HouseConfig.tierFor(stories, garage ~= nil),
 		owner = nil,
+		locked = false,
 		groups = { wall = {}, roof = {}, door = {} },
 		original = {},
 		items = {},
@@ -1178,6 +1225,11 @@ local function registerHouse(model: Model)
 	model:SetAttribute(HouseConfig.ATTR_TIER, house.tier)
 	model:SetAttribute(HouseConfig.ATTR_OWNER_ID, 0)
 	model:SetAttribute(HouseConfig.ATTR_OWNER_NAME, "")
+	model:SetAttribute("HouseLocked", false)
+	if door:IsA("BasePart") then
+		door:SetAttribute("PortalOwnerId", 0)
+		door:SetAttribute("PortalLocked", false)
+	end
 	CollectionService:AddTag(model, HouseConfig.TAG_HOUSE)
 
 	local prompt = Instance.new("ProximityPrompt")
@@ -1231,6 +1283,7 @@ function HouseService.init()
 	bind(Net.Names.HousePaint, paint)
 	bind(Net.Names.HouseItem, setItem)
 	bind(Net.Names.HouseGoHome, goHome)
+	bind(Net.Names.HouseLock, setLocked)
 	bind(Net.Names.HouseUpgrade, buyUpgrade)
 end
 

@@ -22,7 +22,13 @@ local function cf(...: number): CFrame
 	return CFrame.new(...)
 end
 
-local function part(model: Model, name: string, size: Vector3, color: Color3, material: Enum.Material?): Part
+local function part(
+	model: Model,
+	name: string,
+	size: Vector3,
+	color: Color3,
+	material: Enum.Material?
+): Part
 	local p = Instance.new("Part")
 	p.Name = name
 	p.Size = size
@@ -47,7 +53,13 @@ local function joint(name: string, a: BasePart, b: BasePart, c0: CFrame, c1: CFr
 end
 
 -- Rig R6 statis (semua bagian Anchored) di titik lantai `floor`, menghadap `yaw`.
-local function buildRig(name: string, floor: Vector3, yaw: number, skin: Color3, clothingKey: string?): Model
+local function buildRig(
+	name: string,
+	floor: Vector3,
+	yaw: number,
+	skin: Color3,
+	clothingKey: string?
+): Model
 	local model = Instance.new("Model")
 	model.Name = name
 	local base = CFrame.new(floor + Vector3.new(0, 3, 0)) * CFrame.Angles(0, yaw, 0)
@@ -75,12 +87,48 @@ local function buildRig(name: string, floor: Vector3, yaw: number, skin: Color3,
 	ll.CFrame = base * cf(-0.5, -2, 0)
 	local rl = part(model, "Right Leg", Vector3.new(1, 2, 1), skin)
 	rl.CFrame = base * cf(0.5, -2, 0)
-	joint("RootJoint", hrp, torso, cf(0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 1, 0), cf(0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 1, 0))
-	joint("Neck", torso, head, cf(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 1, 0), cf(0, -0.5, 0, -1, 0, 0, 0, 0, 1, 0, 1, 0))
-	joint("Right Shoulder", torso, ra, cf(1, 0.5, 0, 0, 0, 1, 0, 1, 0, -1, 0, 0), cf(-0.5, 0.5, 0, 0, 0, 1, 0, 1, 0, -1, 0, 0))
-	joint("Left Shoulder", torso, la, cf(-1, 0.5, 0, 0, 0, -1, 0, 1, 0, 1, 0, 0), cf(0.5, 0.5, 0, 0, 0, -1, 0, 1, 0, 1, 0, 0))
-	joint("Right Hip", torso, rl, cf(1, -1, 0, 0, 0, 1, 0, 1, 0, -1, 0, 0), cf(0.5, 1, 0, 0, 0, 1, 0, 1, 0, -1, 0, 0))
-	joint("Left Hip", torso, ll, cf(-1, -1, 0, 0, 0, -1, 0, 1, 0, 1, 0, 0), cf(-0.5, 1, 0, 0, 0, -1, 0, 1, 0, 1, 0, 0))
+	joint(
+		"RootJoint",
+		hrp,
+		torso,
+		cf(0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 1, 0),
+		cf(0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 1, 0)
+	)
+	joint(
+		"Neck",
+		torso,
+		head,
+		cf(0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 1, 0),
+		cf(0, -0.5, 0, -1, 0, 0, 0, 0, 1, 0, 1, 0)
+	)
+	joint(
+		"Right Shoulder",
+		torso,
+		ra,
+		cf(1, 0.5, 0, 0, 0, 1, 0, 1, 0, -1, 0, 0),
+		cf(-0.5, 0.5, 0, 0, 0, 1, 0, 1, 0, -1, 0, 0)
+	)
+	joint(
+		"Left Shoulder",
+		torso,
+		la,
+		cf(-1, 0.5, 0, 0, 0, -1, 0, 1, 0, 1, 0, 0),
+		cf(0.5, 0.5, 0, 0, 0, -1, 0, 1, 0, 1, 0, 0)
+	)
+	joint(
+		"Right Hip",
+		torso,
+		rl,
+		cf(1, -1, 0, 0, 0, 1, 0, 1, 0, -1, 0, 0),
+		cf(0.5, 1, 0, 0, 0, 1, 0, 1, 0, -1, 0, 0)
+	)
+	joint(
+		"Left Hip",
+		torso,
+		ll,
+		cf(-1, -1, 0, 0, 0, -1, 0, 1, 0, 1, 0, 0),
+		cf(-0.5, 1, 0, 0, 0, -1, 0, 1, 0, 1, 0, 0)
+	)
 	local humanoid = Instance.new("Humanoid")
 	humanoid.RigType = Enum.HumanoidRigType.R6
 	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
@@ -154,7 +202,8 @@ local function spawnNpc(slot: BasePart)
 	local outfit = slot:GetAttribute("Seragam") :: string?
 	local yaw = (slot:GetAttribute("Menghadap") :: number?) or 0
 	local seed = #who + #role
-	local model = buildRig(who, slot.Position + Vector3.new(0, 0.1, 0), yaw, SKINS[seed % #SKINS + 1], outfit)
+	local model =
+		buildRig(who, slot.Position + Vector3.new(0, 0.1, 0), yaw, SKINS[seed % #SKINS + 1], outfit)
 	model:SetAttribute("Jabatan", role)
 	local head = model:FindFirstChild("Head") :: BasePart
 	local hair = Instance.new("Part")

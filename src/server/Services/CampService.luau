@@ -3,7 +3,7 @@
 	CampService: Perkemahan tepi danau (lihat Shared.CampConfig dan map/BuildKemah).
 	  * Memancing lengkap di server: beli pancing -> lempar di dermaga -> ikan menggigit -> tarik tepat waktu.
 	    Client hanya mengirim aksi ("cast", "reel", "buy", ...); jarak, waktu gigitan, jenis ikan, harga, dan uang
-	    ditentukan di sini. Ikan -> dibakar di api unggun / panggangan (lebih mahal) atau dijual ke Kak Sari.
+	    ditentukan di sini. Ikan -> dibakar di api unggun / panggangan atau dijual ke Kak Sari.
 	  * NPC: Kak Sari (penjual pancing, tenda, mie) dan Kak Bagas (gitaris, lagu ceria + gelembung nyanyi bareng).
 	    NPC dan musik hanya ada bila ada pemain dalam SPAWN_RANGE (hemat HP). Semua NPC menyapa dengan "Kak".
 	  * Tenda pemain: satu per pemain, maksimal MAX_TENTS di server, hilang saat pemain keluar.
@@ -49,7 +49,7 @@ type Session = {
 local CampService = {}
 
 local rgb = Color3.fromRGB
-local SP = Enum.Material.SmoothPlastic
+local SP, FB = Enum.Material.SmoothPlastic, Enum.Material.Fabric
 local BLOCK, BALL, CYL = Enum.PartType.Block, Enum.PartType.Ball, Enum.PartType.Cylinder
 local IDLE = "rbxassetid://507766388"
 local WAVE = "rbxassetid://507770239"
@@ -66,7 +66,7 @@ local npcFolder: Folder
 local tentsFolder: Folder
 local vendor: Person? = nil
 local guitarist: Person? = nil
-local _music: Sound? = nil
+local music: Sound? = nil
 local tokenCounter = 0
 local songToken = 0
 
@@ -426,7 +426,6 @@ local function spawnGuitarist()
 	end
 	placeAt(person, spot, true)
 	local upper = person.model:FindFirstChild("UpperTorso") :: BasePart
-	-- gitar: badan + lubang suara + leher + kepala gitar
 	local wood = rgb(176, 110, 60)
 	attach(
 		person.model,
@@ -467,7 +466,6 @@ local function spawnGuitarist()
 	person.model:SetAttribute("Gitaris", true)
 	CollectionService:AddTag(person.model, Config.TAG_GUITAR)
 	guitarist = person
-	-- musik gitar berlisensi (APM Music via Roblox), tanpa vokal; 3D supaya hanya terdengar di sekitar api unggun
 	local head = person.model:FindFirstChild("Head") :: BasePart
 	local sound = Instance.new("Sound")
 	sound.Name = "MusikGitar"
@@ -476,7 +474,7 @@ local function spawnGuitarist()
 	sound.RollOffMinDistance = 12
 	sound.RollOffMaxDistance = 95
 	sound.Parent = head
-	_music = sound
+	music = sound
 	songToken += 1
 	local mine = songToken
 	task.spawn(function()
@@ -493,7 +491,6 @@ local function spawnGuitarist()
 				or (not sound.IsPlaying and os.clock() - started > 4)
 		end
 	end)
-	-- gelembung nyanyi bareng
 	task.spawn(function()
 		local i = 0
 		task.wait(2)
@@ -515,7 +512,7 @@ local function despawnNpc()
 		guitarist.model:Destroy()
 		guitarist = nil
 	end
-	_music = nil
+	music = nil
 end
 
 local function nearestPlayerDistance(position: Vector3): number
@@ -662,7 +659,6 @@ local function buildRig(player: Player, spot: BasePart): (Part?, Part?)
 	splash.Acceleration = Vector3.new(0, -24, 0)
 	splash.Parent = bobber
 	bobber.Parent = Workspace
-	-- joran di tangan kanan + tali
 	local rod = Instance.new("Part")
 	rod.Name = "Joran"
 	rod.Shape = CYL
@@ -671,7 +667,6 @@ local function buildRig(player: Player, spot: BasePart): (Part?, Part?)
 	rod.Material = Enum.Material.Wood
 	rod.CanCollide, rod.CanTouch, rod.CanQuery, rod.CastShadow, rod.Massless =
 		false, false, false, false, true
-	-- ujung joran menjauh ke depan-atas dari tangan
 	rod.CFrame = hand.CFrame
 		* CFrame.new(0, -0.3, -2.6)
 		* CFrame.Angles(0, math.rad(90), math.rad(20))
@@ -1000,10 +995,15 @@ local function placeTent(player: Player, camp: CampView): Result
 	local ancestor: Instance? = hit.Instance
 	while ancestor and ancestor ~= Workspace do
 		local lower = string.lower(ancestor.Name)
-		for _, word in { "jalan", "road", "highway", "trotoar", "sidewalk", "aspal" } do
-			if string.find(lower, word, 1, true) then
-				return result(false, "Tenda tidak boleh dipasang di jalan. Cari tanah lapang ya.")
-			end
+		if
+			string.find(lower, "jalan", 1, true)
+			or string.find(lower, "road", 1, true)
+			or string.find(lower, "highway", 1, true)
+			or string.find(lower, "trotoar", 1, true)
+			or string.find(lower, "sidewalk", 1, true)
+			or string.find(lower, "aspal", 1, true)
+		then
+			return result(false, "Tenda tidak boleh dipasang di jalan. Cari tanah lapang ya.")
 		end
 		ancestor = ancestor.Parent
 	end

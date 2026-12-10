@@ -302,7 +302,7 @@ local function buildTeleportRows()
 		if spot.group ~= nil and spot.group ~= lastGroup then
 			lastGroup = spot.group
 			order += 1
-			local header = UiKit.label(teleportBody, {
+			UiKit.label(teleportBody, {
 				Name = "Judul_" .. spot.group,
 				LayoutOrder = order,
 				Size = UDim2.new(1, -6, 0, 24),
@@ -312,7 +312,6 @@ local function buildTeleportRows()
 				TextWrapped = false,
 				Text = "— " .. spot.group .. " —",
 			})
-			header.TextXAlignment = Enum.TextXAlignment.Left
 		end
 		order += 1
 		local row = Instance.new("Frame")
@@ -352,8 +351,6 @@ local function buildTeleportRows()
 		row.Parent = teleportBody
 	end
 end
-
--- ---------------------------------------------------------------- UI
 
 local function buildGui()
 	gui = Instance.new("ScreenGui")

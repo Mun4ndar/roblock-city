@@ -451,7 +451,9 @@ local function refreshMenu()
 			BackgroundColor3 = COLORS.card,
 			TextColor3 = COLORS.text,
 			TextSize = 14,
-			Text = app.icon .. "\n" .. app.name,
+			Text = app.icon .. "\n" .. (if type(app.name) == "function"
+				then app.name()
+				else app.name),
 		})
 		corner(b, 12)
 		b.Parent = page
@@ -665,6 +667,7 @@ local function buildGui()
 	phone.AnchorPoint = Vector2.new(1, 0.5)
 	phone.Position = UDim2.new(1, -78, 0.5, 0)
 	phone.Size = UDim2.fromOffset(290, 500)
+	UiScale.fitPanel(phone, 290, 500)
 	phone.BackgroundColor3 = COLORS.body
 	phone.Visible = false
 	corner(phone, 28)
@@ -704,7 +707,8 @@ local function buildGui()
 
 	for index, name in { "Peta", "Misi", "Menu" } do
 		-- Halaman Menu berisi banyak aplikasi: dibuat bisa digulir supaya tidak menembus tombol tab.
-		local page: Frame = Instance.new(if name == "Menu" then "ScrollingFrame" else "Frame") :: any
+		local page: Frame =
+			Instance.new(if name == "Menu" then "ScrollingFrame" else "Frame") :: any
 		if name == "Menu" then
 			local scroll: ScrollingFrame = page :: any
 			scroll.ScrollBarThickness = 4
@@ -916,7 +920,6 @@ function PhoneController.start()
 	PhoneController.addApp("🗺️", "Peta", function()
 		openMap(nil)
 	end)
-	-- Tombol bahasa (ID/EN). Namanya sengaja tidak ada di kamus supaya tidak ikut diterjemahkan.
 	PhoneController.addApp("🌐", function(): string
 		return if Loc.getLanguage() == "id" then "Bahasa: ID  ⇄  EN" else "Language: EN  ⇄  ID"
 	end, function()

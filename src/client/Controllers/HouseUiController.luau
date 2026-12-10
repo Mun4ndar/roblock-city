@@ -37,8 +37,16 @@ local COLORS = {
 	selected = Color3.fromRGB(40, 48, 60),
 }
 
-local EMPTY_VIEW: HouseView =
-	{ id = 0, live = 0, tier = "", paint = {}, items = {}, pos = { 0, 0, 0 }, level = 0 }
+local EMPTY_VIEW: HouseView = {
+	id = 0,
+	live = 0,
+	tier = "",
+	locked = false,
+	paint = {},
+	items = {},
+	pos = { 0, 0, 0 },
+	level = 0,
+}
 
 local gui: ScreenGui
 local panel: Frame
@@ -106,6 +114,7 @@ local function getView(): HouseView
 			return HttpService:JSONDecode(raw)
 		end)
 		if ok and type(value) == "table" and type(value.id) == "number" then
+			value.locked = value.locked == true
 			value.level = if type(value.level) == "number" then value.level else 0
 			value.paint = if type(value.paint) == "table" then value.paint else {}
 			value.items = if type(value.items) == "table" then value.items else {}
@@ -272,7 +281,29 @@ local function buildManage(view: HouseView)
 	if view.live ~= view.id then
 		info ..= " (rumah pengganti)"
 	end
-	buildInfo(info, 0, 20)
+	buildInfo(info .. (if view.locked then " · 🔒 Terkunci" else " · 🔓 Terbuka"), 0, 20)
+
+	local lockRow = row(46, 1)
+	local lockButton = button({
+		Size = UDim2.fromOffset(220, 42),
+		Text = if view.locked then "🔓 Buka kunci rumah" else "🔒 Kunci rumah",
+		BackgroundColor3 = if view.locked then COLORS.buy else COLORS.accent,
+		TextColor3 = if view.locked then COLORS.text else Color3.new(1, 1, 1),
+	})
+	lockButton.Parent = lockRow
+	lockButton.Activated:Connect(function()
+		call(Net.Names.HouseLock, not view.locked)
+	end)
+	label({
+		Position = UDim2.fromOffset(232, 2),
+		Size = UDim2.new(1, -236, 1, -4),
+		TextSize = 12,
+		TextColor3 = COLORS.subtle,
+		Text = if view.locked
+			then "Pemain lain tidak bisa masuk."
+			else "Pemain lain bisa berkunjung.",
+	}).Parent =
+		lockRow
 
 	label({
 		Size = UDim2.fromScale(1, 1),

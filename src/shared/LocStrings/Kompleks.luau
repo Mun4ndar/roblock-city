@@ -1,8 +1,6 @@
 --!strict
--- LocStrings.Kompleks: teks Butik Baju, deretan ruko, Pos Polisi, dan kantor pekerjaan (map/PasangKompleks).
-
+-- LocStrings.Kompleks: teks Butik Baju, ruko, Pos Polisi, kantor pekerjaan (lihat src/shared/LocStrings/Kompleks.luau)
 local exact: { [string]: string } = {
-	-- Butik Baju
 	["BUTIK BAJU ROBLOCK"] = "ROBLOCK CLOTHING BOUTIQUE",
 	["Butik Baju ROBLOCK"] = "ROBLOCK Clothing Boutique",
 	["Lihat & beli"] = "View & buy",
@@ -16,7 +14,6 @@ local exact: { [string]: string } = {
 	["GANTI 2"] = "FITTING 2",
 	["GANTI 3"] = "FITTING 3",
 	["Butik Baju"] = "Clothing Boutique",
-	-- ruko
 	["WARUNG MINI"] = "MINI MART",
 	["KEDAI KOPI"] = "COFFEE SHOP",
 	["TOKO BUKU"] = "BOOKSTORE",
@@ -27,7 +24,6 @@ local exact: { [string]: string } = {
 	["Penjaga Buku"] = "Bookshop Keeper",
 	["Penjaga Mainan"] = "Toy Shop Keeper",
 	["Penjual Bunga"] = "Florist",
-	-- Pos Polisi
 	["POS POLISI ROBLOCK"] = "ROBLOCK POLICE POST",
 	["GARASI PATROLI"] = "PATROL GARAGE",
 	["MOBIL PATROLI"] = "PATROL CARS",
@@ -41,7 +37,6 @@ local exact: { [string]: string } = {
 	["Petugas Piket"] = "Duty Officer",
 	["Staf Administrasi"] = "Admin Staff",
 	["Polwan Pendamping Anak"] = "Child Support Officer",
-	-- kantor pekerjaan
 	["ROBLOCK EXPRESS"] = "ROBLOCK EXPRESS",
 	["PAKET & SURAT"] = "PARCELS & MAIL",
 	["TERMINAL BUS ROBLOCK"] = "ROBLOCK BUS TERMINAL",
@@ -66,7 +61,6 @@ local exact: { [string]: string } = {
 	["Petugas Loket"] = "Ticket Officer",
 	["Petugas Ojol"] = "Ride-hail Officer",
 	["Petugas Angkot"] = "Angkot Officer",
-	["Kamu sudah bekerja sebagai"] = "You already work as",
 	["Pekerjaan ini tidak punya kendaraan dinas."] = "This job has no service vehicle.",
 	["Datang dulu ke Butik Baju ROBLOCK dekat taman kota ya."] = "Visit the ROBLOCK Clothing Boutique near the city park first.",
 }

@@ -32,7 +32,6 @@ local COLORS = {
 	accent = rgb(90, 120, 235),
 	done = rgb(64, 190, 100),
 	buy = rgb(255, 184, 0),
-	big = rgb(255, 150, 60),
 }
 
 local TABS = { "Login", "Harian", "Pekan", "Event" }
