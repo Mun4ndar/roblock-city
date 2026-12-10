@@ -3,3 +3,7 @@ rumah_i2 105794325047466
 rumah_j2 112037936331880
 rumah_k2 138766140639058
 rumah_l2 112510095016882
+# Varian dua lantai rumah lama (tools/blender/rumah_lama_dua.py dari rumah_c/d/e.fbx)
+rumah_c2 123163787784245
+rumah_d2 79217040418395
+rumah_e2 86623630647310

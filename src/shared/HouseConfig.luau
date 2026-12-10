@@ -1148,8 +1148,12 @@ end
 -- ---------------------------------------------------------------- lantai dua (upgrade tingkat 4)
 
 -- Templat rumah satu lantai -> versi dua lantainya (ServerStorage.AsetRumah, dari tools/blender/rumah_kit.py
--- bangun("i2") dst). Tipe yang sudah dua lantai tidak perlu varian; tipe tanpa varian hanya dapat kamar atas.
+-- bangun("i2") dst; c2/d2/e2 dari FBX lama lewat tools/blender/rumah_lama_dua.py). Tipe yang sudah dua lantai
+-- tidak perlu varian; tipe tanpa varian hanya dapat kamar atas.
 HouseConfig.STORY_VARIANT = {
+	rumah_c = "rumah_c2",
+	rumah_d = "rumah_d2",
+	rumah_e = "rumah_e2",
 	rumah_i = "rumah_i2",
 	rumah_j = "rumah_j2",
 	rumah_k = "rumah_k2",
