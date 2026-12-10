@@ -307,7 +307,7 @@ end
 local function botLabel(parent: BasePart, name: string)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "NamaRival"
-	gui.Size = UDim2.fromOffset(160, 32)
+	gui.Size = UDim2.fromScale(6, 1.2) -- ukuran dalam stud: mengecil saat jauh
 	gui.StudsOffsetWorldSpace = Vector3.new(0, 7, 0)
 	gui.MaxDistance = 260
 	gui.LightInfluence = 0
@@ -531,7 +531,7 @@ local function buildPortals()
 
 		local gui = Instance.new("BillboardGui")
 		gui.Name = "Papan"
-		gui.Size = UDim2.fromOffset(230, 62)
+		gui.Size = UDim2.fromScale(8, 2.2) -- ukuran dalam stud supaya tidak memenuhi layar HP
 		gui.StudsOffsetWorldSpace = Vector3.new(0, 7.5, 0)
 		gui.MaxDistance = 140
 		gui.LightInfluence = 0
