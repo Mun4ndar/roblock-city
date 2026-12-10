@@ -225,12 +225,12 @@ local function updateBeam()
 		part.CanTouch = false
 		part.CastShadow = false
 		part.Shape = Enum.PartType.Cylinder
-		part.Size = Vector3.new(400, 2.6, 2.6)
+		part.Size = Vector3.new(400, 1, 1)
 		part.CFrame = CFrame.new(t.position + Vector3.new(0, 200, 0))
 			* CFrame.Angles(0, 0, math.pi / 2)
 		part.Material = Enum.Material.Neon
 		part.Color = COLOR
-		part.Transparency = 0.5
+		part.Transparency = 0.8
 		part.Parent = ensureFolder()
 		beam = part
 	end

@@ -87,65 +87,7 @@ local GROUPS = {
 			{ pos = Vector3.new(-696, 0.5, 118.2), facing = Vector3.new(0, 0, -1), work = "stall" },
 		},
 	},
-	{
-		-- Mekanik di kanopi Bengkel: avatar modern berdiri di belakang mobil yang terangkat di lift,
-		-- kedua lengan terangkat memperbaiki bagian bawah mobil (gerak dibuat dari kode, work = true).
-		name = "Mekanik",
-		template = "AsetMekanik",
-		spots = {
-			{
-				pos = Vector3.new(188, 1.3, 279),
-				facing = Vector3.new(0, 0, 1),
-				work = true,
-				-- Mondar-mandir di kanopi: bekerja di depan mobil, istirahat sebentar di sisi lift, bekerja di
-				-- belakang mobil, meja kerja, lemari alat, rak oli. Jalur menghindari tiang lift dan kolong mobil.
-				route = {
-					{
-						pos = Vector3.new(188, 1.3, 279),
-						face = Vector3.new(188, 1.3, 289),
-						act = "work",
-						seconds = 7,
-					},
-					{
-						pos = Vector3.new(198, 1.3, 289),
-						face = Vector3.new(188, 1.3, 289),
-						act = "idle",
-						seconds = 2,
-					},
-					{
-						pos = Vector3.new(192, 1.3, 303),
-						face = Vector3.new(188, 1.3, 293),
-						act = "work",
-						seconds = 7,
-					},
-					{
-						pos = Vector3.new(180, 1.3, 307),
-						face = Vector3.new(171, 1.3, 307),
-						act = "work",
-						seconds = 6,
-					},
-					{
-						pos = Vector3.new(180, 1.3, 301),
-						face = Vector3.new(171, 1.3, 301),
-						act = "idle",
-						seconds = 3,
-					},
-					{
-						pos = Vector3.new(177.5, 1.3, 292),
-						face = Vector3.new(177.5, 1.3, 285),
-						act = "walk",
-						seconds = 0,
-					},
-					{
-						pos = Vector3.new(180, 1.3, 283),
-						face = Vector3.new(171, 1.3, 283),
-						act = "idle",
-						seconds = 4,
-					},
-				},
-			},
-		},
-	},
+	-- Mekanik kanopi lama dihapus: diganti montir R15 di luar kanopi (PlaceNpcConfig, "Bang Joni").
 	{
 		-- Petugas minimarket SPBU: berdiri di belakang meja kasir menghadap pintu (avatar modern, animasi diam).
 		name = "PenjagaSPBU",
