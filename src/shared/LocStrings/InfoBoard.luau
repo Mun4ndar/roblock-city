@@ -8,10 +8,10 @@ local exact: { [string]: string } = {
 	["Ketuk satu tempat, GPS menuntunmu lewat jalan"] = "Tap a place and the GPS guides you along the roads",
 	["✨ Semua"] = "✨ All",
 	["SELAMAT DATANG DI ROBLOCK CITY!"] = "WELCOME TO ROBLOCK CITY!",
-	["Tekan  E  untuk daftar lengkap semua tempat"] = "Press  E  for the full list of places",
+	["Tekan tombol untuk daftar lengkap semua tempat"] = "Press the button for the full list of places",
 	["Lihat Papan Info"] = "View Info Board",
 	["Peta Petualangan"] = "Adventure Map",
-	["Baru di sini? Tekan E di Papan Info dekat air mancur untuk lihat semua tempat seru!"] = "New here? Press E at the Info Board near the fountain to see all the fun places!",
+	["Baru di sini? Tekan tombol di Papan Info dekat air mancur untuk lihat semua tempat seru!"] = "New here? Press the button at the Info Board near the fountain to see all the fun places!",
 	["🧭 GPS"] = "🧭 GPS",
 	-- tujuan baru
 	["Pameran Alat Pemadam"] = "Firefighting Equipment Exhibition",

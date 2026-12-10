@@ -703,7 +703,15 @@ local function buildGui()
 	end)
 
 	for index, name in { "Peta", "Misi", "Menu" } do
-		local page = Instance.new("Frame")
+		-- Halaman Menu berisi banyak aplikasi: dibuat bisa digulir supaya tidak menembus tombol tab.
+		local page: Frame = Instance.new(if name == "Menu" then "ScrollingFrame" else "Frame") :: any
+		if name == "Menu" then
+			local scroll: ScrollingFrame = page :: any
+			scroll.ScrollBarThickness = 4
+			scroll.BorderSizePixel = 0
+			scroll.CanvasSize = UDim2.new()
+			scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		end
 		page.Name = name
 		page.Position = UDim2.fromOffset(8, 40)
 		page.Size = UDim2.new(1, -16, 1, -92)

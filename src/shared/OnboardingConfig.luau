@@ -191,6 +191,13 @@ OnboardingConfig.SPOTS = {
 		group = "Tempat Jauh",
 	},
 	{
+		id = "konser",
+		icon = "🎤",
+		name = "Panggung Konser",
+		note = "Joget bareng di depan panggung",
+		position = Vector3.new(795, 1, 55),
+	},
+	{
 		id = "pantai",
 		icon = "🏖️",
 		name = "Pantai",
