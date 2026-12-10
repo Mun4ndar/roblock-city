@@ -222,7 +222,7 @@ local exact: { [string]: string } = {
 	["Minta izin orang tua dulu sebelum membeli ya!"] = "Ask a parent for permission before buying!",
 	["Toko belum dibuka."] = "The shop isn't open yet.",
 	["⭐ VIP"] = "⭐ VIP",
-	["Terima kasih! Kamu sekarang VIP: hadiah harian dua kali lipat dan tanda ⭐ VIP."] = "Thank you! You are now VIP: double daily rewards and a ⭐ VIP tag.",
+	["Terima kasih! Kamu sekarang VIP: hadiah harian dua kali lipat, gaji kerja +10%, dan tanda ⭐ VIP."] = "Thank you! You are now VIP: double daily rewards, +10% job pay, and a ⭐ VIP tag.",
 
 	-- ===== Kafe usaha =====
 	["Buka kafemu sendiri! Kafe menghasilkan uang tiap menit selama kamu bermain, dan kamu bisa melayani pelanggan untuk bonus."] = "Open your own cafe! It earns money every minute while you play, and you can serve customers for a bonus.",

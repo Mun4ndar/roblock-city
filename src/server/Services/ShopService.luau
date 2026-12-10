@@ -318,7 +318,7 @@ function ShopService.start()
 				applyVipTag(player)
 				EconomyService.notify(
 					player,
-					"Terima kasih! Kamu sekarang VIP: hadiah harian dua kali lipat dan tanda ⭐ VIP."
+					"Terima kasih! Kamu sekarang VIP: hadiah harian dua kali lipat, gaji kerja +10%, dan tanda ⭐ VIP."
 				)
 			end
 		end

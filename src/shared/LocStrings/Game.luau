@@ -202,7 +202,7 @@ local exact: { [string]: string } = {
 	["Peti Koin"] = "Chest of Coins",
 	["Brankas Koin"] = "Coin Vault",
 	["VIP ROBLOCK"] = "ROBLOCK VIP",
-	["Tanda VIP di papan nama rumah dan hadiah harian dua kali lipat."] = "A VIP tag on your house nameplate and double daily rewards.",
+	["Tanda VIP di papan nama rumah, hadiah harian dua kali lipat, dan gaji kerja +10%."] = "A VIP tag on your house nameplate, double daily rewards, and +10% job pay.",
 	["Boombox Neon"] = "Neon Boombox",
 	["Skateboard Rocket"] = "Rocket Skateboard",
 
