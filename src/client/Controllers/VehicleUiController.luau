@@ -92,7 +92,7 @@ local function refresh()
 		local def = card.def
 		local button = card.button
 		if owned[def.id] then
-			button.Text = "Keluarkan"
+			button.Text = "Keluarkan mobil"
 			button.BackgroundColor3 = COLORS.spawn
 			button.TextColor3 = Color3.new(1, 1, 1)
 		elseif card.confirmUntil > now then
@@ -282,6 +282,7 @@ local function buildGui()
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.fromScale(0.5, 0.5)
 	panel.Size = UDim2.fromOffset(470, 430)
+	UiScale.fitPanel(panel, 470, 430)
 	panel.BackgroundColor3 = COLORS.panel
 	panel.Visible = false
 	corner(panel, 18)

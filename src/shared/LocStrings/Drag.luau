@@ -2,6 +2,20 @@
 -- LocStrings.Drag: kamus Inggris untuk Arena Drag Race, paddock klub, dan tongkrongan.
 
 local exact: { [string]: string } = {
+	["Nama Paddock"] = "Paddock Name",
+	["Paddock tim"] = "Team paddock",
+	["Kosong: tekan tombol untuk pakai"] = "Empty: press the button to use it",
+	["Kamu belum memakai paddock. Datangi tenda paddock yang kosong."] = "You have no paddock yet. Go to an empty paddock tent.",
+	["Sapa"] = "Greet",
+	["Gas tipis-tipis, Bro!"] = "Easy on the gas, bro!",
+	["Mobilmu keren juga, Kak!"] = "Your car looks cool!",
+	["Berani adu drag sama aku?"] = "Dare to drag race me?",
+	["Santuy dulu, ngopi di warkop."] = "Chill first, coffee at the stall.",
+	["Jangan lupa upgrade mesin di bengkel!"] = "Don't forget to upgrade your engine at the garage!",
+	["Start jangan nyolong lampu ya, hehe."] = "No jumping the lights, hehe.",
+	["Ayo, aku lawanmu!"] = "Come on, I'll race you!",
+	["Yes! Aku menang. Coba lagi ya!"] = "Yes! I won. Try again!",
+	["Wah, kamu kencang banget!"] = "Wow, you're really fast!",
 	["Arena Drag Race"] = "Drag Race Arena",
 	["Balap drag 2 jalur, paddock klub, warung kopi, dan Panggung Konser. Tempat nongkrong!"] = "Two-lane drag racing, club paddocks, coffee stalls and the Concert Stage. The place to hang out!",
 	["Balap 2 jalur, paddock klub, dan tongkrongan"] = "Two-lane racing, club paddocks and a hangout",
@@ -48,6 +62,15 @@ local exact: { [string]: string } = {
 }
 
 local patterns: { { string } } = {
+	{ "Kamu sudah memakai Paddock {}.", "You already use Paddock {}." },
+	{
+		"Paddock {} sekarang punyamu! Tulis nama timmu. Mau paddock klub? Tombol Sosial > tab Kru > Buat Kru, lalu undang teman.",
+		"Paddock {} is yours now! Type your team name. Want a club paddock? Social button > Crew tab > Create Crew, then invite friends.",
+	},
+	{
+		'Paddock ini dipakai "{}". Pilih tenda lain yang kosong.',
+		'This paddock is used by "{}". Pick another empty tent.',
+	},
 	{ "{} DETIK", "{} SECONDS" },
 	{ "MENANG!  {}", "WIN!  {}" },
 	{ "FINIS  {}", "FINISH  {}" },

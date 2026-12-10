@@ -28,7 +28,7 @@ DragConfig.RACE_TIMEOUT = 45 -- detik batas balapan
 DragConfig.COOLDOWN = 4 -- detik jeda setelah balapan selesai
 DragConfig.REWARD_FINISH = 40 -- koin untuk menyelesaikan lintasan
 DragConfig.REWARD_WIN = 60 -- koin tambahan untuk pemenang (tanpa taruhan)
-DragConfig.REWARD_PER_MINUTES = 10 -- jendela waktu (menit) untuk batas hadiah
+DragConfig.REWARD_PER_MINUTES = 10 -- hadiah koin paling banyak sekali tiap sekian... lihat REWARD_MAX
 DragConfig.REWARD_MAX = 6 -- kali hadiah per jendela waktu di atas
 DragConfig.BOARD_SIZE = 8 -- baris papan skor sesi
 
@@ -87,6 +87,148 @@ DragConfig.BOT_CARS = { "kancil", "serasi", "briyo", "lanser9", "jelajah", "kila
 DragConfig.BOT_ET_FACTOR = 2.0 -- ET khas mobil = faktor x LENGTH / kecepatan puncak (Jaz standar kira-kira 17,7 dtk)
 DragConfig.BOT_SPREAD_MIN = 0.94 -- rival sedikit lebih cepat ...
 DragConfig.BOT_SPREAD_MAX = 1.08 -- ... sampai sedikit lebih lambat dari ET khas mobil pemain
+
+-- Anak tongkrongan bergaya gaul di plaza Arena Drag. Mereka juga yang turun balapan sebagai rival
+-- (spawnBot memilih salah satu yang sedang nongkrong; nama rival = nama mereka).
+--   outfit = kunci Shared.UniformClothing; x/z = posisi dunia; yaw = arah hadap (derajat)
+--   anim = "santai" | "joget" | "sapa"; cap/glasses/headphone/hair = aksesori dari part
+DragConfig.GAUL = {
+	{
+		name = "Bimo",
+		outfit = "jersey_garuda",
+		x = -224,
+		z = 940,
+		yaw = -127,
+		anim = "santai",
+		cap = Color3.fromRGB(214, 40, 40),
+		glasses = true,
+	},
+	{
+		name = "Sasa",
+		outfit = "jaket_warga_baru",
+		x = -220,
+		z = 943,
+		yaw = 53,
+		anim = "santai",
+		woman = true,
+		hair = Color3.fromRGB(70, 40, 110),
+		headphone = Color3.fromRGB(255, 120, 190),
+	},
+	{
+		name = "Joni",
+		outfit = "kaos_garis",
+		x = -212,
+		z = 958,
+		yaw = -127,
+		anim = "santai",
+		cap = Color3.fromRGB(30, 34, 44),
+		headphone = Color3.fromRGB(60, 200, 220),
+	},
+	{
+		name = "Mega",
+		outfit = "baju_pesta",
+		x = -208,
+		z = 961,
+		yaw = 53,
+		anim = "santai",
+		woman = true,
+		hair = Color3.fromRGB(190, 60, 60),
+		glasses = true,
+	},
+	{
+		name = "Dodi",
+		outfit = "baju_merdeka",
+		x = -192,
+		z = 938,
+		yaw = 180,
+		anim = "joget",
+		cap = Color3.fromRGB(250, 196, 40),
+		glasses = true,
+	},
+	{
+		name = "Rey",
+		outfit = "jersey_garuda",
+		x = -240,
+		z = 938,
+		yaw = 90,
+		anim = "joget",
+		hair = Color3.fromRGB(40, 150, 220),
+		headphone = Color3.fromRGB(240, 240, 245),
+	},
+}
+-- Mobil anak tongkrongan: diparkir di depan paddock utara, semuanya sudah dimodifikasi.
+-- Hanya Innofa, Pajera, dan Lanser (permintaan pemilik). Mobil inilah yang dipakai rival saat balapan.
+--   owner = nama di GAUL; mods = isi PlayerData.vehicles[id] (lihat VehicleModConfig)
+DragConfig.GAUL_CARS = {
+	{
+		id = "innofa",
+		owner = "Bimo",
+		x = -192,
+		z = 924.5,
+		yaw = 180,
+		mods = {
+			paint = 10,
+			rim = 3,
+			rs = "mesh10",
+			sp = "duck",
+			li = "sabur",
+			rg = "stat_blue",
+			ex = "double",
+			ti = 3,
+			en = 3,
+		},
+	},
+	{
+		id = "jelajah",
+		owner = "Joni",
+		x = -209,
+		z = 924.5,
+		yaw = 180,
+		mods = {
+			paint = 9,
+			rim = 2,
+			rs = "dish6",
+			sp = "gt",
+			li = "p7",
+			rg = "stat_red",
+			ex = "side",
+			ti = 3,
+			en = 3,
+		},
+	},
+	{
+		id = "kilat",
+		owner = "Dodi",
+		x = -237,
+		z = 924.5,
+		yaw = 180,
+		mods = {
+			paint = 3,
+			rim = 2,
+			rs = "turbo5",
+			li = "bibop",
+			rg = "rainbow",
+			ex = "racing",
+			ti = 3,
+			en = 4,
+		},
+	},
+}
+DragConfig.GAUL_LINES = {
+	"Gas tipis-tipis, Bro!",
+	"Mobilmu keren juga, Kak!",
+	"Berani adu drag sama aku?",
+	"Santuy dulu, ngopi di warkop.",
+	"Jangan lupa upgrade mesin di bengkel!",
+	"Start jangan nyolong lampu ya, hehe.",
+}
+DragConfig.GAUL_ANIMS = {
+	santai = "rbxassetid://507766388", -- idle bawaan R15
+	sapa = "rbxassetid://507770239", -- wave
+	joget = "rbxassetid://507771019", -- dance
+	sorak = "rbxassetid://507770677", -- cheer
+	duduk = "rbxassetid://2506281703", -- sit
+}
 
 -- Penonton NPC di tribun: bersorak saat lampu hijau dan saat finis.
 DragConfig.SPECTATORS = 12

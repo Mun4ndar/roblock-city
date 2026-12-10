@@ -434,8 +434,11 @@ local function startDance()
 	danceToken += 1
 	local token = danceToken
 	local conn: RBXScriptConnection
+	-- Di HP karakter sering masih meluncur sedikit saat tombol Joget ditekan: beri jeda sebelum
+	-- "berjalan" dianggap berhenti menari, dan hanya langkah sungguhan yang menghentikannya.
+	local startedAt = os.clock()
 	conn = humanoid.Running:Connect(function(speed: number)
-		if speed > 1.5 then
+		if speed > 6 and os.clock() - startedAt > 1 then
 			stopDance()
 		end
 	end)
