@@ -22,9 +22,24 @@ export type Outfit = {
 -- Keadaan yang dikirim ke client (atribut Player "Fashion", JSON).
 export type FashionView = { owned: { [string]: boolean }, active: string }
 
--- Toko Costume kaca di downtown/perkotaan.
-FashionConfig.SHOP_POSITION = Vector3.new(492, 1.1, -432)
+-- Butik Baju ROBLOCK (map/PasangKompleks, dekat taman spawn): titik kasir. Pembelian sah dalam SHOP_RANGE dari sini.
+FashionConfig.SHOP_POSITION = Vector3.new(-106, 1.1, 161)
 FashionConfig.SHOP_RANGE = 42
+-- Manekin di butik (urutan = indeks panggung 1..12 di tools/blender/butik_baju.py): baju Classic Shirt/Pants yang dijual.
+FashionConfig.DISPLAY = {
+	"kaos_garis",
+	"seragam_sd",
+	"seragam_smp",
+	"seragam_pramuka",
+	"jersey_garuda",
+	"batik_kawung",
+	"batik_parang",
+	"baju_koko",
+	"batik_mega",
+	"kebaya_merah",
+	"kebaya_tosca",
+	"jas_pesta",
+}
 FashionConfig.ATTR_PLAYER = "Fashion"
 FashionConfig.ATTR_PROMPT = "FashionShop"
 
