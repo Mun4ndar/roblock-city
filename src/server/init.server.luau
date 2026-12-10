@@ -63,6 +63,7 @@ local ORDER = {
 	"PlaceNpcService",
 	"FaceService",
 	"NpcOutfitService",
+	"NpcHairService",
 	"DebugService",
 }
 
