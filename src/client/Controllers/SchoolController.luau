@@ -3,9 +3,12 @@
 -- disembunyikan di sisi klien saja. Mesh itu menembus ruang interior (pita oranye setinggi kepala, "atap" rendah di lantai 2),
 -- sedangkan dinding, plafon, dan jendela interior sudah dibuat sendiri di Interior.
 -- Dari luar gedung tampilannya tidak berubah.
+-- Selama di dalam, cahaya luar juga diredupkan supaya ruangan tidak putih silau di HP.
 
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
+
+local DayNightController = require(script.Parent:WaitForChild("DayNightController"))
 
 local SchoolController = {}
 
@@ -65,6 +68,7 @@ function SchoolController.start()
 			continue
 		end
 		local want = inside(root.Position, if hidden then MARGIN_EXIT else 0)
+		DayNightController.school = if want then 1 else 0
 		if want ~= hidden then
 			hidden = want
 			apply(hidden)

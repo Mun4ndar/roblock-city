@@ -1232,11 +1232,12 @@ local function updateUi()
 	else
 		infoLabel.Visible = false
 	end
-	if seatedAsCaptain() then
+	local captain = seatedAsCaptain()
+	if captain or seatedInCockpit() then
 		pilotPanel.Visible = true
 		local need = (model:GetAttribute("Perlu") :: string?) or ""
 		if phase == "parkir" then
-			need = "MULAI"
+			need = if captain then "MULAI" else ""
 		end
 		local stars = (model:GetAttribute("Bintang") :: number?) or 5
 		pilotStatus.Text = `{AirlineConfig.PHASE_LABEL[phase] or phase}  {string.rep(
@@ -1258,7 +1259,9 @@ local function updateUi()
 		else
 			pilotButton.Visible = false
 			pilotButton:SetAttribute("Aksi", "")
-			pilotHint.Text = "Autopilot menyala. Tunggu aba-aba berikutnya."
+			pilotHint.Text = if phase == "parkir"
+				then "Kamu Kopilot. Tunggu Kapten menekan MULAI."
+				else "Autopilot menyala. Tunggu aba-aba berikutnya."
 		end
 	else
 		pilotPanel.Visible = false
@@ -1378,7 +1381,7 @@ function AirlineController.start()
 				and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 			local inCockpit = inside
 				and root ~= nil
-				and base:PointToObjectSpace(root.Position).Z < -33.5
+				and base:PointToObjectSpace(root.Position).Z < -30.7
 			setSideEye(if inCockpit then EYE_COCKPIT else EYE)
 		end
 		local phase = if model then model:GetAttribute("Phase") else nil

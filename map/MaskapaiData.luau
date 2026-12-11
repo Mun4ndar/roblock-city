@@ -9,12 +9,12 @@ D.PARTS = {
 		size = Vector3.new(14.000, 2.300, 47.600),
 	},
 	Galley = {
-		center = Vector3.new(2.600, 12.800, -1.200),
-		size = Vector3.new(8.800, 7.200, 62.800),
+		center = Vector3.new(2.600, 12.800, -0.300),
+		size = Vector3.new(8.800, 7.200, 61.000),
 	},
 	GalleyGelap = {
-		center = Vector3.new(3.405, 13.600, -28.600),
-		size = Vector3.new(0.030, 1.800, 7.200),
+		center = Vector3.new(3.405, 13.600, -27.700),
+		size = Vector3.new(0.030, 1.800, 5.400),
 	},
 	Hitam = {
 		center = Vector3.new(0.000, 3.075, -16.200),
@@ -79,8 +79,8 @@ D.PARTS = {
 		size = Vector3.new(82.000, 9.894, 70.100),
 	},
 	Sekat = {
-		center = Vector3.new(0.000, 14.800, -1.750),
-		size = Vector3.new(15.999, 11.200, 64.900),
+		center = Vector3.new(0.000, 14.800, -0.350),
+		size = Vector3.new(15.999, 11.200, 62.100),
 	},
 	ShellBadan = {
 		center = Vector3.new(0.000, 14.173, 7.323),
@@ -206,8 +206,8 @@ D.ROWS = 14
 D.ROW1_Z = -21.0
 D.PITCH = 3.4
 D.DOOR = { zFront = -30.4, zBack = -26.6, top = 16.6, x = -8.6 }
-D.CABIN_Z = { -34.0, 30.5 } -- sekat kokpit .. sekat belakang
-D.COCKPIT_Z = { -41.9, -34.0 }
+D.CABIN_Z = { -31.2, 30.5 } -- sekat kokpit .. sekat belakang
+D.COCKPIT_Z = { -41.9, -31.2 }
 D.WIN_Y = 13.799999999999999
 D.NOSE_Z = -47.0
 D.TAIL_Z = 61.0

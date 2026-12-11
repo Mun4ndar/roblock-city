@@ -25,6 +25,7 @@ ROWS, PITCH, ROW1 = 14, 3.4, 21.0
 SEAT_X = (2.75, 4.6, 6.45)  # lorong lebar 3.7 stud (dulu 2.7) supaya pemain mudah lewat
 WIN_Z = FLOOR + 4.6
 DOOR_Y0, DOOR_Y1, DOOR_TOP = 26.6, 30.4, FLOOR + 7.4
+Y_COCK = 31.2  # sekat kokpit (dulu 34: kokpit diperluas ke belakang, di depan pintu kiri)
 
 
 def nose_k(y):
@@ -55,9 +56,16 @@ if old:
     for o in list(old.objects):
         bpy.data.objects.remove(o, do_unlink=True)
     bpy.data.scenes.remove(old)
-SC = bpy.data.scenes.new(SCN)
-PREV_SCENE = bpy.context.window.scene
-bpy.context.window.scene = SC  # depsgraph pengubah (solidify/boolean) harus dari adegan ini
+WIN = bpy.context.window  # None saat dijalankan headless (blender --background --python)
+if WIN:
+    SC = bpy.data.scenes.new(SCN)
+    PREV_SCENE = WIN.scene
+    WIN.scene = SC  # depsgraph pengubah (solidify/boolean) harus dari adegan ini
+else:
+    SC = bpy.context.scene
+    PREV_SCENE = SC
+    for o in list(SC.objects):
+        bpy.data.objects.remove(o, do_unlink=True)
 for m in list(bpy.data.meshes):
     if m.users == 0:
         bpy.data.meshes.remove(m)
@@ -414,7 +422,7 @@ for i in range(9):
     y = -22 + i * 5.4
     box("Lampu", -1.0, 1.0, y - 0.6, y + 0.6, 18.55, 18.6)
 
-# sekat: kokpit (y 34), belakang (y -30.5), pembatas depan kabin (y 23.6)
+# sekat: kokpit (Y_COCK), belakang (y -30.5), pembatas depan kabin (y 23.6)
 def bulkhead(m, y, th, door_w=None, door_top=None):
     r, zc = profile(y)
     ri = r - WALL - 0.05
@@ -439,17 +447,17 @@ def bulkhead(m, y, th, door_w=None, door_top=None):
     bmesh.ops.triangulate(b, faces=[ff, fk])
 
 
-bulkhead("Sekat", 34.0, 0.4, 2.8, FLOOR + 7.0)
+bulkhead("Sekat", Y_COCK, 0.4, 2.8, FLOOR + 7.0)
 bulkhead("Sekat", Y_CAB0, 0.4)
 for side in (-1, 1):
     x0, x1 = sorted((side * 1.9, side * 7.0))
     box("Sekat", x0, x1, 23.4, 23.8, FLOOR, FLOOR + 6.8)
 
 # dapur depan (kanan), kursi pramugari, toilet + dapur belakang
-box("Galley", 3.4, 7.0, 24.6, 32.6, FLOOR, FLOOR + 3.4)
-box("Galley", 3.9, 6.8, 24.6, 32.6, FLOOR + 5.4, FLOOR + 7.2)
-box("GalleyGelap", 3.39, 3.42, 25.0, 32.2, FLOOR + 3.5, FLOOR + 5.3)
-box("Rangka", -6.8, -5.6, 31.2, 33.6, FLOOR, FLOOR + 1.8)  # kursi lipat pramugari
+box("Galley", 3.4, 7.0, 24.6, 30.8, FLOOR, FLOOR + 3.4)
+box("Galley", 3.9, 6.8, 24.6, 30.8, FLOOR + 5.4, FLOOR + 7.2)
+box("GalleyGelap", 3.39, 3.42, 25.0, 30.4, FLOOR + 3.5, FLOOR + 5.3)
+box("Rangka", -6.8, -5.6, 24.1, 26.3, FLOOR, FLOOR + 1.8)  # kursi lipat pramugari
 for side in (-1, 1):
     x0, x1 = sorted((side * 1.9, side * 6.9))
     box("Toilet", x0, x1, -29.9, -25.6, FLOOR, FLOOR + 7.6)
@@ -546,8 +554,8 @@ lines.append(f"D.ROWS = {ROWS}")
 lines.append(f"D.ROW1_Z = {-ROW1}")
 lines.append(f"D.PITCH = {PITCH}")
 lines.append(f"D.DOOR = {{ zFront = {-DOOR_Y1}, zBack = {-DOOR_Y0}, top = {DOOR_TOP}, x = {-R} }}")
-lines.append(f"D.CABIN_Z = {{ {-34.0}, {-Y_CAB0} }} -- sekat kokpit .. sekat belakang")
-lines.append(f"D.COCKPIT_Z = {{ {-41.9}, {-34.0} }}")
+lines.append(f"D.CABIN_Z = {{ {-Y_COCK}, {-Y_CAB0} }} -- sekat kokpit .. sekat belakang")
+lines.append(f"D.COCKPIT_Z = {{ {-41.9}, {-Y_COCK} }}")
 lines.append(f"D.WIN_Y = {WIN_Z}")
 lines.append(f"D.NOSE_Z = {-Y_TIP}")
 lines.append(f"D.TAIL_Z = {-Y_END}")
@@ -577,5 +585,6 @@ try:
                              axis_forward="-Z", axis_up="Y", apply_scale_options="FBX_SCALE_ALL",
                              global_scale=1.0, bake_space_transform=False, add_leaf_bones=False)
 finally:
-    bpy.context.window.scene = PREV_SCENE
+    if WIN:
+        WIN.scene = PREV_SCENE
 print("tris", tris, info)

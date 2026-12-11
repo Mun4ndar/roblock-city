@@ -59,6 +59,10 @@ local function onEvent(kind: any, data: any)
 			then "Rival bot datang dalam " .. tostring(data) .. " detik"
 			else "Mulai sendiri dalam " .. tostring(data) .. " detik"
 		show("MENUNGGU LAWAN", sub, WHITE, 1.5)
+	elseif kind == "opponent" then
+		show("LAWAN DATANG", tostring(data) .. " sedang bersiap di jalur sebelah", WHITE, 1.5)
+	elseif kind == "challenge" then
+		show("ADA LAWAN", "Berhenti lurus di kotak kuning jalur " .. tostring(data), AMBER, 1.5)
 	elseif kind == "ready" then
 		show("SIAP", "Lihat lampu start", WHITE, nil)
 	elseif kind == "amber" then

@@ -2,7 +2,7 @@
 --[[
 	ROBLOCK CITY: Pesawat AWAN AIR "Bowing 7R7" di Gerbang 2 Bandara -> Workspace.Map.Airport.BandaraBaru.Gerbang.PesawatMaskapai.
 	Mesh dari Blender (tools/blender/pesawat_maskapai.py -> assets/blender/pesawat_maskapai.fbx), diimpor ke
-	ServerStorage.PesawatMaskapaiMentah (insert_asset 122632486329303). Data pusat bagian + kursi: MaskapaiData.
+	ServerStorage.PesawatMaskapaiMentah (insert_asset 71030455487643). Data pusat bagian + kursi: MaskapaiData.
 	Isi: warna tiap bagian, tabrakan tak terlihat (lantai, dinding dengan celah pintu, plafon, sekat kokpit),
 	84 kursi penumpang (Seat), kursi Kapten + Kopilot, pintu kiri depan (geser), tangga pesawat, layar kokpit,
 	lampu peringatan, tanda sabuk pengaman, lampu kabin redup, tulisan kecil AWAN AIR / Bowing 7R7 / PK-RBX.
@@ -246,7 +246,7 @@ return function()
 	end
 
 	local raw = ServerStorage:FindFirstChild("PesawatMaskapaiMentah")
-	assert(raw, "ServerStorage.PesawatMaskapaiMentah belum ada (insert_asset 122632486329303)")
+	assert(raw, "ServerStorage.PesawatMaskapaiMentah belum ada (insert_asset 71030455487643)")
 	local meshes = {}
 	for _, d in raw:GetDescendants() do
 		if d:IsA("MeshPart") then
@@ -361,9 +361,9 @@ return function()
 		s.Parent = cockpit
 	end
 
-	-- Pintu kokpit di lubang sekat (2.8 x 7 stud, sekat z -34). Dibuka/tutup otomatis oleh
+	-- Pintu kokpit di lubang sekat (2.8 x 7 stud, di sekat kokpit). Dibuka/tutup otomatis oleh
 	-- AirlineService saat pemain mendekat; posisi Tutup/Buka disimpan di atribut.
-	local doorCf = L(0, 9.2 + 3.45, -33.72)
+	local doorCf = L(0, 9.2 + 3.45, D.CABIN_Z[1] + 0.28)
 	local cockpitDoor = part(
 		cockpit,
 		"PintuKokpit",

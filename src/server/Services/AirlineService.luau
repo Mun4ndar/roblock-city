@@ -776,17 +776,6 @@ local function spawnNpcs()
 			task.wait()
 		end
 	end
-	-- kopilot di kursi kanan
-	local cockpit = model:FindFirstChild("Kokpit")
-	local coSeat = cockpit and cockpit:FindFirstChild("KursiKopilot") :: Seat?
-	if coSeat then
-		local npc = buildNpc("Kopilot", "pilot", Color3.fromRGB(30, 25, 22), true)
-		if npc then
-			coSeat.Disabled = true
-			placeSeated(npc, coSeat.CFrame, folder)
-			copilot = npc
-		end
-	end
 	-- pramugari
 	for i = 1, 3 do
 		local npc = buildNpc("Pramugari", "kebaya_tosca", Color3.fromRGB(30, 25, 22), false)
@@ -799,6 +788,71 @@ local function spawnNpcs()
 				root:SetNetworkOwner(nil)
 			end)
 			task.spawn(attendantRoutine, npc, i)
+		end
+	end
+end
+
+-- ---------------------------------------------------------------- kopilot
+local function coPilotSeat(): Seat?
+	local cockpit = model and model:FindFirstChild("Kokpit")
+	return cockpit and cockpit:FindFirstChild("KursiKopilot") :: Seat?
+end
+
+local function currentCoPilot(): Player?
+	local seat = coPilotSeat()
+	if seat and seat.Occupant then
+		return Players:GetPlayerFromCharacter(seat.Occupant.Parent)
+	end
+	return nil
+end
+
+local function spawnCopilot()
+	local seat = coPilotSeat()
+	if seat == nil or passengerFolder == nil or copilot ~= nil or seat.Occupant ~= nil then
+		return
+	end
+	seat.Disabled = true
+	local npc = buildNpc("Kopilot", "pilot", Color3.fromRGB(30, 25, 22), true)
+	if npc then
+		placeSeated(npc, seat.CFrame, passengerFolder)
+		copilot = npc
+	else
+		seat.Disabled = false
+	end
+end
+
+-- Kopilot NPC hanya dipakai kalau pilotnya sendirian: begitu ada dua pemain berpekerjaan Pilot Maskapai,
+-- NPC pergi dan kursi kanan dibuka untuk rekan tim. Rekan keluar -> NPC kembali.
+local teamNotified: { [Player]: boolean } = {}
+local function refreshCopilot()
+	local crew = {}
+	for _, player in Players:GetPlayers() do
+		if JobService.getJob(player) == AirlineConfig.JOB_ID then
+			table.insert(crew, player)
+		else
+			teamNotified[player] = nil
+		end
+	end
+	if #crew < 2 then
+		table.clear(teamNotified)
+		spawnCopilot()
+		return
+	end
+	if copilot then
+		copilot:Destroy()
+		copilot = nil
+		local seat = coPilotSeat()
+		if seat then
+			seat.Disabled = false
+		end
+	end
+	for _, player in crew do
+		if not teamNotified[player] then
+			teamNotified[player] = true
+			notifyRemote:FireClient(
+				player,
+				"Ada rekan pilot! Satu duduk di kursi Kapten (kiri), satu di Kopilot (kanan) ✈️"
+			)
 		end
 	end
 end
@@ -946,6 +1000,22 @@ local function runFlight(pilot: Player?)
 	setDoor(true)
 	task.delay(2.5, disembarkAll)
 	local pilotNow = current.pilot
+	-- rekan tim di kursi kopilot ikut digaji
+	local mate = currentCoPilot()
+	if mate and mate ~= pilotNow and JobService.getJob(mate) == AirlineConfig.JOB_ID then
+		local pay = JobService.payExternal(
+			mate,
+			AirlineConfig.JOB_ID,
+			AirlineConfig.BASE_PAY + AirlineConfig.PAY_PER_STAR * current.stars,
+			"terbang"
+		)
+		local stars = string.rep("⭐", current.stars)
+		if pay > 0 then
+			notifyRemote:FireClient(mate, `Penerbangan selesai {stars} Gaji +{pay}`)
+		else
+			notifyRemote:FireClient(mate, `Penerbangan selesai {stars}`)
+		end
+	end
 	if pilotNow and pilotNow.Parent and JobService.getJob(pilotNow) == AirlineConfig.JOB_ID then
 		local pay = JobService.payExternal(
 			pilotNow,
@@ -979,18 +1049,22 @@ local function onAction(player: Player, action: any)
 		return
 	end
 	lastAction[player] = now
-	if currentPilot() ~= player then
-		return
+	local isCaptain = currentPilot() == player
+	if not isCaptain then
+		-- kopilot pemain boleh membantu menekan tombol tugas, tetapi hanya Kapten yang memulai
+		if currentCoPilot() ~= player or JobService.getJob(player) ~= AirlineConfig.JOB_ID then
+			return
+		end
 	end
 	if action == "MULAI" then
-		if flight == nil and model:GetAttribute("Phase") == "parkir" then
+		if isCaptain and flight == nil and model:GetAttribute("Phase") == "parkir" then
 			task.spawn(runFlight, player)
 		end
 		return
 	end
 	local current = flight
 	if current and model:GetAttribute("Perlu") == action then
-		if current.pilot ~= player then
+		if isCaptain and current.pilot ~= player then
 			current.pilot = player -- pemain mengambil alih kemudi di tengah jalan
 		end
 		current.done[action] = true
@@ -1281,6 +1355,7 @@ function AirlineService.start()
 		local waitingSince: number? = nil
 		while found.Parent ~= nil do
 			updateNearMode()
+			refreshCopilot()
 			if flight == nil and found:GetAttribute("Phase") == "parkir" then
 				local pilot = currentPilot()
 				if pilot == nil and seatedPassengers() > 0 then
