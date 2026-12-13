@@ -343,6 +343,7 @@ local function applyStory(house: House, on: boolean)
 			part:Destroy()
 		end
 		for _, entry in swap.hidden do
+			entry.part:RemoveTag(HouseConfig.STORY_OLD_TAG)
 			entry.part.Parent = entry.parent
 		end
 	end
@@ -415,13 +416,27 @@ local function applyStory(house: House, on: boolean)
 			table.insert(added, clone)
 		end
 	end
+	-- kulit lama tetap berdiri sampai kulit baru selesai dimuat di client (HouseSwapController menukarnya)
 	for _, entry in hidden do
-		entry.part.Parent = storedFolder
+		entry.part:AddTag(HouseConfig.STORY_OLD_TAG)
 	end
 	for _, clone in added do
+		clone:AddTag(HouseConfig.STORY_NEW_TAG)
 		clone.Parent = house.model
 	end
-	house.story = { hidden = hidden, added = added }
+	local story = { hidden = hidden, added = added }
+	house.story = story
+	task.delay(HouseConfig.STORY_HOLD, function()
+		if house.story ~= story then
+			return -- sudah dikembalikan atau dipasang ulang
+		end
+		for _, entry in hidden do
+			entry.part.Parent = storedFolder
+		end
+		for _, clone in added do
+			clone:RemoveTag(HouseConfig.STORY_NEW_TAG)
+		end
+	end)
 end
 
 -- Isi rumah: ruang berperabot tepat di atas rumah (jauh di langit), dimasuki lewat pintu (PortalService).

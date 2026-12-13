@@ -1160,6 +1160,12 @@ HouseConfig.STORY_VARIANT = {
 	rumah_l = "rumah_l2",
 } :: { [string]: string }
 
+-- Saat upgrade, kulit lama dan baru berdiri bersama selama STORY_HOLD detik; tiap client menukarnya begitu mesh
+-- kulit baru selesai dimuat (HouseSwapController), jadi rumah tidak pernah terlihat kosong.
+HouseConfig.STORY_HOLD = 30
+HouseConfig.STORY_OLD_TAG = "KulitLama"
+HouseConfig.STORY_NEW_TAG = "KulitBaru"
+
 -- Kamar atas dibangun setinggi ini di atas ruang dalam (kulit ruangannya sama dengan INTERIOR 1..SHELL_COUNT).
 HouseConfig.UPPER_LIFT = 40
 -- Pintu tangga di dinding selatan, di ruang bawah dan kamar atas (relatif ke tengah lantai, menghadap ke dalam).
