@@ -103,6 +103,14 @@ local patterns: { { string } } = {
 	{ "✈️ {} • {} kaki • {} knot", "✈️ {} • {} ft • {} knots" },
 	{ "Penerbangan selesai {} Gaji +{}", "Flight complete {} Pay +{}" },
 	{ "Penerbangan selesai {}", "Flight complete {}" },
+	{
+		"Ada rekan pilot! Satu duduk di kursi Kapten (kiri), satu di Kopilot (kanan) ✈️",
+		"Co-pilot joined! One takes the Captain seat (left), one the First Officer seat (right) ✈️",
+	},
+	{
+		"Kamu Kopilot. Tunggu Kapten menekan MULAI.",
+		"You are First Officer. Wait for the Captain to press START.",
+	},
 }
 
 return { exact = exact, patterns = patterns }

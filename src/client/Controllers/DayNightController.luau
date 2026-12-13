@@ -19,6 +19,8 @@ local DayNightController = {}
 -- 0 = di luar, 1 = di dalam bangunan terang (diisi HotelController). Meredupkan Lighting saat di dalam,
 -- supaya ruangan tidak putih silau di HP (pencahayaan HP memantulkan Brightness penuh ke dalam ruangan).
 DayNightController.interior = 0
+-- Sama, untuk GedungSekolah (diisi SchoolController). Dipisah supaya tidak ditimpa HotelController.
+DayNightController.school = 0
 
 local rgb = Color3.fromRGB
 
@@ -67,6 +69,8 @@ local day: {
 }
 local atmosphere: Atmosphere?
 local colorCorrection: ColorCorrectionEffect?
+local bloom: BloomEffect?
+local bloomIntensity = 0
 
 -- ---------------------------------------------------------------- lampu & jendela
 
@@ -171,12 +175,22 @@ local function lerp(a: number, b: number, t: number): number
 	return a + (b - a) * t
 end
 
+local function indoorLevel(): number
+	return math.max(DayNightController.interior, DayNightController.school)
+end
+
 local function applyLighting(f: number)
-	local inside = DayNightController.interior
+	local inside = indoorLevel()
 	Lighting.Brightness = lerp(day.brightness, NIGHT.brightness, f) * (1 - 0.7 * inside)
 	Lighting.ExposureCompensation = lerp(day.exposure, NIGHT.exposure, f) - 0.3 * inside
 	Lighting.Ambient = day.ambient:Lerp(NIGHT.ambient, f)
-	Lighting.OutdoorAmbient = day.outdoorAmbient:Lerp(NIGHT.outdoorAmbient, f)
+	-- OutdoorAmbient ikut turun: tanpa bayangan (grafik rendah) ruang dalam dihitung sebagai luar ruangan
+	Lighting.OutdoorAmbient =
+		day.outdoorAmbient:Lerp(NIGHT.outdoorAmbient, f):Lerp(Color3.new(0, 0, 0), 0.3 * inside)
+	if bloom then
+		-- pendaran membuat dinding krem dan lampu tampak putih terbakar di dalam ruangan
+		bloom.Intensity = bloomIntensity * (1 - inside)
+	end
 	if atmosphere then
 		atmosphere.Color = day.atmosphereColor:Lerp(NIGHT.atmosphereColor, f)
 		atmosphere.Decay = day.atmosphereDecay:Lerp(NIGHT.atmosphereDecay, f)
@@ -209,9 +223,9 @@ local function update(frameDt: number)
 	Lighting.ClockTime = clock
 
 	local f = DayNightConfig.nightFactor(clock)
-	if math.abs(f - lastFactor) > 0.004 or DayNightController.interior ~= lastInterior then
+	if math.abs(f - lastFactor) > 0.004 or indoorLevel() ~= lastInterior then
 		lastFactor = f
-		lastInterior = DayNightController.interior
+		lastInterior = indoorLevel()
 		applyLighting(f)
 	end
 	local shouldBeOn = f >= DayNightConfig.LIGHTS_ON_AT
@@ -238,6 +252,8 @@ end
 function DayNightController.init()
 	atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
 	colorCorrection = Lighting:FindFirstChildOfClass("ColorCorrectionEffect")
+	bloom = Lighting:FindFirstChildOfClass("BloomEffect")
+	bloomIntensity = if bloom then bloom.Intensity else 0
 	day = {
 		brightness = Lighting.Brightness,
 		exposure = Lighting.ExposureCompensation,

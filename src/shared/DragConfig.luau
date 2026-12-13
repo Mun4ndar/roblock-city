@@ -23,6 +23,8 @@ end
 -- Aturan balapan
 DragConfig.STAGE_HOLD = 1.5 -- detik mobil harus diam di kotak staging
 DragConfig.WAIT_OPPONENT = 10 -- detik menunggu lawan sebelum balapan sendiri melawan waktu
+DragConfig.WAIT_PLAYER = 30 -- batas menunggu pemain lain yang sudah ada di dekat start
+DragConfig.CONTENDER_BACK = 30 -- stud di belakang kotak staging yang masih dihitung "lawan sedang bersiap"
 DragConfig.AMBER_STEP = 0.5 -- detik antar lampu kuning
 DragConfig.RACE_TIMEOUT = 45 -- detik batas balapan
 DragConfig.COOLDOWN = 4 -- detik jeda setelah balapan selesai

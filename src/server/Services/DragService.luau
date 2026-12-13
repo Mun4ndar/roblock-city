@@ -224,6 +224,38 @@ local function findStaged(lane: number): Racer?
 	return nil
 end
 
+-- Pemain lain yang membawa mobil di dekat garis start jalur `lane` tapi belum pas di kotak
+-- (masih mendekat atau miring). Selama ada dia, rival bot tidak dipanggil.
+local function findContender(lane: number): Player?
+	local folder = Workspace:FindFirstChild("Vehicles")
+	if folder == nil then
+		return nil
+	end
+	local laneZ = DragConfig.laneZ(lane)
+	for _, model in folder:GetChildren() do
+		local chassis = if model:IsA("Model") then model.PrimaryPart else nil
+		local seat = model:FindFirstChild("DriveSeat")
+		if chassis == nil or seat == nil or not seat:IsA("VehicleSeat") then
+			continue
+		end
+		local occupant = seat.Occupant
+		local player = if occupant then Players:GetPlayerFromCharacter(occupant.Parent) else nil
+		local x = chassis.Position.X
+		if
+			player ~= nil
+			and not (racers[1] and racers[1].player == player)
+			and not (racers[2] and racers[2].player == player)
+			and math.abs(chassis.Position.Z - laneZ) < DragConfig.LANE_WIDTH * 0.75
+			and x > -(DragConfig.STAGE_DEPTH + DragConfig.CONTENDER_BACK)
+			and x < 15
+			and chassis.AssemblyLinearVelocity.Magnitude < 40
+		then
+			return player
+		end
+	end
+	return nil
+end
+
 local function valid(r: Racer): boolean
 	return r.player.Parent ~= nil and r.model.Parent ~= nil and r.chassis.Parent ~= nil
 end
@@ -1107,8 +1139,9 @@ local function startCountdown()
 			only = r
 			count += 1
 		end
-		if only and count == 1 then
-			local lane = if only.lane == 1 then 2 else 1
+		local lane = if only and only.lane == 1 then 2 else 1
+		-- jalur sebelah ditempati pemain yang tidak sempat siap: jangan taruh bot di atas mobilnya
+		if only and count == 1 and findContender(lane) == nil then
 			spawnBot(only, lane)
 			local spawned = bot
 			if spawned then
@@ -1206,18 +1239,25 @@ local function step()
 			phaseAt = now
 		end
 		local waited = now - phaseAt
-		if
-			ready == 2
-			or (
-				ready == 1
-				and waited >= DragConfig.WAIT_OPPONENT
-				and racers[1] == nil ~= (racers[2] == nil)
-			)
-		then
+		local first, second = racers[1], racers[2]
+		local alone = first or second
+		local contender: Player? = nil
+		if alone and not (first and second) then
+			contender = findContender(if alone.lane == 1 then 2 else 1)
+		end
+		local limit = if contender then DragConfig.WAIT_PLAYER else DragConfig.WAIT_OPPONENT
+		if ready == 2 or (ready == 1 and not (first and second) and waited >= limit) then
 			startCountdown()
-		elseif ready == 1 then
-			for _, r in racers do
-				send(r.player, "wait", math.ceil(DragConfig.WAIT_OPPONENT - waited))
+		elseif first and second then
+			-- dua pemain sudah di jalur: tunggu mobilnya diam sebentar, tanpa hitungan bot
+			send(first.player, "opponent", second.player.DisplayName)
+			send(second.player, "opponent", first.player.DisplayName)
+		elseif ready == 1 and alone then
+			if contender then
+				send(alone.player, "opponent", contender.DisplayName)
+				send(contender, "challenge", if alone.lane == 1 then 2 else 1)
+			else
+				send(alone.player, "wait", math.ceil(DragConfig.WAIT_OPPONENT - waited))
 			end
 		end
 	elseif phase == "countdown" then
