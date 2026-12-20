@@ -9,13 +9,14 @@ local JobConfig = require(script.Parent:WaitForChild("JobConfig"))
 
 local MissionConfig = {}
 
-export type MissionKind = "tasks" | "earn" | "visit"
+export type MissionKind = "tasks" | "earn" | "visit" | "home"
 
 export type MissionDef = {
 	id: string,
 	icon: string,
 	title: string,
 	kind: MissionKind,
+	action: string?,
 	target: number, -- jumlah tugas / jumlah gaji / 1 untuk kunjungan
 	place: string?, -- kunci JobConfig.PLACES (misi kunjungan)
 	reward: number,
@@ -34,6 +35,7 @@ MissionConfig.ATTR_PLAYER = "Missions"
 MissionConfig.VISIT_RADIUS = 45 -- stud (mendatar) dari titik tempat
 MissionConfig.WORK_PER_DAY = 2 -- misi kerja per hari
 MissionConfig.VISIT_PER_DAY = 2 -- misi kunjungan per hari
+MissionConfig.HOME_PER_DAY = 1
 MissionConfig.DAY_OFFSET_HOURS = 7 -- pergantian hari pukul 00.00 WIB
 
 MissionConfig.LIST = {
@@ -141,6 +143,69 @@ MissionConfig.LIST = {
 		place = "tamanBermain",
 		reward = 80,
 	},
+	{
+		id = "rumah_masak",
+		icon = "🍳",
+		title = "Masak 1 hidangan di rumah",
+		kind = "home",
+		action = "masak",
+		target = 1,
+		reward = 120,
+	},
+	{
+		id = "rumah_camilan",
+		icon = "🥛",
+		title = "Ambil camilan dari kulkas",
+		kind = "home",
+		action = "camilan",
+		target = 1,
+		reward = 60,
+	},
+	{
+		id = "rumah_tv",
+		icon = "📺",
+		title = "Nonton TV di rumah",
+		kind = "home",
+		action = "tv",
+		target = 1,
+		reward = 60,
+	},
+	{
+		id = "rumah_makan",
+		icon = "🍽️",
+		title = "Makan bersama di meja makan",
+		kind = "home",
+		action = "makan",
+		target = 1,
+		reward = 90,
+	},
+	{
+		id = "rumah_tidur",
+		icon = "🛏️",
+		title = "Tidur di kasur rumahmu",
+		kind = "home",
+		action = "tidur",
+		target = 1,
+		reward = 70,
+	},
+	{
+		id = "rumah_desain",
+		icon = "🏡",
+		title = "Ganti desain rumah",
+		kind = "home",
+		action = "desain",
+		target = 1,
+		reward = 100,
+	},
+	{
+		id = "rumah_tamu",
+		icon = "🔔",
+		title = "Tekan bel rumah teman atau terima tamu",
+		kind = "home",
+		action = "tamu",
+		target = 1,
+		reward = 100,
+	},
 } :: { MissionDef }
 
 -- Tempat di peta HP. Urutan = urutan di daftar tujuan GPS.
@@ -189,10 +254,14 @@ MissionConfig.EXTRA_PLACES = {
 
 local byId: { [string]: MissionDef } = {}
 local work: { MissionDef } = {}
+local home: { MissionDef } = {}
 local visit: { MissionDef } = {}
 for _, def in MissionConfig.LIST do
 	byId[def.id] = def
-	table.insert(if def.kind == "visit" then visit else work, def)
+	table.insert(
+		if def.kind == "visit" then visit elseif def.kind == "home" then home else work,
+		def
+	)
 end
 
 function MissionConfig.get(id: string): MissionDef?
@@ -215,6 +284,7 @@ function MissionConfig.forDay(day: number): { MissionDef }
 	local result: { MissionDef } = {}
 	pickFrom(work, MissionConfig.WORK_PER_DAY, day, result)
 	pickFrom(visit, MissionConfig.VISIT_PER_DAY, day, result)
+	pickFrom(home, MissionConfig.HOME_PER_DAY, day, result)
 	return result
 end
 

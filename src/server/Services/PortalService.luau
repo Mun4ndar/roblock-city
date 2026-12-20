@@ -23,8 +23,6 @@ local TAG = "Portal"
 local ATTR_ID = "PortalId"
 local ATTR_TARGET = "PortalTarget"
 local ATTR_TEXT = "PortalText"
-local ATTR_LOCKED = "PortalLocked"
-local ATTR_OWNER_ID = "PortalOwnerId"
 local PROMPT_NAME = "PortalPrompt"
 local COOLDOWN = 1.5
 local ARRIVE_OFFSET = CFrame.new(0, 0, -5)
@@ -70,17 +68,6 @@ local function onTriggered(part: BasePart, player: Player)
 	end
 	-- Tombol hanya sah kalau pemain memang di dekat portalnya.
 	if (root.Position - part.Position).Magnitude > 24 then
-		return
-	end
-	local locked = part:GetAttribute(ATTR_LOCKED)
-	local ownerId = part:GetAttribute(ATTR_OWNER_ID)
-	if
-		locked == true
-		and type(ownerId) == "number"
-		and ownerId ~= 0
-		and ownerId ~= player.UserId
-	then
-		Net.event(Net.Names.Notify):FireClient(player, "Rumah ini sedang terkunci.")
 		return
 	end
 	for _, guard in guards do

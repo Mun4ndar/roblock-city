@@ -38,6 +38,8 @@ local notifyRemote: RemoteEvent
 -- Terpicu (player) saat pemain memasang peran / mengunjungi rumah pemain lain (misi sosial).
 local roleEvent = Instance.new("BindableEvent")
 SocialService.RoleChosen = roleEvent.Event
+local bellEvent = Instance.new("BindableEvent")
+SocialService.BellUsed = bellEvent.Event
 local visitEvent = Instance.new("BindableEvent")
 SocialService.Visited = visitEvent.Event
 
@@ -255,7 +257,6 @@ local function publish(player: Player)
 	if s == nil then
 		return
 	end
-	player:SetAttribute(SocialConfig.ATTR_ACCESS, s.access)
 	local crew = if s.crew ~= "" then crews[s.crew] else nil
 	player:SetAttribute(SocialConfig.ATTR_CREW_ID, if crew then s.crew else "")
 	player:SetAttribute(SocialConfig.ATTR_CREW_NAME, if crew then crew.name else "")
@@ -305,8 +306,9 @@ local function sameCrew(a: Player, b: Player): boolean
 	return type(id) == "string" and id ~= "" and id == b:GetAttribute(SocialConfig.ATTR_CREW_ID)
 end
 
--- Keadaan pesta rumah (logikanya di bagian "pesta rumah" di bawah; canEnter perlu tahu lebih dulu).
+-- Keadaan pesta rumah. HouseService menerbitkan akses terbuka selama pesta.
 type Party = {
+	timer: thread?,
 	endsAt: number, -- os.time() pesta selesai
 	door: CFrame,
 	decor: Instance?,
@@ -324,12 +326,14 @@ local function partyActive(owner: Player): boolean
 	return party ~= nil and os.time() < party.endsAt
 end
 
-function SocialService.canEnter(visitor: Player, owner: Player): (boolean, string?)
-	if visitor == owner then
-		return true, nil
+function SocialService.canEnter(visitor: Player, houseId: number): (boolean, string?)
+	local owner = HouseService.ownerOf(houseId)
+	if not owner or owner.Parent ~= Players then
+		return false, nil
 	end
-	if partyActive(owner) then
-		return true, nil -- sedang pesta: rumah terbuka untuk semua
+	local guests = HouseService.guestsOf(owner)
+	if visitor == owner or (guests and guests[visitor.UserId]) then
+		return true, nil
 	end
 	local mode = owner:GetAttribute(SocialConfig.ATTR_ACCESS)
 	if mode == "open" then
@@ -342,23 +346,171 @@ function SocialService.canEnter(visitor: Player, owner: Player): (boolean, strin
 		end
 		return false, `Rumah {owner.DisplayName} hanya untuk anggota kru.`
 	end
-	if sameCrew(visitor, owner) or areFriends(visitor, owner) then
+	local friend = areFriends(visitor, owner)
+	-- IsFriendsWith bisa memberi jeda. Periksa lagi jika akses berubah selama menunggu.
+	if
+		HouseService.ownerOf(houseId) ~= owner
+		or guests ~= HouseService.guestsOf(owner)
+		or mode ~= owner:GetAttribute(SocialConfig.ATTR_ACCESS)
+	then
+		return SocialService.canEnter(visitor, houseId)
+	end
+	if (guests and guests[visitor.UserId]) or sameCrew(visitor, owner) or friend then
 		return true, nil
 	end
 	return false, `Rumah {owner.DisplayName} hanya untuk teman dan kru.`
 end
 
-local function houseGuard(player: Player, part: BasePart): (boolean, string?)
+type Bell = {
+	timer: thread?,
+	id: number,
+	visitor: Player,
+	guests: { [number]: boolean },
+	expires: number,
+}
+local pending: { [Player]: Bell } = {}
+local lastRing: { [Player]: { [number]: number } } = {}
+local lastCheck: { [Player]: number } = {}
+local lastAnswer: { [Player]: number } = {}
+local lastDoor: { [Player]: number } = {}
+local serial = 0
+local bellRemote: RemoteEvent
+
+local function limited(times: { [Player]: number }, player: Player): boolean
+	local now = os.clock()
+	if times[player] and now - times[player] < SocialConfig.BELL_RATE then
+		return true
+	end
+	times[player] = now
+	return false
+end
+
+local function nearDoor(player: Player, part: BasePart): boolean
+	local root = player.Character and player.Character.PrimaryPart
+	return root ~= nil
+		and (root.Position - part.Position).Magnitude <= SocialConfig.BELL_SERVER_DISTANCE
+end
+
+local function outsideId(part: BasePart): number?
 	local id = part:GetAttribute("PortalId")
 	local number = if type(id) == "string" then id:match("^rumah(%d+)Luar$") else nil
-	if number == nil then
+	return if number then tonumber(number) else nil
+end
+
+local function needsBell(player: Player, part: any): boolean?
+	if limited(lastCheck, player) then
+		return nil
+	end
+	if typeof(part) ~= "Instance" or not part:IsA("BasePart") or not nearDoor(player, part) then
+		return false
+	end
+	local id = outsideId(part)
+	if not id or SocialService.canEnter(player, id) then
+		return false
+	end
+	local owner = HouseService.ownerOf(id)
+	return owner ~= nil and owner.Parent == Players
+end
+
+local function finishBell(owner: Player, bell: Bell, allow: boolean?)
+	if pending[owner] ~= bell then
+		return
+	end
+	pending[owner] = nil
+	if bell.timer and bell.timer ~= coroutine.running() then
+		task.cancel(bell.timer)
+	end
+	if owner.Parent == Players then
+		bellRemote:FireClient(owner, bell.id)
+	end
+	local visitor = bell.visitor
+	if visitor.Parent ~= Players then
+		return
+	end
+	if
+		allow == nil
+		or owner.Parent ~= Players
+		or bell.guests ~= HouseService.guestsOf(owner)
+		or os.clock() >= bell.expires
+	then
+		notify(visitor, "Belum ada jawaban. Coba lagi nanti ya.")
+	elseif allow then
+		bell.guests[visitor.UserId] = true
+		bellEvent:Fire(owner)
+		notify(visitor, "Kamu boleh masuk")
+	else
+		notify(visitor, "Maaf, pemilik rumah belum bisa menerima tamu.")
+	end
+end
+
+local function answerBell(owner: Player, id: any, allow: any)
+	if limited(lastAnswer, owner) then
+		return
+	end
+	local bell = pending[owner]
+	if bell and bell.id == id and type(allow) == "boolean" then
+		finishBell(owner, bell, allow)
+	end
+end
+
+local function houseGuard(player: Player, part: BasePart): (boolean, string?)
+	local id = outsideId(part)
+	if not id then
 		return true, nil
 	end
-	local owner = HouseService.ownerOf(tonumber(number) :: number)
-	if owner == nil then
+	local owner = HouseService.ownerOf(id)
+	if not owner then
 		return true, nil
 	end
-	return SocialService.canEnter(player, owner)
+	if limited(lastDoor, player) then
+		return false, "Pelan-pelan ya."
+	end
+	if not nearDoor(player, part) then
+		return false, "Kamu terlalu jauh. Dekati pintunya dulu ya."
+	end
+	local allowed = SocialService.canEnter(player, id)
+	if not nearDoor(player, part) then
+		return false, "Kamu terlalu jauh. Dekati pintunya dulu ya."
+	end
+	local guests = HouseService.guestsOf(owner)
+	if
+		not guests
+		or HouseService.ownerOf(id) ~= owner
+		or owner.Parent ~= Players
+		or player.Parent ~= Players
+	then
+		return false, nil
+	end
+	if allowed then
+		return true, nil
+	end
+	local now = os.clock()
+	local times = lastRing[player] or {}
+	lastRing[player] = times
+	if times[id] and now - times[id] < SocialConfig.BELL_COOLDOWN then
+		return false, "Tunggu sebentar sebelum menekan bel lagi ya."
+	end
+	times[id] = now
+	if pending[owner] then
+		return false, "Pemilik rumah sedang sibuk. Coba lagi nanti ya."
+	end
+	serial += 1
+	local bell: Bell = {
+		id = serial,
+		visitor = player,
+		guests = guests,
+		expires = now + SocialConfig.BELL_SECONDS,
+	}
+	pending[owner] = bell
+	bellEvent:Fire(player)
+	bellRemote:FireClient(owner, bell.id, player.DisplayName)
+	bell.timer = task.delay(SocialConfig.BELL_SECONDS, finishBell, owner, bell, nil)
+	local sound = Instance.new("Sound")
+	sound.SoundId = "rbxasset://sounds/electronicpingshort.wav"
+	sound.Parent = part
+	sound:Play()
+	game:GetService("Debris"):AddItem(sound, SocialConfig.BELL_SOUND_SECONDS)
+	return false, "Bel sudah ditekan. Tunggu jawaban pemilik rumah ya."
 end
 
 -- ---------------------------------------------------------------- aksi
@@ -413,8 +565,18 @@ local function setAccess(player: Player, mode: any): Result
 	if s == nil then
 		return result(false, "Data belum siap.")
 	end
-	s.access = mode
-	publish(player)
+	if HouseService.houseIdOf(player) then
+		if mode ~= "locked" then
+			s.access = mode
+		end
+		local res = HouseService.setLocked(player, mode == "locked")
+		if not res.ok then
+			return result(false, res.message)
+		end
+	else
+		s.access = mode
+		player:SetAttribute(SocialConfig.ATTR_ACCESS, mode)
+	end
 	return result(true, "Akses rumah diperbarui.")
 end
 
@@ -426,11 +588,15 @@ local function endParty(owner: Player)
 		return
 	end
 	parties[owner] = nil
+	if party.timer and party.timer ~= coroutine.running() then
+		task.cancel(party.timer)
+	end
 	if party.decor then
 		party.decor:Destroy()
 	end
 	if owner.Parent then
 		owner:SetAttribute(SocialConfig.ATTR_PARTY, 0)
+		HouseService.refreshAccess(owner)
 		notify(
 			owner,
 			`Pestamu selesai. Tamu yang hadir: {party.guests}. Terima kasih sudah menjamu warga!`
@@ -535,6 +701,8 @@ local function startParty(player: Player): Result
 		guests = 0,
 	}
 	player:SetAttribute(SocialConfig.ATTR_PARTY, now + SocialConfig.PARTY_SECONDS)
+	HouseService.refreshAccess(player)
+	parties[player].timer = task.delay(SocialConfig.PARTY_SECONDS, endParty, player)
 	local minutes = SocialConfig.PARTY_SECONDS // 60
 	for _, other in Players:GetPlayers() do
 		if other ~= player then
@@ -586,8 +754,8 @@ local function visit(player: Player, userId: any): Result
 	if houseId == nil or door == nil then
 		return result(false, `{target.DisplayName} belum punya rumah di server ini.`)
 	end
-	local ok, why = SocialService.canEnter(player, target)
-	if not ok then
+	local ok, why = SocialService.canEnter(player, houseId)
+	if not ok or HouseService.ownerOf(houseId) ~= target then
 		return result(false, why or "Tidak boleh masuk.")
 	end
 	if not PortalService.teleport(player, door * CFrame.new(0, 0, -4)) then
@@ -827,6 +995,9 @@ local ACTIONS: { [string]: (Player, any) -> Result } = {
 function SocialService.init()
 	notifyRemote = Net.event(Net.Names.Notify)
 	inviteRemote = Net.event("SocialInvite")
+	bellRemote = Net.event(Net.Names.HouseBell)
+	bellRemote.OnServerEvent:Connect(answerBell)
+	Net.func(Net.Names.HouseBellCheck).OnServerInvoke = needsBell
 	Net.func("SocialAction").OnServerInvoke = function(player: Player, action: any, arg: any): any
 		local handler = if type(action) == "string" then ACTIONS[action] else nil
 		if handler == nil then
@@ -845,12 +1016,16 @@ function SocialService.init()
 		warn(`[Social] {action} error: {tostring(value)}`)
 		return result(false, "Terjadi kesalahan, coba lagi nanti.")
 	end
-	PortalService.addGuard(function(player: Player, part: BasePart): (boolean, string?)
-		return houseGuard(player, part)
-	end)
+	PortalService.addGuard(houseGuard)
 end
 
 function SocialService.start()
+	HouseService.GuestsCleared:Connect(function(owner: Player)
+		local bell = pending[owner]
+		if bell and bell.guests ~= HouseService.guestsOf(owner) then
+			finishBell(owner, bell, nil)
+		end
+	end)
 	DataService.ProfileLoaded:Connect(function(player: Player)
 		onProfileLoaded(player)
 	end)
@@ -861,6 +1036,15 @@ function SocialService.start()
 	end
 	Players.PlayerRemoving:Connect(function(player: Player)
 		lastCall[player] = nil
+		lastRing[player] = nil
+		lastDoor[player] = nil
+		lastCheck[player] = nil
+		lastAnswer[player] = nil
+		for owner, bell in pending do
+			if owner == player or bell.visitor == player then
+				finishBell(owner, bell, nil)
+			end
+		end
 		invites[player] = nil
 		endParty(player)
 	end)
@@ -888,12 +1072,6 @@ function SocialService.start()
 	for _, player in Players:GetPlayers() do
 		watchRoleTag(player)
 	end
-end
-
--- Dipakai HouseExtrasService: kunci/buka kunci pintu dari dalam rumah (sama dengan pilihan di panel Sosial).
-function SocialService.setHouseAccess(player: Player, mode: string): (boolean, string)
-	local res = setAccess(player, mode)
-	return res.ok, res.message
 end
 
 return SocialService

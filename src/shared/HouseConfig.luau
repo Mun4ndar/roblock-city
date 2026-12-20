@@ -39,6 +39,8 @@ export type YardSlot = { name: string, offset: CFrame }
 
 -- Keadaan rumah pemain yang dikirim ke client (atribut Player "House", JSON).
 export type HouseView = {
+	design: string?,
+	hasGarage: boolean?,
 	id: number, -- rumah yang dibeli (0 = belum punya)
 	live: number, -- rumah yang ditempati di server ini (bisa rumah pengganti)
 	tier: string,
@@ -50,6 +52,69 @@ export type HouseView = {
 }
 
 -- ---------------------------------------------------------------- aturan
+
+HouseConfig.DESIGN_PRICE = 0
+HouseConfig.DESIGN_COOLDOWN = 60
+HouseConfig.DESIGNS = {
+	{
+		id = "rumah_i",
+		name = "Rumah Desa",
+		icon = "🌾",
+		description = "Dapur hangat dengan rak rempah.",
+		noGarage = false,
+	},
+	{
+		id = "rumah_j",
+		name = "Vila Pantai",
+		icon = "🏖️",
+		description = "Ada papan selancar dan kerang.",
+		noGarage = true,
+	},
+	{
+		id = "rumah_k",
+		name = "Toko Roti",
+		icon = "🥐",
+		description = "Rak penuh roti dan bendera kecil.",
+		noGarage = false,
+	},
+	{
+		id = "rumah_l",
+		name = "Rumah Main",
+		icon = "🌈",
+		description = "Pelangi dan rak mainan warna-warni.",
+		noGarage = true,
+	},
+	{
+		id = "rumah_m",
+		name = "Rumah Bata",
+		icon = "🧱",
+		description = "Dinding bata dan bingkai foto.",
+		noGarage = false,
+	},
+	{
+		id = "rumah_n",
+		name = "Rumah Pohon",
+		icon = "🌳",
+		description = "Daun merambat di antara lampion.",
+		noGarage = false,
+	},
+	{
+		id = "rumah_o",
+		name = "Perpustakaan Mini",
+		icon = "📚",
+		description = "Dua dinding penuh buku cerita.",
+		noGarage = false,
+	},
+}
+
+function HouseConfig.design(id: string)
+	for _, design in HouseConfig.DESIGNS do
+		if design.id == id then
+			return design
+		end
+	end
+	return nil
+end
 
 HouseConfig.SELL_REFUND = 0.5 -- bagian harga yang kembali saat rumah dijual
 HouseConfig.PAINT_PRICE = 25 -- biaya sekali ganti cat (kembali ke warna asli gratis)

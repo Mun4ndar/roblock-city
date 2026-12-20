@@ -3,9 +3,9 @@
 -- ProximityPrompt pada pelat kecil di dinding selatan, di kiri-kanan pintu keluar.
 --   * saklar lampu : lampu ruang mati/nyala; layar pemain di dalam ikut digelapkan (atribut Player "RumahGelap")
 --   * tirai        : dua panel kain menutup / membuka jendela utara
---   * kunci pintu  : menukar akses rumah (SocialService) antara "terkunci" dan pilihan sebelumnya
+--   * kunci pintu  : menukar akses rumah (HouseService) antara "terkunci" dan pilihan sebelumnya
 --   * warna dinding dan jenis lantai: ganti satu per satu; tersimpan di data pemain (houseStyle)
--- Hanya pemilik rumah yang boleh memakainya. Semua keputusan di server.
+-- Saklar dan pengaturan khusus pemilik. Perabot bawaan juga bisa dipakai tamu yang diizinkan.
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -21,14 +21,34 @@ local HouseFurnish = require(Shared:WaitForChild("HouseFurnish"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local HouseService = require(script.Parent:WaitForChild("HouseService"))
 local HouseThemes = require(script.Parent:WaitForChild("HouseThemes"))
+
 local SocialService = require(script.Parent:WaitForChild("SocialService"))
+local StoreService = require(script.Parent:WaitForChild("StoreService"))
+local FoodService = require(script.Parent:WaitForChild("FoodService"))
 
 local HouseExtrasService = {}
+local used = Instance.new("BindableEvent")
+HouseExtrasService.Used = used.Event
+
+type Kitchen = {
+	stove: Part,
+	steam: ParticleEmitter,
+	flame: Fire,
+	plate: Part,
+	label: TextLabel,
+	eat: ProximityPrompt,
+	cook: Player?,
+	ready: number,
+	cooldown: number,
+	expires: number,
+	eaten: { [Player]: boolean },
+}
 
 type Style = { wall: number, floor: number }
 
 type Room = {
 	owner: Player,
+	kitchen: Kitchen?,
 	template: string?,
 	model: Model,
 	origin: CFrame,
@@ -46,8 +66,9 @@ type Room = {
 	dark: { [Player]: boolean },
 }
 
+local REACH_MARGIN = 3 -- kelonggaran jarak prompt untuk jeda jaringan
 local rooms: { [Model]: Room } = {}
-local previousAccess: { [Player]: string } = {}
+local lastSnack: { [Player]: number } = {}
 local lastUse: { [Player]: number } = {}
 local notifyRemote: RemoteEvent
 
@@ -95,18 +116,74 @@ local function part(room: Room, name: string, size: Vector3, offset: CFrame, col
 	return p
 end
 
-local function guarded(room: Room, handler: () -> ()): (Player) -> ()
+local function inside(room: Room, position: Vector3): boolean
+	local p = room.origin:PointToObjectSpace(position)
+	return math.abs(p.X) <= 13 and math.abs(p.Z) <= 11 and p.Y >= 0 and p.Y <= 11
+end
+
+local function near(room: Room, player: Player, host: BasePart, distance: number): boolean
+	local character = player.Character
+	local root = if character then character.PrimaryPart else nil
+	local human = if character then character:FindFirstChildOfClass("Humanoid") else nil
+	return player.Parent == Players
+		and rooms[room.model] == room
+		and room.model.Parent ~= nil
+		and HouseService.interiorOf(room.owner) == room.model
+		and root ~= nil
+		and human ~= nil
+		and human.Health > 0
+		and inside(room, root.Position)
+		and (root.Position - host.Position).Magnitude <= distance
+end
+
+local function allowed(room: Room, player: Player): boolean
+	local id = HouseService.houseIdOf(room.owner)
+	return id ~= nil and SocialService.canEnter(player, id)
+end
+
+function HouseExtrasService.isHomeBed(player: Player, bed: BasePart): boolean
+	local model = bed.Parent
+	local room = if model and model:IsA("Model") then rooms[model] else nil
+	return room ~= nil
+		and bed.Name == "TempatTidur"
+		and allowed(room, player)
+		and near(room, player, bed, 8)
+end
+
+local function guarded(
+	room: Room,
+	host: BasePart,
+	prompt: ProximityPrompt,
+	handler: (Player) -> (),
+	guests: boolean?
+): (Player) -> ()
 	return function(player: Player)
-		if player ~= room.owner then
-			notify(player, "Hanya pemilik rumah yang bisa memakainya.")
-			return
-		end
 		local now = os.clock()
-		if now - (lastUse[player] or 0) < USE_COOLDOWN then
+		if now - (lastUse[player] or -math.huge) < USE_COOLDOWN then
 			return
 		end
 		lastUse[player] = now
-		handler()
+		if
+			not prompt.Enabled
+			or not near(room, player, host, prompt.MaxActivationDistance + REACH_MARGIN)
+		then
+			return
+		end
+		if player ~= room.owner then
+			if not guests then
+				notify(player, "Hanya pemilik rumah yang bisa memakainya.")
+				return
+			end
+			-- Pemeriksaan pertemanan dapat menunggu. Pastikan ruang dan jarak masih sah.
+			if
+				not allowed(room, player)
+				or not prompt.Enabled
+				or not near(room, player, host, prompt.MaxActivationDistance + REACH_MARGIN)
+			then
+				return
+			end
+		end
+		handler(player)
 	end
 end
 
@@ -115,7 +192,8 @@ local function addPrompt(
 	host: BasePart,
 	action: string,
 	object: string,
-	handler: () -> ()
+	handler: (Player) -> (),
+	guests: boolean?
 ): ProximityPrompt
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = action
@@ -124,7 +202,10 @@ local function addPrompt(
 	prompt.MaxActivationDistance = 7
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = host
-	table.insert(room.connections, prompt.Triggered:Connect(guarded(room, handler)))
+	table.insert(
+		room.connections,
+		prompt.Triggered:Connect(guarded(room, host, prompt, handler, guests))
+	)
 	return prompt
 end
 
@@ -215,27 +296,9 @@ local function applyLock(room: Room)
 end
 
 local function toggleLock(room: Room)
-	local owner = room.owner
-	local mode = owner:GetAttribute(SocialConfig.ATTR_ACCESS)
-	local ok: boolean, message: string
-	if mode == "locked" then
-		ok, message = SocialService.setHouseAccess(
-			owner,
-			previousAccess[owner] or SocialConfig.DEFAULT_ACCESS
-		)
-		if ok then
-			message = "Pintu dibuka kuncinya. Akses rumah kembali seperti semula."
-		end
-	else
-		if type(mode) == "string" then
-			previousAccess[owner] = mode
-		end
-		ok, message = SocialService.setHouseAccess(owner, "locked")
-		if ok then
-			message = "Pintu dikunci. Hanya kamu yang bisa masuk."
-		end
-	end
-	notify(owner, message)
+	local locked = room.owner:GetAttribute(SocialConfig.ATTR_ACCESS) == "locked"
+	local res = HouseService.setLocked(room.owner, not locked)
+	notify(room.owner, res.message)
 	applyLock(room)
 end
 
@@ -293,16 +356,10 @@ local function setDark(room: Room, player: Player, dark: boolean)
 end
 
 local function scanDark(room: Room)
-	local center = room.origin.Position
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		local root = if character then character.PrimaryPart else nil
-		local inside = false
-		if root then
-			local delta = root.Position - center
-			inside = math.abs(delta.Y) < 30 and Vector3.new(delta.X, 0, delta.Z).Magnitude < 40
-		end
-		setDark(room, player, inside and not room.lightsOn)
+		setDark(room, player, root ~= nil and inside(room, root.Position) and not room.lightsOn)
 	end
 end
 
@@ -314,6 +371,7 @@ local function destroyRoom(model: Model)
 		return
 	end
 	rooms[model] = nil
+	room.kitchen = nil
 	for _, connection in room.connections do
 		connection:Disconnect()
 	end
@@ -340,6 +398,202 @@ local FURNITURE_MATERIAL: { [string]: { material: Enum.Material, color: string?,
 		IsiLeaf = { material = Enum.Material.Grass, color = "leaf" },
 		IsiWarm = { material = Enum.Material.SmoothPlastic, color = "warm" },
 	}
+
+-- Hidangan rumah gratis, jadi semangatnya singkat saja
+-- supaya lapak makanan berbayar tetap berarti.
+local HOME_MEAL_BUFF = 45
+local SNACKS = { "susu_kotak", "roti", "es_krim" }
+local DISHES = { "🍚 Nasi Goreng", "🍜 Mi Goreng", "🥣 Sop Ayam", "🍌 Pisang Goreng" }
+
+local function takeSnack(room: Room, host: BasePart, player: Player)
+	local now = os.clock()
+	if now - (lastSnack[player] or -math.huge) < 20 then
+		notify(player, "Tunggu 20 detik sebelum mengambil camilan lagi.")
+		return
+	end
+	lastSnack[player] = now
+	local ok, served = pcall(StoreService.serve, player, SNACKS[math.random(#SNACKS)], false)
+	if ok and served and allowed(room, player) and near(room, player, host, 7) then
+		used:Fire(player, "camilan")
+	end
+end
+
+local function setCook(k: Kitchen, player: Player?)
+	k.cook = player
+	k.steam.Enabled = player ~= nil
+	k.flame.Enabled = player ~= nil
+end
+
+local function showDish(k: Kitchen, visible: boolean)
+	k.eat.Enabled = visible
+	k.label.Visible = visible
+	k.plate.Transparency = if visible then 0 else 1
+	table.clear(k.eaten)
+end
+
+local function updateKitchen(room: Room, k: Kitchen, now: number)
+	if k.eat.Enabled and now >= k.expires then
+		showDish(k, false)
+	end
+	local player = k.cook
+	if not player then
+		return
+	end
+	if not near(room, player, k.stove, 5) then
+		setCook(k, nil)
+		if player.Parent == Players then
+			notify(player, "Masak batal karena kamu menjauh.")
+		end
+	elseif now >= k.ready then
+		-- Cek ulang izin tamu tanpa menyelesaikan masakan dua kali jika pemeriksaan menunggu.
+		k.ready = math.huge
+		local permitted = allowed(room, player)
+		if room.kitchen ~= k or k.cook ~= player or k.ready ~= math.huge then
+			return
+		end
+		setCook(k, nil)
+		if not permitted or not near(room, player, k.stove, 5) then
+			return
+		end
+		k.label.Text = DISHES[math.random(#DISHES)]
+		k.expires = os.clock() + 60
+		showDish(k, true)
+		notify(player, "Hidangan siap di meja makan!")
+		used:Fire(player, "masak")
+	end
+end
+
+local function kitchen(room: Room, stove: HouseFurnish.Block, dining: HouseFurnish.Block)
+	local burner = part(
+		room,
+		"Tungku",
+		Vector3.new(0.6, 0.1, 0.6),
+		CFrame.new(stove.x, stove.h + 0.1, stove.z),
+		Color3.new()
+	)
+	burner.Transparency = 1
+	local steam = Instance.new("ParticleEmitter")
+	steam.Texture = "rbxasset://textures/particles/smoke_main.dds"
+	steam.Lifetime = NumberRange.new(0.7, 1.1)
+	steam.Speed = NumberRange.new(1.4, 2)
+	steam.Rate = 9
+	steam.Size = NumberSequence.new(0.35, 1.1)
+	steam.Transparency = NumberSequence.new(0.55, 1)
+	steam.Enabled = false
+	steam.Parent = burner
+	local flame = Instance.new("Fire")
+	flame.Enabled = false
+	flame.Size = 2
+	flame.Heat = 2
+	flame.Parent = burner
+
+	local plate = part(
+		room,
+		"Hidangan",
+		Vector3.new(0.15, 2, 2),
+		CFrame.new(dining.x, dining.h + 0.12, dining.z) * CFrame.Angles(0, 0, math.pi / 2),
+		Color3.fromRGB(250, 241, 210)
+	)
+	plate.Shape = Enum.PartType.Cylinder
+	local sign = Instance.new("BillboardGui")
+	sign.Size = UDim2.fromOffset(165, 32)
+	sign.StudsOffset = Vector3.new(0, 1.8, 0)
+	sign.MaxDistance = 22
+	sign.Parent = plate
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextStrokeTransparency = 0.25
+	label.Font = Enum.Font.GothamBold
+	label.TextSize = 17
+	label.Parent = sign
+	local eat = addPrompt(room, plate, "Makan", "Meja Makan", function(player)
+		local k = room.kitchen
+		if not k or os.clock() >= k.expires or k.eaten[player] then
+			return
+		end
+		k.eaten[player] = true
+		FoodService.giveBuff(player, HOME_MEAL_BUFF)
+		notify(player, "Enak! Kamu bisa berlari lebih cepat.")
+		used:Fire(player, "makan")
+	end, true)
+	eat.KeyboardKeyCode = Enum.KeyCode.F
+	eat.GamepadKeyCode = Enum.KeyCode.ButtonY
+	eat.MaxActivationDistance = 4
+	local k: Kitchen = {
+		stove = burner,
+		steam = steam,
+		flame = flame,
+		plate = plate,
+		label = label,
+		eat = eat,
+		ready = 0,
+		cooldown = 0,
+		expires = 0,
+		eaten = {},
+	}
+	room.kitchen = k
+	showDish(k, false)
+	local cook = addPrompt(room, burner, "Masak", "Kompor", function(player)
+		local now = os.clock()
+		if k.cook or k.eat.Enabled then
+			notify(player, "Masih ada hidangan di kompor atau meja makan.")
+			return
+		end
+		if now < k.cooldown then
+			notify(player, "Tunggu 30 detik sebelum memasak lagi.")
+			return
+		end
+		k.cooldown = now + 30
+		k.ready = now + 6
+		setCook(k, player)
+		notify(player, "Tetap dekat kompor selama 6 detik, ya!")
+	end, true)
+	cook.MaxActivationDistance = 5
+end
+
+local function television(room: Room, tv: HouseFurnish.Block)
+	-- Sisi depan layar menghadap sofa di arah +X.
+	local screen = part(
+		room,
+		"LayarTV",
+		Vector3.new(tv.hz * 1.68, 2.65, 0.08),
+		CFrame.new(tv.x + tv.hx + 0.05, tv.h - 1.38, tv.z) * CFrame.Angles(0, -math.pi / 2, 0),
+		Color3.fromRGB(18, 23, 32)
+	)
+	icon(screen, "")
+	local light = Instance.new("SurfaceLight")
+	light.Face = Enum.NormalId.Front
+	light.Color = Color3.fromRGB(169, 218, 255)
+	light.Range = 9
+	light.Brightness = 0.65
+	light.Enabled = false
+	light.Parent = screen
+	local channel = addPrompt(room, screen, "Ganti Saluran", "TV", function(player)
+		local start = screen:GetAttribute(HouseExtras.TV_START)
+		if type(start) == "number" then
+			screen:SetAttribute(HouseExtras.TV_START, start - HouseExtras.TV_SECONDS)
+			used:Fire(player, "tv")
+		end
+	end, true)
+	channel.Enabled = false
+	channel.KeyboardKeyCode = Enum.KeyCode.R
+	channel.GamepadKeyCode = Enum.KeyCode.ButtonY
+	channel.UIOffset = Vector2.new(0, 78)
+	local toggle: ProximityPrompt
+	toggle = addPrompt(room, screen, "Nyalakan TV", "TV", function(player)
+		local on = not light.Enabled
+		light.Enabled = on
+		channel.Enabled = on
+		screen:SetAttribute(HouseExtras.TV_START, if on then workspace:GetServerTimeNow() else nil)
+		toggle.ActionText = if on then "Matikan TV" else "Nyalakan TV"
+		if on then
+			used:Fire(player, "tv")
+		end
+	end, true)
+	screen:AddTag(HouseExtras.TV_TAG)
+end
 
 -- Perabot mesh dari Blender (kamar tidur, ruang tamu, dapur, ruang makan, kamar mandi), sekat kamar mandi,
 -- ubin, dan tabrakan tak terlihat. Tata Rumah menghormati blokirnya lewat HouseDecor.fits (HouseFurnish.blocks).
@@ -384,7 +638,9 @@ local function furnish(room: Room)
 		warn(`[HouseExtras] templat perabot {template} tidak ditemukan`)
 	end
 	-- tabrakan tak terlihat untuk perabot lantai (sekat punya Part sendiri)
+	local blocks: { [string]: HouseFurnish.Block } = {}
 	for _, block in HouseFurnish.blocks(template) do
+		blocks[block.id] = block
 		if block.low == nil and string.sub(block.id, 1, 5) ~= "sekat" then
 			local solid = Instance.new("Part")
 			solid.Name = "Tabrak_" .. block.id
@@ -397,6 +653,23 @@ local function furnish(room: Room)
 			solid.CFrame = room.origin * CFrame.new(block.x, block.h / 2, block.z)
 			solid.Parent = folder
 		end
+	end
+	if ref and ref:IsA("BasePart") then
+		local fridge = blocks.kulkas
+		local handle = part(
+			room,
+			"GagangKulkas",
+			Vector3.new(0.08, 0.6, 0.15),
+			CFrame.new(fridge.x - fridge.hx, fridge.h / 2, fridge.z),
+			Color3.new()
+		)
+		handle.Transparency = 1
+		local snack = addPrompt(room, handle, "Ambil Camilan", "Kulkas", function(player)
+			takeSnack(room, handle, player)
+		end, true)
+		snack.MaxActivationDistance = 4
+		kitchen(room, blocks.kompor, blocks.mejaMakan)
+		television(room, blocks.tv)
 	end
 	for _, partition in HouseFurnish.PARTITIONS do
 		local p = Instance.new("Part")
@@ -575,19 +848,43 @@ function HouseExtrasService.start()
 		build(owner, model, origin)
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
-		previousAccess[player] = nil
+		for _, room in rooms do
+			room.dark[player] = nil
+			local k = room.kitchen
+			if k then
+				k.eaten[player] = nil
+				if k.cook == player then
+					setCook(k, nil)
+				end
+			end
+		end
+		lastSnack[player] = nil
 		lastUse[player] = nil
 	end)
 	-- layar gelap hanya dihitung ulang beberapa kali per detik
 	local elapsed = 0
+	local nextScan = 0
 	RunService.Heartbeat:Connect(function(dt: number)
 		elapsed += dt
-		if elapsed < 0.5 then
+		if elapsed < 0.1 then
 			return
 		end
 		elapsed = 0
+		local now = os.clock()
+		local scan = now >= nextScan
+		if scan then
+			nextScan = now + 0.5
+		end
 		for _, room in rooms do
-			if not room.lightsOn or next(room.dark) ~= nil then
+			local k = room.kitchen
+			if k and (k.cook or k.eat.Enabled) then
+				updateKitchen(room, k, now)
+			end
+			if
+				scan
+				and rooms[room.model] == room
+				and (not room.lightsOn or next(room.dark) ~= nil)
+			then
 				scanDark(room)
 			end
 		end

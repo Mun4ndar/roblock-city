@@ -10,6 +10,10 @@ local rgb = Color3.fromRGB
 export type WallChoice = { name: string, color: Color3 }
 export type FloorChoice = { name: string, color: Color3, material: Enum.Material }
 
+HouseExtras.TV_TAG = "LayarRumah"
+HouseExtras.TV_START = "MulaiTV"
+HouseExtras.TV_SECONDS = 6
+
 HouseExtras.ATTR_DARK = "RumahGelap" -- atribut Player: true saat berada di rumah yang lampunya mati
 
 HouseExtras.FLOOR_PART = "ruang1"

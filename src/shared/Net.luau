@@ -36,8 +36,11 @@ Net.Names = table.freeze({
 	HouseItem = "HouseItem", -- RemoteFunction: (yardSlot: number, itemId: string, "" = kosongkan) -> HouseResult
 	HouseDecor = "HouseDecor", -- RemoteFunction: (action: "buy"|"sell"|"place"|"move"|"remove", ...) -> HouseResult (tata isi rumah)
 	HouseGoHome = "HouseGoHome", -- RemoteFunction: () -> HouseResult (pulang ke depan rumah)
+	HouseDesign = "HouseDesign", -- RemoteFunction: (designId: string) -> HouseResult
 	HouseUpgrade = "HouseUpgrade", -- RemoteFunction: () -> HouseResult (beli tingkat upgrade berikutnya)
-	HouseLock = "HouseLock", -- RemoteFunction: (locked: boolean?) -> HouseResult (kunci/buka rumah)
+	HouseBellCheck = "HouseBellCheck", -- RemoteFunction: (pintu) -> perlu bel?
+	HouseBell = "HouseBell", -- RemoteEvent: kartu (nomor, nama), jawaban (nomor, izinkan)
+	HouseLock = "HouseLock", -- RemoteFunction: (locked: boolean) -> HouseResult (kunci/buka rumah)
 	MissionClaim = "MissionClaim", -- RemoteFunction: (missionId: string) -> { ok, message }
 	FarmBuySeed = "FarmBuySeed", -- RemoteFunction: (cropId: string) -> { ok, message } (beli 1 bibit)
 	FarmPlant = "FarmPlant", -- RemoteFunction: (plotIndex: number, cropId: string) -> { ok, message }

@@ -101,10 +101,11 @@ export type DecorData = {
 }
 
 export type HouseData = {
+	design: string?, -- nil mengikuti desain bawaan alamat
 	id: number, -- nomor rumah di peta, 0 = belum punya
 	tier: string,
 	boughtAt: number,
-	locked: boolean, -- true = hanya pemilik yang bisa masuk
+	locked: boolean, -- kunci dasar, kecuali izin bel dan pesta aktif
 	level: number?, -- tingkat upgrade halaman belakang (HouseConfig.UPGRADES), nil/0 = belum
 	paint: { [string]: number }, -- bagian (wall/roof/door) -> indeks warna, 0/nil = asli
 	items: { [string]: string }, -- nomor slot halaman (teks) -> id hiasan

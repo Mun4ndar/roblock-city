@@ -394,6 +394,7 @@ local function handle(player: Player, action: any, ...: any): Types.HouseResult
 	if last and now - last < CALL_COOLDOWN then
 		return result(false, "Pelan-pelan ya.")
 	end
+	lastCall[player] = now
 	local handler = if type(action) == "string" then actions[action] else nil
 	local d = ensure(player)
 	if handler == nil or d == nil then
@@ -402,7 +403,6 @@ local function handle(player: Player, action: any, ...: any): Types.HouseResult
 	if not inside(player) then
 		return result(false, "Masuk ke dalam rumahmu dulu untuk menata.")
 	end
-	lastCall[player] = now
 	local ok, value = pcall(handler, player, d, ...)
 	if not ok then
 		warn(`[HouseDecor] {tostring(action)} error: {tostring(value)}`)

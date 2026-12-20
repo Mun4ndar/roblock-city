@@ -17,6 +17,8 @@ local Net = require(Shared:WaitForChild("Net"))
 local Types = require(Shared:WaitForChild("Types"))
 local Format = require(Shared:WaitForChild("Format"))
 local HouseConfig = require(Shared:WaitForChild("HouseConfig"))
+local HouseFurnish = require(Shared:WaitForChild("HouseFurnish"))
+local SocialConfig = require(Shared:WaitForChild("SocialConfig"))
 local DayNightConfig = require(Shared:WaitForChild("DayNightConfig"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
@@ -34,6 +36,7 @@ type House = {
 	tier: string,
 	owner: Player?,
 	locked: boolean,
+	guests: { [number]: boolean },
 	groups: { [string]: { BasePart } }, -- bagian cat -> part
 	original: { [BasePart]: Color3 },
 	items: { [number]: Model },
@@ -49,8 +52,11 @@ type House = {
 		hidden: { { part: BasePart, transparency: number, collide: boolean } },
 	}?,
 	level: number, -- tingkat upgrade yang sedang terpasang
-	-- Lantai Dua: kulit rumah lama disimpan, diganti versi dua lantai (dikembalikan saat lepas)
-	story: { hidden: { { part: BasePart, parent: Instance } }, added: { BasePart } }?,
+	defaultDesign: string?,
+	defaultShell: { BasePart },
+	shell: { BasePart },
+	retiring: { BasePart }?,
+	skin: string?,
 	upper: Model?, -- kamar atas (di atas ruang dalam), dimasuki lewat pintu tangga
 }
 
@@ -64,6 +70,7 @@ local DOOR_FRONT = CFrame.new(-3, 4, -13) * CFrame.Angles(0, math.pi, 0)
 local houses: { [number]: House } = {}
 local byPlayer: { [Player]: House } = {}
 local lastCall: { [Player]: number } = {}
+local lastDesign: { [Player]: number } = {}
 local lastHome: { [Player]: number } = {}
 local itemFolder: Folder
 local storedFolder: Folder -- tempat sementara hiasan peta yang tertutup halaman belakang
@@ -74,6 +81,17 @@ local sceneryCache: { { inst: Instance, pos: Vector3 } }? = nil
 -- HouseDecorService memasang perabot pemilik ke dalamnya.
 local interiorBuilt = Instance.new("BindableEvent")
 HouseService.InteriorBuilt = interiorBuilt.Event
+
+local designChanged = Instance.new("BindableEvent")
+HouseService.DesignChanged = designChanged.Event -- (pemilik, id desain)
+
+local guestsCleared = Instance.new("BindableEvent")
+HouseService.GuestsCleared = guestsCleared.Event
+
+local function clearGuests(player: Player, house: House)
+	house.guests = {}
+	guestsCleared:Fire(player)
+end
 
 -- Ruang dalam hanya kulit (lantai, dinding, plafon, lampu, jendela); perabot ditata pemain (HouseDecor).
 local shellSpecs: { HouseConfig.PartSpec } =
@@ -114,6 +132,9 @@ local function sanitize(data: Types.PlayerData): HouseData
 		data.house = emptyHouse()
 		return data.house
 	end
+	if type(hd.design) ~= "string" or not HouseConfig.design(hd.design) then
+		hd.design = nil
+	end
 	if type(hd.paint) ~= "table" then
 		hd.paint = {}
 	end
@@ -139,9 +160,11 @@ local function publish(player: Player)
 	local pos = if house then (house.base * DOOR_FRONT).Position else Vector3.zero
 	local view: HouseConfig.HouseView = {
 		id = hd.id,
+		design = if house then house.model:GetAttribute("Templat") else nil,
+		hasGarage = house ~= nil and house.model:FindFirstChild("Garage") ~= nil,
 		live = if house then house.id else 0,
 		tier = hd.tier,
-		locked = hd.locked == true,
+		locked = if house then house.locked else hd.locked == true,
 		paint = hd.paint,
 		items = hd.items,
 		pos = { math.round(pos.X), math.round(pos.Y), math.round(pos.Z) },
@@ -216,6 +239,12 @@ for _, upgrade in HouseConfig.UPGRADES do
 end
 local STORY_PAINT =
 	{ ShellWall = "wall", ShellBrick = "wall", ShellRoof = "roof", ShellDoor = "door" }
+local SHELL_MATERIAL: { [string]: Enum.Material } = {
+	ShellStone = Enum.Material.Concrete,
+	ShellBrick = Enum.Material.Brick,
+	ShellWood = Enum.Material.WoodPlanks,
+	ShellLeaf = Enum.Material.Grass,
+}
 local SHELL_TRIM = Color3.fromRGB(246, 246, 242)
 
 -- Pintu tangga (dinding selatan, menghadap ke dalam) dengan papan penunjuk di atasnya.
@@ -258,7 +287,35 @@ local function upperOrigin(house: House): CFrame
 	return CFrame.new(position.X, HouseConfig.INTERIOR_HEIGHT + HouseConfig.UPPER_LIFT, position.Z)
 end
 
-local function clearUpper(house: House)
+-- Pemindahan harus selesai sebelum lantai dilepas, termasuk saat jeda portal masih aktif.
+local function moveOccupants(center: Vector3, radius: number, destination: CFrame)
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local root = if character then character.PrimaryPart else nil
+		if character and root and (root.Position - center).Magnitude < radius then
+			if player:GetAttribute("HotelTidur") then
+				HotelService.wake(player, true)
+			end
+			local human = character:FindFirstChildOfClass("Humanoid")
+			if human and human.SeatPart then
+				local weld = human.SeatPart:FindFirstChild("SeatWeld")
+				if
+					weld
+					and weld:IsA("Weld")
+					and weld.Part1
+					and weld.Part1:IsDescendantOf(character)
+				then
+					weld:Destroy()
+				end
+				human.Sit = false
+			end
+			character:PivotTo(destination)
+			root.AssemblyLinearVelocity = Vector3.zero
+		end
+	end
+end
+
+local function clearUpper(house: House, leaving: boolean?)
 	local interior = house.interior
 	local up = if interior then interior:FindFirstChild("TanggaNaik") else nil
 	if up and up:IsA("BasePart") then
@@ -278,21 +335,11 @@ local function clearUpper(house: House)
 	if down and down:IsA("BasePart") then
 		PortalService.removePortal(down)
 	end
-	-- yang masih di atas diturunkan ke ruang bawah (atau ke depan rumah kalau ruang bawah tidak ada)
 	local center = upperOrigin(house).Position
-	local below = if interior
+	local destination = if interior and not leaving
 		then CFrame.new(center - Vector3.new(0, HouseConfig.UPPER_LIFT - 3, -4))
 		else house.base * DOOR_FRONT
-	for _, player in Players:GetPlayers() do
-		local character = player.Character
-		local root = if character then character.PrimaryPart else nil
-		if character and root and (root.Position - center).Magnitude < 30 then
-			if player:GetAttribute("HotelTidur") then
-				HotelService.wake(player, true)
-			end
-			character:PivotTo(below)
-		end
-	end
+	moveOccupants(center, 30, destination)
 	upper:Destroy()
 end
 
@@ -327,55 +374,79 @@ local function buildUpper(house: House)
 	)
 end
 
--- Kulit rumah satu lantai diganti versi dua lantainya (HouseConfig.STORY_VARIANT); on = false mengembalikan.
-local function applyStory(house: House, on: boolean)
-	local swap = house.story
-	if swap then
-		house.story = nil
-		for _, part in swap.added do
-			for _, parts in house.groups do
-				local index = table.find(parts, part)
+-- Simpan kulit bawaan alamat. Klon dari pergantian sebelumnya boleh dibuang setelah masa tunggu.
+local function retire(house: House, parts: { BasePart })
+	for _, part in parts do
+		part:RemoveTag(HouseConfig.STORY_OLD_TAG)
+		part:RemoveTag(HouseConfig.STORY_NEW_TAG)
+		if parts == house.defaultShell then
+			part.Parent = storedFolder
+		else
+			local slot = STORY_PAINT[part.Name]
+			if slot then
+				local group = house.groups[slot]
+				local index = table.find(group, part)
 				if index then
-					table.remove(parts, index)
+					table.remove(group, index)
 				end
 			end
 			house.original[part] = nil
 			part:Destroy()
 		end
-		for _, entry in swap.hidden do
-			entry.part:RemoveTag(HouseConfig.STORY_OLD_TAG)
-			entry.part.Parent = entry.parent
-		end
 	end
-	if not on then
-		return
-	end
-	local templateName = house.model:GetAttribute("Templat")
-	local variantName = if type(templateName) == "string"
-		then HouseConfig.STORY_VARIANT[templateName]
-		else nil
+end
+
+local function compatible(house: House, id: string): boolean
+	local design = HouseConfig.design(id)
 	local folder = ServerStorage:FindFirstChild("AsetRumah")
-	local variant = if variantName and folder then folder:FindFirstChild(variantName) else nil
-	local ref = if variant then variant:FindFirstChild("ShellRef") else nil
-	if variant == nil or ref == nil or not ref:IsA("BasePart") then
-		return
-	end
-	-- kulit lama (bukan garasi) disimpan; tampilannya (cat, bahan, tag lampu malam) ditiru bagian baru
-	local looks: { [string]: BasePart } = {}
-	local hidden: { { part: BasePart, parent: Instance } } = {}
-	for _, child in house.model:GetChildren() do
-		if
-			child:IsA("BasePart")
-			and child:GetAttribute("HouseShell")
-			and child.Name ~= "ShellGarage"
-			and child.Name ~= "ShellGarageDoor"
-		then
-			looks[child.Name] = looks[child.Name] or child
-			table.insert(hidden, { part = child, parent = house.model })
+	local template = if folder then folder:FindFirstChild(id) else nil
+	return template ~= nil
+		and (
+			not house.model:FindFirstChild("Garage")
+			or not ((design and design.noGarage) or template:GetAttribute("NoGarage"))
+		)
+end
+
+-- Templat tetap id dasar untuk HouseFurnish dan HouseThemes. skin mencatat varian luar.
+local function applyStory(house: House, design: string?, on: boolean): boolean
+	if not house.owner then
+		if house.retiring then
+			retire(house, house.retiring)
 		end
+		house.retiring = nil
+		if house.shell ~= house.defaultShell then
+			retire(house, house.shell)
+		end
+		for _, part in house.defaultShell do
+			part:RemoveTag(HouseConfig.STORY_NEW_TAG)
+			part.Parent = house.model
+		end
+		house.shell = house.defaultShell
+		house.skin = house.defaultDesign
+		house.model:SetAttribute("Templat", house.defaultDesign)
+		return true
 	end
-	if #hidden == 0 then
-		return
+	if not design then
+		return false
+	end
+	local variantName = if on then HouseConfig.STORY_VARIANT[design] or design else design
+	if house.skin == variantName then
+		return true
+	end
+	local old = house.shell
+	if house.retiring or #old == 0 then
+		return false
+	end
+	local folder = ServerStorage:FindFirstChild("AsetRumah")
+	local template = if folder then folder:FindFirstChild(design) else nil
+	local variant = if folder then folder:FindFirstChild(variantName) else nil
+	local ref = if variant then variant:FindFirstChild("ShellRef") else nil
+	if not template or not variant or not ref or not ref:IsA("BasePart") then
+		return false
+	end
+	local looks: { [string]: BasePart } = {}
+	for _, part in house.defaultShell do
+		looks[part.Name] = part
 	end
 	local origin = ref.CFrame * CFrame.new(0, -ref.Size.Y / 2, 0)
 	local added: { BasePart } = {}
@@ -390,7 +461,7 @@ local function applyStory(house: House, on: boolean)
 			clone.DoubleSided = true -- jangan sampai ada dinding tembus pandang
 			local look = looks[piece.Name]
 			if look then
-				clone.Color = look.Color
+				clone.Color = house.original[look] or look.Color
 				clone.Material = look.Material
 				clone.MaterialVariant = look.MaterialVariant
 				clone.Reflectance = look.Reflectance
@@ -400,48 +471,67 @@ local function applyStory(house: House, on: boolean)
 				end
 			else
 				clone.Color = SHELL_TRIM
-				clone.Material = Enum.Material.SmoothPlastic
+				clone.Material = SHELL_MATERIAL[piece.Name] or Enum.Material.SmoothPlastic
 				clone.CastShadow = false
+				if piece.Name == "ShellGlass" then
+					clone.Color = Color3.fromRGB(150, 205, 235)
+					clone.Reflectance = 0.28
+					clone:AddTag("NightWindow")
+				end
 			end
 			clone:SetAttribute("HouseShell", true)
-			clone:SetAttribute("LantaiDua", true)
-			local slot = STORY_PAINT[piece.Name]
-			local group = if slot then house.groups[slot] else nil
-			if group then
-				table.insert(group, clone)
-				house.original[clone] = if look
-					then house.original[look] or look.Color
-					else clone.Color
+			clone:SetAttribute("LantaiDua", variantName ~= design)
+
+			local color = template:GetAttribute(piece.Name:sub(6) .. "Color")
+			if typeof(color) == "Color3" then
+				clone.Color = color
+			end
+			local material = template:GetAttribute(piece.Name:sub(6) .. "Material")
+			if type(material) == "string" then
+				pcall(function()
+					clone.Material = (Enum.Material :: any)[material]
+				end)
 			end
 			table.insert(added, clone)
 		end
 	end
-	-- kulit lama tetap berdiri sampai kulit baru selesai dimuat di client (HouseSwapController menukarnya)
-	for _, entry in hidden do
-		entry.part:AddTag(HouseConfig.STORY_OLD_TAG)
+	if #added == 0 then
+		return false
+	end
+	for _, clone in added do
+		local slot = STORY_PAINT[clone.Name]
+		if slot then
+			table.insert(house.groups[slot], clone)
+			house.original[clone] = clone.Color
+		end
+	end
+	house.shell = added
+	house.retiring = old
+	house.skin = variantName
+	house.model:SetAttribute("Templat", design)
+	for _, part in old do
+		part:AddTag(HouseConfig.STORY_OLD_TAG)
 	end
 	for _, clone in added do
 		clone:AddTag(HouseConfig.STORY_NEW_TAG)
 		clone.Parent = house.model
 	end
-	local story = { hidden = hidden, added = added }
-	house.story = story
 	task.delay(HouseConfig.STORY_HOLD, function()
-		if house.story ~= story then
-			return -- sudah dikembalikan atau dipasang ulang
+		if house.shell ~= added then
+			return
 		end
-		for _, entry in hidden do
-			entry.part.Parent = storedFolder
-		end
+		retire(house, old)
+		house.retiring = nil
 		for _, clone in added do
 			clone:RemoveTag(HouseConfig.STORY_NEW_TAG)
 		end
 	end)
+	return true
 end
 
 -- Isi rumah: ruang berperabot tepat di atas rumah (jauh di langit), dimasuki lewat pintu (PortalService).
 local function clearInterior(house: House)
-	clearUpper(house)
+	clearUpper(house, true)
 	local door = house.model:FindFirstChild("Door")
 	if door and door:IsA("BasePart") then
 		PortalService.removePortal(door)
@@ -449,17 +539,12 @@ local function clearInterior(house: House)
 	local interior = house.interior
 	if interior then
 		-- Siapa pun yang masih di dalam dikembalikan ke depan rumah supaya tidak jatuh.
-		local center = interior:GetPivot().Position
-		for _, player in Players:GetPlayers() do
-			local character = player.Character
-			local root = if character then character.PrimaryPart else nil
-			if character and root and (root.Position - center).Magnitude < 40 then
-				if player:GetAttribute("HotelTidur") then
-					HotelService.wake(player, true)
-				end
-				character:PivotTo(house.base * DOOR_FRONT)
-			end
-		end
+		local pos = house.base.Position
+		moveOccupants(
+			Vector3.new(pos.X, HouseConfig.INTERIOR_HEIGHT, pos.Z),
+			25,
+			house.base * DOOR_FRONT
+		)
 		interior:Destroy()
 		house.interior = nil
 	end
@@ -755,7 +840,15 @@ local function applyUpgrade(house: House, hd: HouseData?)
 	restoreTerrain(house)
 	local level = if hd then hd.level or 0 else 0
 	house.level = level
-	applyStory(house, level >= STORY_LEVEL)
+	local design = if hd then hd.design else nil
+	if
+		not design
+		or not compatible(house, design)
+		or not applyStory(house, design, level >= STORY_LEVEL)
+	then
+		applyStory(house, house.defaultDesign, level >= STORY_LEVEL)
+	end
+	applyPaint(house, hd)
 	buildUpper(house)
 	if level <= 0 then
 		restoreScenery(house)
@@ -821,23 +914,53 @@ local function setSign(house: House, owner: Player?)
 	house.sign = gui
 end
 
-local function claim(player: Player, house: House, hd: HouseData)
-	house.owner = player
-	house.locked = hd.locked == true
-	byPlayer[player] = house
-	house.model:SetAttribute(HouseConfig.ATTR_OWNER_ID, player.UserId)
-	house.model:SetAttribute(HouseConfig.ATTR_OWNER_NAME, player.DisplayName)
+-- house.locked di model adalah status efektif. Data menyimpan pilihan setelah pesta.
+function HouseService.refreshAccess(player: Player)
+	local data: any = DataService.getData(player)
+	if not data then
+		return
+	end
+	local s = data.social
+	local mode = if type(s) == "table" then s.access else nil
+	if not SocialConfig.validAccess(mode) then
+		mode = SocialConfig.DEFAULT_ACCESS
+	end
+	local house = byPlayer[player]
+	local untilTime = player:GetAttribute(SocialConfig.ATTR_PARTY)
+	if type(untilTime) == "number" and untilTime > os.time() then
+		mode = "open"
+	elseif data.house.locked then
+		mode = "locked"
+	end
+	player:SetAttribute(SocialConfig.ATTR_ACCESS, mode)
+	if not house then
+		return
+	end
+	house.locked = mode == "locked"
 	house.model:SetAttribute("HouseLocked", house.locked)
 	local door = house.model:FindFirstChild("Door")
 	if door and door:IsA("BasePart") then
 		door:SetAttribute("PortalOwnerId", player.UserId)
 		door:SetAttribute("PortalLocked", house.locked)
 	end
-	applyPaint(house, hd)
+	setSign(house, player)
+	publish(player)
+end
+
+local function claim(player: Player, house: House, hd: HouseData)
+	house.owner = player
+	byPlayer[player] = house
+	house.model:SetAttribute(HouseConfig.ATTR_OWNER_ID, player.UserId)
+	house.model:SetAttribute(HouseConfig.ATTR_OWNER_NAME, player.DisplayName)
+	local data: any = DataService.getData(player)
+	if data and type(data.social) == "table" and data.social.access == "locked" then
+		hd.locked = true
+		data.social.access = SocialConfig.DEFAULT_ACCESS
+	end
 	applyItems(house, hd)
 	applyUpgrade(house, hd)
+	HouseService.refreshAccess(player)
 	buildInterior(house)
-	setSign(house, player)
 end
 
 local function release(player: Player)
@@ -847,6 +970,7 @@ local function release(player: Player)
 	end
 	byPlayer[player] = nil
 	house.owner = nil
+	clearGuests(player, house)
 	house.locked = false
 	house.model:SetAttribute(HouseConfig.ATTR_OWNER_ID, 0)
 	house.model:SetAttribute(HouseConfig.ATTR_OWNER_NAME, "")
@@ -856,7 +980,6 @@ local function release(player: Player)
 		door:SetAttribute("PortalOwnerId", 0)
 		door:SetAttribute("PortalLocked", false)
 	end
-	applyPaint(house, nil)
 	applyItems(house, nil)
 	applyUpgrade(house, nil)
 	clearInterior(house)
@@ -911,7 +1034,11 @@ local function grantStarter(player: Player, data: Types.PlayerData)
 	end)
 end
 
-local function onProfileLoaded(player: Player, data: Types.PlayerData)
+local function onProfileLoaded(player: Player)
+	local data = DataService.getData(player)
+	if not data then
+		return
+	end
 	local hd = sanitize(data)
 	if hd.id ~= 0 then
 		local house = houses[hd.id]
@@ -929,12 +1056,11 @@ local function onProfileLoaded(player: Player, data: Types.PlayerData)
 			end
 		end
 	end
-	-- ProfileLoaded lewat BindableEvent: `data` hanya salinan, hadiah harus ditulis ke data asli.
-	local live = DataService.getData(player)
-	if live then
-		grantStarter(player, live)
+	grantStarter(player, data)
+	if not byPlayer[player] then
+		HouseService.refreshAccess(player)
+		publish(player)
 	end
-	publish(player)
 end
 
 -- ---------------------------------------------------------------- remote handler
@@ -972,7 +1098,6 @@ local function buy(player: Player, houseId: any): HouseResult
 	hd.boughtAt = os.time()
 	data.house = hd
 	claim(player, house, hd)
-	publish(player)
 	return result(true, "Selamat! " .. HouseConfig.address(house.id) .. " sekarang milikmu.")
 end
 
@@ -985,6 +1110,7 @@ local function sell(player: Player): HouseResult
 		+ HouseConfig.upgradeRefund(data.house.level or 0)
 	release(player)
 	data.house = emptyHouse()
+	HouseService.refreshAccess(player)
 	if refund > 0 then
 		EconomyService.addMoney(player, refund, "house:sell")
 	end
@@ -1079,6 +1205,53 @@ local function goHome(player: Player): HouseResult
 	return result(true, "Selamat datang di rumah!")
 end
 
+local function changeDesign(player: Player, id: any): HouseResult
+	local data = DataService.getData(player)
+	local house = byPlayer[player]
+	if not data or data.house.id == 0 or not house or house.owner ~= player then
+		return result(false, "Kamu belum punya rumah.")
+	end
+	if type(id) ~= "string" or not HouseConfig.design(id) then
+		return result(false, "Desain tidak dikenal.")
+	end
+	if house.model:GetAttribute("Templat") == id then
+		return result(false, "Desain ini sudah terpasang.")
+	end
+	if house.retiring then
+		return result(false, "Tunggu sampai rumah selesai berganti bentuk.")
+	end
+	local untilTime = player:GetAttribute(SocialConfig.ATTR_PARTY)
+	if type(untilTime) == "number" and untilTime > os.time() then
+		return result(false, "Tunggu sampai pesta selesai.")
+	end
+	local now = os.clock()
+	local last = lastDesign[player]
+	if last and now - last < HouseConfig.DESIGN_COOLDOWN then
+		return result(false, "Tunggu 60 detik setelah ganti desain.")
+	end
+	local folder = ServerStorage:FindFirstChild("AsetRumah")
+	if
+		not folder
+		or not folder:FindFirstChild(id)
+		or not folder:FindFirstChild(HouseFurnish.modelName(id))
+	then
+		return result(false, "Desain ini belum tersedia.")
+	end
+	if not compatible(house, id) then
+		return result(false, "Tidak muat di rumah bergarasi.")
+	end
+	if not applyStory(house, id, house.level >= STORY_LEVEL) then
+		return result(false, "Desain ini belum tersedia.")
+	end
+	lastDesign[player] = now
+	data.house.design = id
+	applyPaint(house, data.house)
+	buildInterior(house)
+	publish(player)
+	designChanged:Fire(player, id)
+	return result(true, "Desain rumahmu sudah diganti!")
+end
+
 -- Beli tingkat upgrade berikutnya (berurutan: taman dulu, lalu kolam, lalu gazebo).
 local function buyUpgrade(player: Player): HouseResult
 	local data = DataService.getData(player)
@@ -1090,6 +1263,9 @@ local function buyUpgrade(player: Player): HouseResult
 	local nextUpgrade = HouseConfig.upgrade((hd.level or 0) + 1)
 	if nextUpgrade == nil then
 		return result(false, "Rumahmu sudah di tingkat tertinggi.")
+	end
+	if nextUpgrade.story and house.retiring then
+		return result(false, "Tunggu sampai rumah selesai berganti bentuk.")
 	end
 	if
 		not EconomyService.trySpend(player, nextUpgrade.price, "house:upgrade:" .. nextUpgrade.id)
@@ -1108,29 +1284,36 @@ local function buyUpgrade(player: Player): HouseResult
 	)
 end
 
-local function setLocked(player: Player, locked: any): HouseResult
+function HouseService.setLocked(player: Player, locked: any): HouseResult
+	if type(locked) ~= "boolean" then
+		return result(false, "Pilihan tidak dikenal.")
+	end
 	local data = DataService.getData(player)
 	local house = byPlayer[player]
-	if data == nil or data.house.id == 0 or house == nil then
+	if not data or not house then
 		return result(false, "Kamu belum punya rumah.")
 	end
-	local nextLocked = if type(locked) == "boolean" then locked else not (data.house.locked == true)
-	data.house.locked = nextLocked
-	house.locked = nextLocked
-	house.model:SetAttribute("HouseLocked", nextLocked)
-	local door = house.model:FindFirstChild("Door")
-	if door and door:IsA("BasePart") then
-		door:SetAttribute("PortalOwnerId", player.UserId)
-		door:SetAttribute("PortalLocked", nextLocked)
+	local untilTime = player:GetAttribute(SocialConfig.ATTR_PARTY)
+	if locked and type(untilTime) == "number" and untilTime > os.time() then
+		return result(false, "Rumah tetap terbuka selama pesta.")
 	end
-	setSign(house, player)
-	publish(player)
+	data.house.locked = locked
+	if locked then
+		clearGuests(player, house)
+	end
+	HouseService.refreshAccess(player)
 	return result(
 		true,
-		if nextLocked
+		if locked
 			then "Rumah dikunci. Hanya kamu yang bisa masuk."
-			else "Rumah dibuka. Teman bisa masuk lagi."
+			else "Pintu dibuka kuncinya. Akses rumah kembali seperti semula."
 	)
+end
+
+-- Izin hanya berlaku untuk satu masa kepemilikan, sampai dikunci lagi.
+function HouseService.guestsOf(owner: Player): { [number]: boolean }?
+	local house = byPlayer[owner]
+	return if house then house.guests else nil
 end
 
 -- ---------------------------------------------------------------- API server
@@ -1139,7 +1322,12 @@ end
 function HouseService.debugSetLevel(player: Player, level: number): boolean
 	local data = DataService.getData(player)
 	local house = byPlayer[player]
-	if data == nil or house == nil or not isInteger(level, 0, #HouseConfig.UPGRADES) then
+	if
+		data == nil
+		or house == nil
+		or house.retiring
+		or not isInteger(level, 0, #HouseConfig.UPGRADES)
+	then
 		return false
 	end
 	data.house.level = level
@@ -1202,6 +1390,7 @@ local function registerHouse(model: Model)
 		tier = HouseConfig.tierFor(stories, garage ~= nil),
 		owner = nil,
 		locked = false,
+		guests = {},
 		groups = { wall = {}, roof = {}, door = {} },
 		original = {},
 		items = {},
@@ -1211,7 +1400,11 @@ local function registerHouse(model: Model)
 		hidden = {},
 		terrain = nil,
 		level = 0,
-		story = nil,
+		defaultDesign = model:GetAttribute("Templat"),
+		defaultShell = {},
+		shell = {},
+		skin = model:GetAttribute("Templat"),
+		retiring = nil,
 		upper = nil,
 	}
 	-- Shell* = part rumah modern dari map/StyleHouses.luau (part lama tetap ada tapi disembunyikan).
@@ -1228,12 +1421,21 @@ local function registerHouse(model: Model)
 		ShellDoor = "door",
 	}
 	for _, child in model:GetChildren() do
+		if
+			child:IsA("BasePart")
+			and child:GetAttribute("HouseShell")
+			and child.Name ~= "ShellGarage"
+			and child.Name ~= "ShellGarageDoor"
+		then
+			table.insert(house.defaultShell, child)
+		end
 		local slot = slotByName[child.Name]
 		if slot and child:IsA("BasePart") then
 			table.insert(house.groups[slot], child)
 			house.original[child] = child.Color
 		end
 	end
+	house.shell = house.defaultShell
 	houses[id] = house
 
 	model:SetAttribute(HouseConfig.ATTR_ID, id)
@@ -1298,7 +1500,8 @@ function HouseService.init()
 	bind(Net.Names.HousePaint, paint)
 	bind(Net.Names.HouseItem, setItem)
 	bind(Net.Names.HouseGoHome, goHome)
-	bind(Net.Names.HouseLock, setLocked)
+	bind(Net.Names.HouseLock, HouseService.setLocked)
+	bind(Net.Names.HouseDesign, changeDesign)
 	bind(Net.Names.HouseUpgrade, buyUpgrade)
 end
 
@@ -1311,12 +1514,13 @@ function HouseService.start()
 			and byPlayer[player] == nil
 			and player:GetAttribute(HouseConfig.ATTR_PLAYER) == nil
 		then
-			onProfileLoaded(player, data)
+			onProfileLoaded(player)
 		end
 	end
 	Players.PlayerRemoving:Connect(function(player: Player)
 		release(player)
 		lastCall[player] = nil
+		lastDesign[player] = nil
 		lastHome[player] = nil
 	end)
 end
