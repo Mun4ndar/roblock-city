@@ -36,6 +36,7 @@ Net.Names = table.freeze({
 	HouseItem = "HouseItem", -- RemoteFunction: (yardSlot: number, itemId: string, "" = kosongkan) -> HouseResult
 	HouseDecor = "HouseDecor", -- RemoteFunction: (action: "buy"|"sell"|"place"|"move"|"remove", ...) -> HouseResult (tata isi rumah)
 	HouseGoHome = "HouseGoHome", -- RemoteFunction: () -> HouseResult (pulang ke depan rumah)
+	HouseDesign = "HouseDesign", -- RemoteFunction: (designId: string) -> HouseResult
 	HouseUpgrade = "HouseUpgrade", -- RemoteFunction: () -> HouseResult (beli tingkat upgrade berikutnya)
 	HouseBellCheck = "HouseBellCheck", -- RemoteFunction: (pintu) -> perlu bel?
 	HouseBell = "HouseBell", -- RemoteEvent: kartu (nomor, nama), jawaban (nomor, izinkan)

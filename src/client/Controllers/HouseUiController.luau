@@ -57,6 +57,7 @@ local scale: UIScale
 
 local busy = false
 local viewing: Model? = nil -- rumah yang sedang dilihat lewat pintunya
+local showingDesigns = false
 local selectedSlot = 1
 local confirmUntil = 0 -- konfirmasi beli/jual (klik dua kali)
 local upgradeConfirmUntil = 0 -- konfirmasi upgrade rumah (klik dua kali)
@@ -274,6 +275,64 @@ local function buildSwatch(
 end
 
 -- Rumah sendiri: cat, hiasan halaman, pulang, jual.
+local function designNavigation(text: string, open: boolean, order: number)
+	local b = button({ Size = UDim2.fromScale(1, 1), Text = text })
+	b.Parent = row(46, order)
+	b.Activated:Connect(function()
+		showingDesigns = open
+		body.CanvasPosition = Vector2.zero
+		refresh()
+	end)
+end
+
+local function buildDesigns(view: HouseView)
+	titleLabel.Text = "Ganti Desain"
+	designNavigation("Kembali ke Rumahku", false, 0)
+	buildInfo("Gratis. Semua yang di dalam akan dipindahkan ke depan pintu.", 1, 42)
+	for index, design in HouseConfig.DESIGNS do
+		local r = row(80, index + 1)
+		local active = view.design == design.id
+		local blocked = view.hasGarage == true and design.noGarage
+		local enabled = not active and not blocked
+		label({ Size = UDim2.fromOffset(40, 40), Text = design.icon, TextSize = 24 }).Parent = r
+		label({
+			Position = UDim2.fromOffset(40, 0),
+			Size = UDim2.new(1, -180, 0, 36),
+			Text = design.name,
+			Font = Enum.Font.FredokaOne,
+			TextSize = 17,
+		}).Parent =
+			r
+		label({
+			Position = UDim2.fromOffset(0, 34),
+			Size = UDim2.new(1, -140, 0, 44),
+			Text = design.description,
+			TextColor3 = COLORS.subtle,
+		}).Parent =
+			r
+		local b = button({
+			Position = UDim2.new(1, -132, 0, 0),
+			Size = UDim2.fromOffset(128, 80),
+			Text = if active
+				then "Terpasang"
+				elseif blocked then "Tidak muat di rumah bergarasi."
+				else "Pilih",
+			TextWrapped = true,
+			TextSize = if blocked then 13 else 17,
+			BackgroundColor3 = if enabled then COLORS.accent else COLORS.locked,
+			TextColor3 = if enabled then Color3.new(1, 1, 1) else COLORS.text,
+			Interactable = enabled,
+			AutoButtonColor = enabled,
+		})
+		b.Parent = r
+		if enabled then
+			b.Activated:Connect(function()
+				call(Net.Names.HouseDesign, design.id)
+			end)
+		end
+	end
+end
+
 local function buildManage(view: HouseView)
 	local tier = HouseConfig.tier(view.tier)
 	titleLabel.Text = "Rumahku"
@@ -281,9 +340,10 @@ local function buildManage(view: HouseView)
 	if view.live ~= view.id then
 		info ..= " (rumah pengganti)"
 	end
-	buildInfo(info .. (if view.locked then " · 🔒 Terkunci" else " · 🔓 Terbuka"), 0, 20)
+	buildInfo(info .. (if view.locked then " · 🔒 Terkunci" else " · 🔓 Terbuka"), -1, 20)
 
-	local lockRow = row(46, 1)
+	designNavigation("Ganti Desain", true, 1)
+	local lockRow = row(46, 0)
 	local lockButton = button({
 		Size = UDim2.fromOffset(220, 42),
 		Text = if view.locked then "🔓 Buka kunci rumah" else "🔒 Kunci rumah",
@@ -529,7 +589,11 @@ function refresh()
 	if model and model.Parent and model:GetAttribute(HouseConfig.ATTR_ID) ~= view.live then
 		buildOffer(model, view)
 	elseif view.id ~= 0 and view.live ~= 0 then
-		buildManage(view)
+		if showingDesigns then
+			buildDesigns(view)
+		else
+			buildManage(view)
+		end
 	elseif view.id ~= 0 then
 		titleLabel.Text = "Rumahku"
 		buildInfo(
@@ -549,6 +613,8 @@ end
 
 local function setOpen(open: boolean, model: Model?)
 	viewing = model
+	showingDesigns = false
+	body.CanvasPosition = Vector2.zero
 	confirmUntil = 0
 	panel.Visible = open
 	refresh()

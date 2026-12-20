@@ -101,6 +101,7 @@ export type DecorData = {
 }
 
 export type HouseData = {
+	design: string?, -- nil mengikuti desain bawaan alamat
 	id: number, -- nomor rumah di peta, 0 = belum punya
 	tier: string,
 	boughtAt: number,
