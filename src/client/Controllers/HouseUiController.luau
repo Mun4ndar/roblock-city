@@ -300,8 +300,8 @@ local function buildManage(view: HouseView)
 		TextSize = 12,
 		TextColor3 = COLORS.subtle,
 		Text = if view.locked
-			then "Pemain lain tidak bisa masuk."
-			else "Pemain lain bisa berkunjung.",
+			then "Tamu harus menekan bel dulu."
+			else "Tamu masuk sesuai pilihan di menu Sosial.",
 	}).Parent =
 		lockRow
 

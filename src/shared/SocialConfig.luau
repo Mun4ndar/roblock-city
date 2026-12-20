@@ -12,6 +12,13 @@ SocialConfig.ATTR_CREW_ID = "CrewId"
 SocialConfig.ATTR_CREW_NAME = "CrewName"
 SocialConfig.ATTR_CREW_LEADER = "CrewLeader" -- true kalau ketua kru
 
+SocialConfig.BELL_SECONDS = 20
+SocialConfig.BELL_COOLDOWN = 30
+SocialConfig.BELL_SERVER_DISTANCE = 20
+SocialConfig.BELL_RATE = 0.3
+SocialConfig.BELL_REFRESH = 1
+SocialConfig.BELL_SOUND_SECONDS = 2
+
 SocialConfig.CREW_MAX = 6
 SocialConfig.CREW_NAME_MIN = 3
 SocialConfig.CREW_NAME_MAX = 16

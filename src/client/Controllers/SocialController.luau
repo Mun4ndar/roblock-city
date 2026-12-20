@@ -7,6 +7,7 @@
 local HttpService = game:GetService("HttpService")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 local UserInputService = game:GetService("UserInputService")
@@ -1019,7 +1020,91 @@ function SocialController.init()
 	buildGui()
 end
 
+local function setupBell()
+	local remote = Net.event(Net.Names.HouseBell)
+	local check = Net.func(Net.Names.HouseBellCheck)
+	local card = Instance.new("Frame")
+	card.Name = "BelRumah"
+	card.AnchorPoint = Vector2.new(0.5, 0)
+	local function positionCard()
+		card.Position = UDim2.new(0.5, 0, 0, if inviteFrame.Visible then 174 else 70)
+	end
+	inviteFrame:GetPropertyChangedSignal("Visible"):Connect(positionCard)
+	positionCard()
+	card.Size = UDim2.fromOffset(320, 112)
+	card.BackgroundColor3 = COLORS.panel
+	card.Visible = false
+	corner(card, 14)
+	card.Parent = gui
+	UiScale.attach(card)
+	local message = label(card, {
+		Position = UDim2.fromOffset(12, 6),
+		Size = UDim2.new(1, -24, 0, 48),
+		Text = "",
+	})
+	local current: number? = nil
+	for _, allow in { true, false } do
+		local choice = button(card, {
+			Position = if allow then UDim2.new(0, 12, 1, -52) else UDim2.new(0.5, 6, 1, -52),
+			Size = UDim2.new(0.5, -18, 0, 44),
+			Text = if allow then "Izinkan" else "Tolak",
+			BackgroundColor3 = if allow then COLORS.go else COLORS.close,
+		})
+		choice.Activated:Connect(function()
+			if current then
+				remote:FireServer(current, allow)
+				current = nil
+				card.Visible = false
+			end
+		end)
+	end
+	remote.OnClientEvent:Connect(function(id: number, name: string?)
+		if not name then
+			if current == id then
+				current = nil
+				card.Visible = false
+			end
+			return
+		end
+		current = id
+		message.Text = `{name} menekan bel rumahmu`
+		card.Visible = true
+		task.delay(SocialConfig.BELL_SECONDS, function()
+			if current == id then
+				current = nil
+				card.Visible = false
+			end
+		end)
+	end)
+
+	-- Perbarui saat akses berubah, termasuk ketika tamu menunggu di pintu.
+	ProximityPromptService.PromptShown:Connect(function(prompt: ProximityPrompt)
+		local part = prompt.Parent
+		if prompt.Name ~= "PortalPrompt" or not part or not part:GetAttribute("PortalOwnerId") then
+			return
+		end
+		local originalText = prompt.ActionText
+		local shown = true
+		prompt.PromptHidden:Once(function()
+			shown = false
+			prompt.ActionText = originalText
+		end)
+		local previous: boolean? = nil
+		while shown and prompt.Parent == part do
+			local ok, ring = pcall(function()
+				return check:InvokeServer(part)
+			end)
+			if ok and shown and ring ~= nil and previous ~= ring then
+				prompt.ActionText = if ring then "Tekan Bel" else originalText
+				previous = ring
+			end
+			task.wait(SocialConfig.BELL_REFRESH)
+		end
+	end)
+end
+
 function SocialController.start()
+	setupBell()
 	PhoneController.addApp("👥", "Sosial", SocialController.open)
 	PhoneController.addApp("🎭", "Peran", function()
 		currentTab = "Peran"

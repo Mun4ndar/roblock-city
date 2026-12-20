@@ -3,7 +3,7 @@
 -- ProximityPrompt pada pelat kecil di dinding selatan, di kiri-kanan pintu keluar.
 --   * saklar lampu : lampu ruang mati/nyala; layar pemain di dalam ikut digelapkan (atribut Player "RumahGelap")
 --   * tirai        : dua panel kain menutup / membuka jendela utara
---   * kunci pintu  : menukar akses rumah (SocialService) antara "terkunci" dan pilihan sebelumnya
+--   * kunci pintu  : menukar akses rumah (HouseService) antara "terkunci" dan pilihan sebelumnya
 --   * warna dinding dan jenis lantai: ganti satu per satu; tersimpan di data pemain (houseStyle)
 -- Hanya pemilik rumah yang boleh memakainya. Semua keputusan di server.
 
@@ -21,7 +21,6 @@ local HouseFurnish = require(Shared:WaitForChild("HouseFurnish"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local HouseService = require(script.Parent:WaitForChild("HouseService"))
 local HouseThemes = require(script.Parent:WaitForChild("HouseThemes"))
-local SocialService = require(script.Parent:WaitForChild("SocialService"))
 
 local HouseExtrasService = {}
 
@@ -47,7 +46,6 @@ type Room = {
 }
 
 local rooms: { [Model]: Room } = {}
-local previousAccess: { [Player]: string } = {}
 local lastUse: { [Player]: number } = {}
 local notifyRemote: RemoteEvent
 
@@ -215,27 +213,9 @@ local function applyLock(room: Room)
 end
 
 local function toggleLock(room: Room)
-	local owner = room.owner
-	local mode = owner:GetAttribute(SocialConfig.ATTR_ACCESS)
-	local ok: boolean, message: string
-	if mode == "locked" then
-		ok, message = SocialService.setHouseAccess(
-			owner,
-			previousAccess[owner] or SocialConfig.DEFAULT_ACCESS
-		)
-		if ok then
-			message = "Pintu dibuka kuncinya. Akses rumah kembali seperti semula."
-		end
-	else
-		if type(mode) == "string" then
-			previousAccess[owner] = mode
-		end
-		ok, message = SocialService.setHouseAccess(owner, "locked")
-		if ok then
-			message = "Pintu dikunci. Hanya kamu yang bisa masuk."
-		end
-	end
-	notify(owner, message)
+	local locked = room.owner:GetAttribute(SocialConfig.ATTR_ACCESS) == "locked"
+	local res = HouseService.setLocked(room.owner, not locked)
+	notify(room.owner, res.message)
 	applyLock(room)
 end
 
@@ -293,14 +273,13 @@ local function setDark(room: Room, player: Player, dark: boolean)
 end
 
 local function scanDark(room: Room)
-	local center = room.origin.Position
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
 		local root = if character then character.PrimaryPart else nil
 		local inside = false
 		if root then
-			local delta = root.Position - center
-			inside = math.abs(delta.Y) < 30 and Vector3.new(delta.X, 0, delta.Z).Magnitude < 40
+			local p = room.origin:PointToObjectSpace(root.Position)
+			inside = math.abs(p.X) <= 13 and math.abs(p.Z) <= 11 and p.Y >= 0 and p.Y <= 11
 		end
 		setDark(room, player, inside and not room.lightsOn)
 	end
@@ -575,7 +554,9 @@ function HouseExtrasService.start()
 		build(owner, model, origin)
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
-		previousAccess[player] = nil
+		for _, room in rooms do
+			room.dark[player] = nil
+		end
 		lastUse[player] = nil
 	end)
 	-- layar gelap hanya dihitung ulang beberapa kali per detik

@@ -17,6 +17,7 @@ local Net = require(Shared:WaitForChild("Net"))
 local Types = require(Shared:WaitForChild("Types"))
 local Format = require(Shared:WaitForChild("Format"))
 local HouseConfig = require(Shared:WaitForChild("HouseConfig"))
+local SocialConfig = require(Shared:WaitForChild("SocialConfig"))
 local DayNightConfig = require(Shared:WaitForChild("DayNightConfig"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
@@ -34,6 +35,7 @@ type House = {
 	tier: string,
 	owner: Player?,
 	locked: boolean,
+	guests: { [number]: boolean },
 	groups: { [string]: { BasePart } }, -- bagian cat -> part
 	original: { [BasePart]: Color3 },
 	items: { [number]: Model },
@@ -74,6 +76,14 @@ local sceneryCache: { { inst: Instance, pos: Vector3 } }? = nil
 -- HouseDecorService memasang perabot pemilik ke dalamnya.
 local interiorBuilt = Instance.new("BindableEvent")
 HouseService.InteriorBuilt = interiorBuilt.Event
+
+local guestsCleared = Instance.new("BindableEvent")
+HouseService.GuestsCleared = guestsCleared.Event
+
+local function clearGuests(player: Player, house: House)
+	house.guests = {}
+	guestsCleared:Fire(player)
+end
 
 -- Ruang dalam hanya kulit (lantai, dinding, plafon, lampu, jendela); perabot ditata pemain (HouseDecor).
 local shellSpecs: { HouseConfig.PartSpec } =
@@ -141,7 +151,7 @@ local function publish(player: Player)
 		id = hd.id,
 		live = if house then house.id else 0,
 		tier = hd.tier,
-		locked = hd.locked == true,
+		locked = if house then house.locked else hd.locked == true,
 		paint = hd.paint,
 		items = hd.items,
 		pos = { math.round(pos.X), math.round(pos.Y), math.round(pos.Z) },
@@ -821,23 +831,54 @@ local function setSign(house: House, owner: Player?)
 	house.sign = gui
 end
 
-local function claim(player: Player, house: House, hd: HouseData)
-	house.owner = player
-	house.locked = hd.locked == true
-	byPlayer[player] = house
-	house.model:SetAttribute(HouseConfig.ATTR_OWNER_ID, player.UserId)
-	house.model:SetAttribute(HouseConfig.ATTR_OWNER_NAME, player.DisplayName)
+-- house.locked di model adalah status efektif. Data menyimpan pilihan setelah pesta.
+function HouseService.refreshAccess(player: Player)
+	local data: any = DataService.getData(player)
+	if not data then
+		return
+	end
+	local s = data.social
+	local mode = if type(s) == "table" then s.access else nil
+	if not SocialConfig.validAccess(mode) then
+		mode = SocialConfig.DEFAULT_ACCESS
+	end
+	local house = byPlayer[player]
+	local untilTime = player:GetAttribute(SocialConfig.ATTR_PARTY)
+	if type(untilTime) == "number" and untilTime > os.time() then
+		mode = "open"
+	elseif data.house.locked then
+		mode = "locked"
+	end
+	player:SetAttribute(SocialConfig.ATTR_ACCESS, mode)
+	if not house then
+		return
+	end
+	house.locked = mode == "locked"
 	house.model:SetAttribute("HouseLocked", house.locked)
 	local door = house.model:FindFirstChild("Door")
 	if door and door:IsA("BasePart") then
 		door:SetAttribute("PortalOwnerId", player.UserId)
 		door:SetAttribute("PortalLocked", house.locked)
 	end
+	setSign(house, player)
+	publish(player)
+end
+
+local function claim(player: Player, house: House, hd: HouseData)
+	house.owner = player
+	byPlayer[player] = house
+	house.model:SetAttribute(HouseConfig.ATTR_OWNER_ID, player.UserId)
+	house.model:SetAttribute(HouseConfig.ATTR_OWNER_NAME, player.DisplayName)
+	local data: any = DataService.getData(player)
+	if data and type(data.social) == "table" and data.social.access == "locked" then
+		hd.locked = true
+		data.social.access = SocialConfig.DEFAULT_ACCESS
+	end
+	HouseService.refreshAccess(player)
 	applyPaint(house, hd)
 	applyItems(house, hd)
 	applyUpgrade(house, hd)
 	buildInterior(house)
-	setSign(house, player)
 end
 
 local function release(player: Player)
@@ -847,6 +888,7 @@ local function release(player: Player)
 	end
 	byPlayer[player] = nil
 	house.owner = nil
+	clearGuests(player, house)
 	house.locked = false
 	house.model:SetAttribute(HouseConfig.ATTR_OWNER_ID, 0)
 	house.model:SetAttribute(HouseConfig.ATTR_OWNER_NAME, "")
@@ -911,7 +953,11 @@ local function grantStarter(player: Player, data: Types.PlayerData)
 	end)
 end
 
-local function onProfileLoaded(player: Player, data: Types.PlayerData)
+local function onProfileLoaded(player: Player)
+	local data = DataService.getData(player)
+	if not data then
+		return
+	end
 	local hd = sanitize(data)
 	if hd.id ~= 0 then
 		local house = houses[hd.id]
@@ -929,12 +975,11 @@ local function onProfileLoaded(player: Player, data: Types.PlayerData)
 			end
 		end
 	end
-	-- ProfileLoaded lewat BindableEvent: `data` hanya salinan, hadiah harus ditulis ke data asli.
-	local live = DataService.getData(player)
-	if live then
-		grantStarter(player, live)
+	grantStarter(player, data)
+	if not byPlayer[player] then
+		HouseService.refreshAccess(player)
+		publish(player)
 	end
-	publish(player)
 end
 
 -- ---------------------------------------------------------------- remote handler
@@ -972,7 +1017,6 @@ local function buy(player: Player, houseId: any): HouseResult
 	hd.boughtAt = os.time()
 	data.house = hd
 	claim(player, house, hd)
-	publish(player)
 	return result(true, "Selamat! " .. HouseConfig.address(house.id) .. " sekarang milikmu.")
 end
 
@@ -985,6 +1029,7 @@ local function sell(player: Player): HouseResult
 		+ HouseConfig.upgradeRefund(data.house.level or 0)
 	release(player)
 	data.house = emptyHouse()
+	HouseService.refreshAccess(player)
 	if refund > 0 then
 		EconomyService.addMoney(player, refund, "house:sell")
 	end
@@ -1108,29 +1153,36 @@ local function buyUpgrade(player: Player): HouseResult
 	)
 end
 
-local function setLocked(player: Player, locked: any): HouseResult
+function HouseService.setLocked(player: Player, locked: any): HouseResult
+	if type(locked) ~= "boolean" then
+		return result(false, "Pilihan tidak dikenal.")
+	end
 	local data = DataService.getData(player)
 	local house = byPlayer[player]
-	if data == nil or data.house.id == 0 or house == nil then
+	if not data or not house then
 		return result(false, "Kamu belum punya rumah.")
 	end
-	local nextLocked = if type(locked) == "boolean" then locked else not (data.house.locked == true)
-	data.house.locked = nextLocked
-	house.locked = nextLocked
-	house.model:SetAttribute("HouseLocked", nextLocked)
-	local door = house.model:FindFirstChild("Door")
-	if door and door:IsA("BasePart") then
-		door:SetAttribute("PortalOwnerId", player.UserId)
-		door:SetAttribute("PortalLocked", nextLocked)
+	local untilTime = player:GetAttribute(SocialConfig.ATTR_PARTY)
+	if locked and type(untilTime) == "number" and untilTime > os.time() then
+		return result(false, "Rumah tetap terbuka selama pesta.")
 	end
-	setSign(house, player)
-	publish(player)
+	data.house.locked = locked
+	if locked then
+		clearGuests(player, house)
+	end
+	HouseService.refreshAccess(player)
 	return result(
 		true,
-		if nextLocked
+		if locked
 			then "Rumah dikunci. Hanya kamu yang bisa masuk."
-			else "Rumah dibuka. Teman bisa masuk lagi."
+			else "Pintu dibuka kuncinya. Akses rumah kembali seperti semula."
 	)
+end
+
+-- Izin hanya berlaku untuk satu masa kepemilikan, sampai dikunci lagi.
+function HouseService.guestsOf(owner: Player): { [number]: boolean }?
+	local house = byPlayer[owner]
+	return if house then house.guests else nil
 end
 
 -- ---------------------------------------------------------------- API server
@@ -1202,6 +1254,7 @@ local function registerHouse(model: Model)
 		tier = HouseConfig.tierFor(stories, garage ~= nil),
 		owner = nil,
 		locked = false,
+		guests = {},
 		groups = { wall = {}, roof = {}, door = {} },
 		original = {},
 		items = {},
@@ -1298,7 +1351,7 @@ function HouseService.init()
 	bind(Net.Names.HousePaint, paint)
 	bind(Net.Names.HouseItem, setItem)
 	bind(Net.Names.HouseGoHome, goHome)
-	bind(Net.Names.HouseLock, setLocked)
+	bind(Net.Names.HouseLock, HouseService.setLocked)
 	bind(Net.Names.HouseUpgrade, buyUpgrade)
 end
 
@@ -1311,7 +1364,7 @@ function HouseService.start()
 			and byPlayer[player] == nil
 			and player:GetAttribute(HouseConfig.ATTR_PLAYER) == nil
 		then
-			onProfileLoaded(player, data)
+			onProfileLoaded(player)
 		end
 	end
 	Players.PlayerRemoving:Connect(function(player: Player)
