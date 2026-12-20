@@ -22,6 +22,8 @@ local HotelConfig = require(Shared:WaitForChild("HotelConfig"))
 local EconomyService = require(script.Parent:WaitForChild("EconomyService"))
 
 local HotelService = {}
+local slept = Instance.new("BindableEvent")
+HotelService.Slept = slept.Event
 
 type Lift = {
 	model: Model,
@@ -307,6 +309,7 @@ local function sleep(player: Player, bed: BasePart, prompt: ProximityPrompt)
 	bedUser[bed] = player
 	prompt.ActionText = "Bangun"
 	player:SetAttribute("HotelTidur", true)
+	slept:Fire(player, bed)
 	local head = player.Character:FindFirstChild("Head")
 	if head and head:IsA("BasePart") then
 		local gui = Instance.new("BillboardGui")
@@ -337,6 +340,7 @@ function HotelService.wake(player: Player, silent: boolean?)
 	wake(player, silent)
 end
 
+local lastBed: { [Player]: number } = {}
 local function registerBed(bed: Instance)
 	if not bed:IsA("BasePart") then
 		return
@@ -346,6 +350,11 @@ local function registerBed(bed: Instance)
 		return
 	end
 	prompt.Triggered:Connect(function(player: Player)
+		local now = os.clock()
+		if now - (lastBed[player] or -math.huge) < 0.35 then
+			return
+		end
+		lastBed[player] = now
 		sleep(player, bed, prompt)
 	end)
 end
@@ -489,6 +498,7 @@ function HotelService.start()
 	Players.PlayerRemoving:Connect(function(player: Player)
 		wake(player, true)
 		showering[player] = nil
+		lastBed[player] = nil
 		lastWelcome[player] = nil
 		savedOcclusion[player] = nil
 	end)

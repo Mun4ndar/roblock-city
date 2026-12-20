@@ -19,6 +19,11 @@ local DataService = require(script.Parent:WaitForChild("DataService"))
 local EconomyService = require(script.Parent:WaitForChild("EconomyService"))
 local JobService = require(script.Parent:WaitForChild("JobService"))
 
+local HouseService = require(script.Parent:WaitForChild("HouseService"))
+local HouseExtrasService = require(script.Parent:WaitForChild("HouseExtrasService"))
+local SocialService = require(script.Parent:WaitForChild("SocialService"))
+local HotelService = require(script.Parent:WaitForChild("HotelService"))
+
 type MissionData = Types.MissionData
 type Result = { ok: boolean, message: string }
 
@@ -62,7 +67,8 @@ local function addProgress(
 	player: Player,
 	kind: MissionConfig.MissionKind,
 	amount: number,
-	place: string?
+	place: string?,
+	action: string?
 )
 	local data = DataService.getData(player)
 	if data == nil then
@@ -72,7 +78,12 @@ local function addProgress(
 	local changed = false
 	for _, def in MissionConfig.forDay(md.day) do
 		local current = md.progress[def.id] or 0
-		if def.kind == kind and current < def.target and (place == nil or def.place == place) then
+		if
+			def.kind == kind
+			and current < def.target
+			and def.action == action
+			and (place == nil or def.place == place)
+		then
 			local value = math.min(current + amount, def.target)
 			md.progress[def.id] = value
 			changed = true
@@ -93,7 +104,11 @@ local function checkVisits()
 		local character = player.Character
 		local root = if character then character.PrimaryPart else nil
 		if data and root then
+			local previous = data.missions
 			local md = getMissions(data)
+			if previous ~= md then
+				publish(player, md)
+			end
 			for _, def in defs do
 				if
 					def.kind == "visit"
@@ -176,6 +191,21 @@ function MissionService.start()
 	end
 	Players.PlayerRemoving:Connect(function(player: Player)
 		lastCall[player] = nil
+	end)
+
+	HouseExtrasService.Used:Connect(function(player: Player, action: string)
+		addProgress(player, "home", 1, nil, action)
+	end)
+	HouseService.DesignChanged:Connect(function(player: Player)
+		addProgress(player, "home", 1, nil, "desain")
+	end)
+	SocialService.BellUsed:Connect(function(player: Player)
+		addProgress(player, "home", 1, nil, "tamu")
+	end)
+	HotelService.Slept:Connect(function(player: Player, bed: BasePart)
+		if HouseExtrasService.isHomeBed(player, bed) then
+			addProgress(player, "home", 1, nil, "tidur")
+		end
 	end)
 
 	JobService.TaskCompleted:Connect(function(player: Player, _jobId: string, pay: number)

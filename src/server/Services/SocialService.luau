@@ -38,6 +38,8 @@ local notifyRemote: RemoteEvent
 -- Terpicu (player) saat pemain memasang peran / mengunjungi rumah pemain lain (misi sosial).
 local roleEvent = Instance.new("BindableEvent")
 SocialService.RoleChosen = roleEvent.Event
+local bellEvent = Instance.new("BindableEvent")
+SocialService.BellUsed = bellEvent.Event
 local visitEvent = Instance.new("BindableEvent")
 SocialService.Visited = visitEvent.Event
 
@@ -434,6 +436,7 @@ local function finishBell(owner: Player, bell: Bell, allow: boolean?)
 		notify(visitor, "Belum ada jawaban. Coba lagi nanti ya.")
 	elseif allow then
 		bell.guests[visitor.UserId] = true
+		bellEvent:Fire(owner)
 		notify(visitor, "Kamu boleh masuk")
 	else
 		notify(visitor, "Maaf, pemilik rumah belum bisa menerima tamu.")
@@ -499,6 +502,7 @@ local function houseGuard(player: Player, part: BasePart): (boolean, string?)
 		expires = now + SocialConfig.BELL_SECONDS,
 	}
 	pending[owner] = bell
+	bellEvent:Fire(player)
 	bellRemote:FireClient(owner, bell.id, player.DisplayName)
 	bell.timer = task.delay(SocialConfig.BELL_SECONDS, finishBell, owner, bell, nil)
 	local sound = Instance.new("Sound")
